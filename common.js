@@ -136,10 +136,17 @@ function describe(s, always = false) {
   if (s.min_pledge_ada) who.push(`pledge at least ${ada(s.min_pledge_ada)} ADA of their own`);
   let first = "Pays DReps for their votes";
   if (who.length) first = `Pays DReps that ${who.join(" and ")}`;
-  const skip = s.top_weight ? `paying the ${num(s.k_exclude, 0)} largest only ${pct(s.top_weight)} of their share` : `skipping the ${num(s.k_exclude, 0)} largest`;
-  if (s.k_exclude && s.n_pay) first += `, ${skip} and paying only the next ${num(s.n_pay, 0)}`;
-  else if (s.k_exclude) first += `, ${skip}`;
+  const largest = s.skip_share ? `largest DReps that together hold up to ${pct(s.skip_share)} of voting power` : `${num(s.k_exclude, 0)} largest`;
+  const skip = s.top_weight ? `paying the ${largest} only ${pct(s.top_weight)} of their share` : `skipping the ${largest}`;
+  const skips = s.k_exclude || s.skip_share;
+  if (skips && s.n_pay) first += `, ${skip} and paying only the next ${num(s.n_pay, 0)}`;
+  else if (skips) first += `, ${skip}`;
   else if (s.n_pay) first += `, only the ${num(s.n_pay, 0)} largest that qualify`;
+  if (skips && !s.top_weight) {
+    const floor = s.skip_share ? (s.min_paid ? `as many as are skipped, and at least ${num(s.min_paid, 0)}` : "as many as are skipped")
+      : num(Math.max(s.min_paid || 0, s.k_exclude), 0);
+    first += ` (but at least ${floor} are paid: if fewer qualify below them, the smallest that qualify among them are paid too)`;
+  }
   const a = s.alpha;
   const size = s.basis === "delegators" ? "the number of delegators" : "voting power";
   let split;
@@ -171,7 +178,7 @@ function describe(s, always = false) {
       : s.delegator_mode === "per_drep"
       ? `${pct(s.delegator_share)} of the budget goes to delegators. Each paid DRep's delegators get a pot ${perDrep}, times its vote rate, shared per ADA delegated.`
       : `${pct(s.delegator_share)} of the budget goes to delegators, each sharing in their DRep's award.`);
-    if (s.delegator_k_exclude) out.push(`Delegators of the ${num(s.delegator_k_exclude, 0)} largest DReps get nothing, though those DReps can still be paid; their part goes to the other delegators.`);
+    if (s.delegator_k_exclude) out.push(`Delegators of the ${num(s.delegator_k_exclude, 0)} largest DReps get nothing, though those DReps can still be paid; their part goes to the other delegators (but delegators are paid through at least ${num(s.delegator_k_exclude, 0)} DReps: if fewer are paid below them, the delegators of the smallest paid among them are paid too).`);
     if (s.delegator_yield_cap && s.delegator_mode !== "flat") out.push(`No DRep's delegators earn more than ${num(s.delegator_yield_cap, 1)} times the yield one flat rate for all would pay; the excess goes to the other delegators.`);
   }
   if (s.budget_ada && (always || s.fee_ada || !D.meta || s.budget_ada !== D.meta.budget)) out.push(`Budget: ${ada(s.budget_ada)} ADA over the programme.`);

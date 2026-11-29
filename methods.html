@@ -603,7 +603,14 @@ rate, so every vote earns the same increment.</p>
   <code>top_weight</code> (0 skips them; 0.25 pays them a quarter). With <code>roll_down</code>, a place among
   the N passes down when a DRep above does not vote: a DRep keeps the part of a place left
   after the DReps ranked above it are expected to vote (their vote rates), which is the
-  expected value of paying the first N voters on each action.</li>
+  expected value of paying the first N voters on each action.
+  <code>skip_share</code> skips instead the largest DReps that together hold at most that share of
+  all DRep voting power, counted again each round, so more are skipped as power spreads.
+  A design never pays fewer DReps than it leaves out: when the K largest are skipped
+  (<code>top_weight</code> 0), at least K DReps are paid, as far as that many qualify. If fewer than K
+  qualify below the line, the smallest that qualify among the K are paid in full too (with
+  <code>skip_share</code>, as many as are skipped that round), and a limit of N paid gives way to it.
+  <code>min_paid</code> raises the floor above the number skipped.</li>
 </ul>
 <p>The weights split the DReps' pot. <code>equal_share</code> splits that fraction of it by vote rate
 alone, and the rest by the full weight. Two settings stop the pot being spent in full;
@@ -636,7 +643,9 @@ is how the delegators' part is split across DReps (<code>delegator_mode</code>):
 <p>Delegating to always-abstain or to a DRep that does not vote earns nothing.
 <code>delegator_k_exclude</code> pays nothing to the delegators of the K DReps with the most voting
 power, though those DReps can still be paid themselves; the delegators' part is shared
-among the delegators of the other paid DReps. <code>delegator_yield_cap</code> k holds every paid
+among the delegators of the other paid DReps. As with skipping DReps, delegators are always
+paid through at least K DReps, as far as that many are paid: when fewer are paid outside
+the K largest, the delegators of the smallest paid among them are paid too. <code>delegator_yield_cap</code> k holds every paid
 DRep's delegator yield to k times the flat yield at its vote rate (what <code>flat</code> would pay
 it), and shares what that frees among the other DReps' delegators by their pots, until
 none is above the line: at 1 it is the flat yield, and large k changes nothing.</p>
@@ -702,7 +711,9 @@ The <code>*_ycap*</code> designs cap any DRep's delegator yield at 1.5 to 5 time
 the leading design and the contest with delegators; <code>skip_top20_min_pledge_flat_1x</code> is the
 leading design with a flat yield. <code>skip_top{30,50,70,100}_min_pledge_{flat,by_power}_1x</code>
 skip more of the largest DReps, which leaves fewer and smaller DReps whose delegators are
-paid, so the same pot is a higher yield.</p>
+paid, so the same pot is a higher yield.
+<code>skip_share{88,93}_*</code> skip the largest DReps that together hold 88% or 93% of voting power
+(<code>skip_share</code>).</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -983,8 +994,9 @@ on. With every channel at zero, paying changes nothing (the tests check this).</
 uses them to show which assumption each result depends on. A scheme's score for ranking is
 its mean over <code>low</code>, <code>central</code> and <code>high</code>. The central values are guesses. A design is
 credible only if its verdicts hold from <code>low</code> to <code>high</code>.</p>
-<p>Five stress tests are the <code>central</code> reactions with one thing changed, and are reported
-but not ranked. <code>central_poor</code> and <code>central_rich</code> change only what DReps can afford to add
+<p>Six stress tests are reported but not ranked. Five are the <code>central</code> reactions with one
+thing changed, and <code>low_whale_split</code> is <code>central_whale_split</code> (below) with the <code>low</code>
+reactions, where few DReps may vote enough to be paid. <code>central_poor</code> and <code>central_rich</code> change only what DReps can afford to add
 as pledge, to <code>low</code>'s bound (traced holdings only, twice) and <code>high</code>'s (1% of voting power,
 seven times). <code>central_whale</code> adds a <em>wealthy newcomer</em> with <code>whale_ada</code> (100M ADA) of
 its own. Each epoch it weighs self-delegating none of it or 25 amounts from 1/4096 of it
@@ -1211,7 +1223,7 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=b91ac6b341"></script>
-<script src="common.js?v=1113d24df8"></script>
+<script src="data.js?v=72267e2897"></script>
+<script src="common.js?v=220c5314f8"></script>
 </body>
 </html>
