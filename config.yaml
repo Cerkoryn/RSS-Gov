@@ -80,7 +80,7 @@ scenarios:
   reinvest_only: {reinvest_response: 0.2}
   pledge_only: {pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                 untraced_wealth_share: 0.001}
-  # Stress tests at central strength (not in the ranking): a wealthy newcomer with 100M ADA
+  # Stress tests, at central strength unless named (not in the ranking): a newcomer with 100M ADA
   # that self-delegates whatever earns it more than 5% a year; the same newcomer wanting
   # only 1% (ADA it already holds), as one DRep or as many as 20; and what DReps can afford
   # to add as pledge, as at low (only traced wealth, 2x) and as at high (1% of power, 7x).
@@ -100,6 +100,12 @@ scenarios:
   central_rich: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2,
                  pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 7,
                  untraced_wealth_share: 0.01}
+  # The splitting newcomer with the low reactions (LESSONS.md, L36): where few DReps vote
+  # enough to be paid, the pay may go to a handful of them, and it can be one of them.
+  low_whale_split: {drep_response: 0.25, delegator_response: 0.5, reinvest_response: 0.1,
+                    pledge_response: 0.1, pledge_min_return: 0.10, pledge_wealth_multiple: 2,
+                    untraced_wealth_share: 0, whale_ada: 100000000, whale_min_return: 0.01,
+                    whale_identities: 20}
 ranking_scenarios: [low, central, high]   # a scheme's score is its mean over these
 
 # The axes schemes are compared on: one per objective family. Every axis is reported on
@@ -354,6 +360,18 @@ experiment:
     - {name: skip_top50_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 50}
     - {name: skip_top70_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 70}
     - {name: skip_top100_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 100}
+    # Skipping by the share of voting power the largest hold together (about 50 DReps at 88%,
+    # 70 at 93% today), counted again each round (LESSONS.md, L38). Like every design that
+    # skips, they pay at least as many DReps as they skip.
+    - {name: skip_share88_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 0, skip_share: 0.88}
+    - {name: skip_share93_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 0, skip_share: 0.93}
+    - {name: skip_share93_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, delegator_mode: per_drep, k_exclude: 0, skip_share: 0.93}
+    # Leaving out the delegators of more of the largest than are skipped (R9, LESSONS.md L41).
+    # Like DReps, delegators are paid through at least as many DReps as have theirs left out.
+    - {name: skip_top20_min_pledge_by_power_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_k_exclude: 50}
+    - {name: skip_top30_min_pledge_flat_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
+    - {name: skip_top30_min_pledge_by_power_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
+    - {name: skip_top50_min_pledge_flat_1x_not_top70, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 50, delegator_k_exclude: 70}
     # How much goes to delegators: a fifth or four fifths instead of half.
     - {name: proportional_delegators_by_power_20, preset: proportional, delegator_share: 0.2, delegator_mode: per_drep}
     - {name: proportional_delegators_by_power_80, preset: proportional, delegator_share: 0.8, delegator_mode: per_drep}

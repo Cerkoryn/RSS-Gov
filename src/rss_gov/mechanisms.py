@@ -34,8 +34,14 @@ class Scheme:
     alpha: float = 1.0  # weight grows as counted_power ** alpha (0 = equal, 1 = proportional)
     cap_ada: float = math.inf  # voting power counted for rewards is at most this
     k_exclude: int = 0  # the K largest DReps are weighted by top_weight (0: paid nothing)
+    # Instead of a number, the largest DReps that together hold at most this share of DRep
+    # voting power, counted again each round (0 = off).
+    skip_share: float = 0.0
     top_weight: float = 0.0  # weight of the K largest relative to everyone else
     n_pay: int = 0  # after the K largest, only the next N eligible ranks are paid (0 = all)
+    # A design that skips the largest always pays at least as many DReps as it skips, where
+    # that many qualify (see _ranked); this raises that floor further (0: as many as skipped).
+    min_paid: int = 0
     roll_down: bool = False  # a rank's slot passes down when a DRep above does not vote
     min_power_ada: float = 0.0
     min_share: float = 0.0  # minimum share of all DRep voting power (1/k: Threshold(k))
@@ -53,7 +59,9 @@ class Scheme:
     # every paid DRep; "per_drep": by counted power ** delegator_alpha, times the vote rate.
     delegator_mode: str = "passthrough"
     delegator_alpha: float = 1.0  # per_drep only: 1 = by counted power, 0 = equal per DRep
-    delegator_k_exclude: int = 0  # delegators of the K largest DReps are not paid (the DReps are)
+    # Delegators of the K largest DReps are not paid (the DReps can be), but delegators are
+    # always paid through at least K DReps, where that many are paid (see allocate).
+    delegator_k_exclude: int = 0
     # No DRep's delegators earn more than this multiple of the flat yield (0 = off); the excess
     # goes to the other delegators. 1 is the flat yield; larger leaves pots per DRep alone.
     delegator_yield_cap: float = 0.0
@@ -97,6 +105,12 @@ class Scheme:
             raise ValueError("amounts must be non-negative")
         if self.delegator_k_exclude < 0:
             raise ValueError("delegator_k_exclude must be non-negative")
+        if self.min_paid < 0:
+            raise ValueError("min_paid must be non-negative")
+        if not 0 <= self.skip_share < 1:
+            raise ValueError("skip_share is a share of voting power below 1")
+        if self.skip_share and self.k_exclude:
+            raise ValueError("skip by number (k_exclude) or by share (skip_share), not both")
         if self.delegator_yield_cap and self.delegator_yield_cap < 1:
             raise ValueError("delegator_yield_cap is 0 (off) or at least 1")
 
@@ -159,9 +173,15 @@ class Scheme:
             parts.append(f"cap {_ada(self.cap_ada)}")
         if self.max_award_share:
             parts.append(f"award cap {self.max_award_share:.0%}")
-        if self.k_exclude:
-            top = f"top {self.k_exclude}"
+        if self.k_exclude or self.skip_share:
+            top = (
+                f"top {self.skip_share:.0%} of power"
+                if self.skip_share
+                else f"top {self.k_exclude}"
+            )
             parts.append(f"{top} at {self.top_weight:.0%}" if self.top_weight else f"skip {top}")
+            if self.min_paid > self.k_exclude:
+                parts.append(f"pay at least {self.min_paid}")
         if self.n_pay:
             parts.append(f"pay {self.n_pay}" + (" (roll-down)" if self.roll_down else ""))
         if self.min_power_ada:
@@ -269,18 +289,43 @@ def _ranked(s, r, ok, expected):
     holds their chances; this is the expected-value form of per-action roll-down).
     """
     keep = ok.astype(float)
-    if not (s.k_exclude or s.n_pay):
+    if not (s.k_exclude or s.skip_share or s.n_pay):
         return keep
     order = np.argsort(-r.power, kind="stable")
-    keep[order[: s.k_exclude]] *= s.top_weight
-    rest = order[s.k_exclude :]
+    k = skipped(s, r, order)
+    top = order[:k]
+    keep[top] *= s.top_weight
+    rest = order[k:]
     rest = rest[ok[rest]]
+    # Never fewer paid than left out: when the skipped are paid nothing, at least as many
+    # DReps as are skipped are paid (or min_paid, if more), as far as that many qualify.
+    floor = max(s.min_paid, 0 if s.top_weight else k)
+    short = floor - len(rest)
+    if short > 0:  # too few qualify below the K largest: the smallest that do among them come back
+        among = top[ok[top]]
+        back = among[max(len(among) - short, 0) :]
+        keep[back] = 1.0
+        rest = np.concatenate([back, rest])
+    n_pay = max(s.n_pay, floor) if s.n_pay else 0  # "pay at most N" yields to the floor
     if s.roll_down:
         above = np.cumsum(expected[rest]) - expected[rest]
-        keep[rest] = np.clip(s.n_pay - above, 0.0, 1.0)
-    elif s.n_pay:
-        keep[rest[s.n_pay :]] = 0.0
+        keep[rest] = np.clip(n_pay - above, 0.0, 1.0)
+    elif n_pay:
+        keep[rest[n_pay:]] = 0.0
     return keep
+
+
+# Bump when a change to the rules changes what existing designs pay, so that cached runs
+# keyed on a design's settings (ranking.py) are not reused.
+RULES_VERSION = 3
+
+
+def skipped(s, r, order):
+    """How many of the largest are skipped: K, or as many as hold at most `skip_share` of
+    all DRep voting power together (`order` is largest first)."""
+    if not s.skip_share:
+        return s.k_exclude
+    return int((np.cumsum(r.power[order]) <= s.skip_share * r.power.sum()).sum())
 
 
 def _parts(s, r, expected=None):
@@ -326,7 +371,9 @@ def allocate(s, r, pot):
     """Split one round's pot. Returns (DRep awards, delegator yield per ADA delegated).
 
     Delegators are paid only through a DRep that is paid, and not through the K largest
-    with `delegator_k_exclude`: their part goes to the other delegators. `passthrough`
+    with `delegator_k_exclude`: their part goes to the other delegators. As when DReps are
+    skipped, they are paid through at least K DReps where that many are paid: if fewer are
+    paid below the K largest, the smallest paid among them count again. `passthrough`
     shares each DRep's own award with its delegators; `flat` pays one yield per ADA and per
     unit of the DRep's vote rate, whatever the DRep's size or pledge; `per_drep` gives each
     DRep's delegators a pot by its counted power (capped, pledge-limited) ** delegator_alpha
@@ -347,7 +394,13 @@ def allocate(s, r, pot):
     if delegator_pot > 0:
         paid = (rep > 0) & (r.power > 0)
         if s.delegator_k_exclude:
-            paid[np.argsort(-r.power, kind="stable")[: s.delegator_k_exclude]] = False
+            k = s.delegator_k_exclude
+            order = np.argsort(-r.power, kind="stable")
+            among = order[:k][paid[order[:k]]]
+            short = k - int(paid[order[k:]].sum())
+            paid[order[:k]] = False
+            if short > 0:
+                paid[among[max(len(among) - short, 0) :]] = True
         if s.delegator_mode == "flat":
             base = (r.power[paid] * r.activity[paid]).sum()
             if base > 0:

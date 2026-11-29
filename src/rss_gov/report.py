@@ -1,5 +1,6 @@
 """Write results/report.md and its figures from whatever results exist."""
 
+import dataclasses
 import json
 
 import matplotlib
@@ -71,6 +72,17 @@ def _value(axis, value, signed=True):
     return f"{scaled:+.{digits}f}" if signed else f"{scaled:.{digits}f}"
 
 
+def _base(study, name):
+    """The ranked scenario a stress test changes: the one it differs from in fewest settings."""
+    mine = dataclasses.asdict(study.scenarios[name])
+
+    def apart(other):
+        theirs = dataclasses.asdict(study.scenarios[other])
+        return sum(mine[k] != theirs[k] for k in mine if k != "name")
+
+    return min(study.ranking_scenarios, key=apart)
+
+
 def _stress(study, summary, axes, middle, skip=(), rows=25):
     """Scenarios outside the ranking: a wealthy newcomer, and what DReps can afford to pledge."""
     backing = next((a for a in axes if a.name == "backing"), None)
@@ -86,7 +98,8 @@ def _stress(study, summary, axes, middle, skip=(), rows=25):
     text = [
         "### Stress tests",
         "",
-        "Scenarios outside the ranking, each the `central` reactions with one thing changed.",
+        "Scenarios outside the ranking, each the reactions of a ranked scenario (named first) "
+        "with one thing changed.",
         "",
     ]
     whales = [s for s in stress if study.scenarios[s].whale_ada > 0]
@@ -113,11 +126,14 @@ def _stress(study, summary, axes, middle, skip=(), rows=25):
                 + (f"; {v.loc[n, 'whale_power']:.0%} of power)" if "whale_power" in v else ")")
                 for n in table.scheme
             ]
-        last = views[whales[-1]]
-        table[f"DReps holding ⅔: `{middle}` → `{whales[-1]}`"] = [
-            f"{mid.loc[n, 'tau67_diff']:+.1f} → {last.loc[n, 'tau67_diff']:+.1f}"
-            for n in table.scheme
-        ]
+        split = [s for s in whales if study.scenarios[s].whale_identities > 1] or whales[-1:]
+        for s in split:
+            base = _base(study, s)
+            before = summary[summary.scenario == base].set_index("scheme")
+            table[f"DReps holding ⅔: `{base}` → `{s}`"] = [
+                f"{before.loc[n, 'tau67_diff']:+.1f} → {views[s].loc[n, 'tau67_diff']:+.1f}"
+                for n in table.scheme
+            ]
 
         def who(s):
             sc = study.scenarios[s]
@@ -144,8 +160,8 @@ def _stress(study, summary, axes, middle, skip=(), rows=25):
             )
             + ", and the share of all voting power its DReps hold, with what others delegate to "
             "them"
-            + "; the last column is the change against unpaid in DReps holding two thirds of "
-            "the voting power, counting the newcomer's DReps as one"
+            + "; the last columns are the change against unpaid in DReps holding two thirds of "
+            "the voting power without the newcomer and with it, counting its DReps as one"
             + f". The {len(table)} designs with the highest net benefit in `{middle}` (from "
             "these runs, at the ranking's values; fee variants left out):",
             "",

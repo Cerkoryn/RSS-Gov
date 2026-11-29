@@ -1204,7 +1204,7 @@ function hvol(points) {
 const FEATURES = [
   { key: "rank", short: "Leaves out the largest", ask: "leave out the largest DReps",
     help: "Skips the largest DReps or pays them less, or does not pay their delegators.",
-    test: (r) => r.k_exclude > 0 || r.delegator_k_exclude > 0 },
+    test: (r) => r.k_exclude > 0 || r.skip_share > 0 || r.delegator_k_exclude > 0 },
   { key: "pledge", short: "Ties pay to pledge", ask: "tie pay to pledge",
     help: "A pledge soft cap, a pledge hard cap or a minimum pledge.",
     test: (r) => r.pledge_leverage > 0 || r.min_pledge_ada > 0 },
@@ -1216,6 +1216,8 @@ const FEATURES = [
 function familyDetail(r) {
   const out = [];
   if (r.k_exclude > 0) out.push(r.top_weight ? `top ${r.k_exclude} paid ${pct(r.top_weight)}` : `skip top ${r.k_exclude}`);
+  if (r.skip_share > 0) out.push(`skip the largest ${pct(r.skip_share)} of power`);
+  if (r.min_paid > r.k_exclude && (r.k_exclude > 0 || r.skip_share > 0)) out.push(`pay at least ${r.min_paid}`);
   if (r.delegator_k_exclude > 0) out.push(`delegators not via top ${r.delegator_k_exclude}`);
   if (r.pledge_leverage > 0) out.push(`pledge ${r.hard_cap ? "hard" : "soft"} cap ${num(r.pledge_leverage, 0)}×`);
   if (r.min_pledge_ada > 0) out.push(`pledge ≥${ada(r.min_pledge_ada)} ADA`);

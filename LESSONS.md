@@ -42,8 +42,24 @@ a point in `central` (L29). **R6** = the same day and data, with a cap on any DR
 delegator yield as a multiple of the flat yield (`*_ycap*`, L32), the leading design
 skipping 30 to 100 of the largest DReps (`skip_top{30,50,70,100}_*`, L33) and the share of
 voting power the newcomer's DReps hold (`whale_power`, L34); the search was rerun with both
-among its choices. Designs in R5 have the same numbers. Checks outside the pipeline say
-"ad hoc" and give their seeds. "DReps" below is the number
+among its choices. Designs in R5 have the same numbers. **R7** = 2026-11-25, the same
+data, with a floor on how many DReps are paid when the largest are skipped (`min_paid`,
+`*_floor10`, L37), skipping the largest by the share of voting power they hold
+(`skip_share`, L38) and the splitting newcomer with the `low` reactions
+(`low_whale_split`, L36); the search was rerun with both among its choices. Designs in R6
+have the same numbers. **R8** = 2026-11-28, the same data, with a rule in every design: one
+that skips the K largest DReps pays at least K, as far as that many qualify (the smallest
+that qualify among the skipped are paid too), so no design leaves out more DReps than it
+pays (L39). The `*_floor10` designs are gone, as the rule pays at least as many. Only
+designs that skip changed: those skipping 30 or more, or by share, by 0.8M to 40M ADA a
+year; those skipping 20 by at most 0.11M in `low`. Every other design has its R7 numbers. The search
+was rerun under the rule. **R9** = 2026-11-29, the same data, with the rule extended to
+delegators: a design that leaves out the delegators of the K largest DReps
+(`delegator_k_exclude`) pays delegators through at least K DReps, as far as that many are
+paid (L40, L41). Four named designs leave out the delegators of more than they skip
+(`*_not_top50`, `*_not_top70`), and the search was rerun with 50 and 70 among its choices.
+No earlier named design changed: in none of them were too few paid below the line. Checks
+outside the pipeline say "ad hoc" and give their seeds. "DReps" below is the number
 of DReps holding two thirds of the voting power: more is more decentralised.
 
 ## DRep pay
@@ -132,9 +148,9 @@ shares.** *Holds.*
 - Why: splitting multiplies whatever is paid per DRep rather than per ADA.
 
 **L33. The more of the largest DReps are skipped, the more delegator pay buys; beyond
-about 50, the pay goes to the delegators of a handful of DReps.** *Holds in the model;
-rests on delegators chasing yields far above any seen, and on DReps voting more to pass
-the gate.*
+about 50, the pay goes to the delegators of a handful of DReps, unless a floor keeps more
+paid.** *Holds in the model; rests on the reaction per point of yield (L35) and on DReps
+voting more to pass the gate.*
 - Evidence (R6, the leader's settings — 10,000 ADA minimum pledge, a 70% vote gate, 80% to
   delegators, L = 1 — skipping 20 / 30 / 50 / 70 / 100, with a flat yield): net benefit
   +7.1 / +13.5 / +24.8 / +32.9 / +34.0M ADA a year, in `low` −1.5 / +2.9 / +14.0 / +8.9 /
@@ -164,6 +180,99 @@ the gate.*
   +22.9M and +4.3 → +19.6M) but lowers the one by counted power skipping 100 (+38.2 →
   +32.2M over the three scenarios), and in `low` the 10 best-paid DReps still take 98% to
   100% of the pay. It bounds the yield, not how few are paid.
+- R7: paying at least 10 DReps whatever is skipped removes the collapse (L37), and skipping
+  by the share of power the largest hold does better still (L38).
+- R8: under the rule that a design pays at least as many DReps as it skips, skipping more
+  helps only up to about 50 (L39). Leaving out the delegators of more of the largest brings
+  the collapse back through delegators (L40).
+
+**L35. Skipping many of the largest pays through delegators reacting to the first few
+points of yield, not to the very high yields it offers at first.** *Holds (ad hoc); rests on
+the strength of the reaction per point.*
+- Evidence (ad hoc, 20 seeds, delegators ignoring yield above 50 points a year as in the
+  study, 20, 10 or 5, `max_yield_pp`): net benefit of `skip_top30_min_pledge_flat_1x` +13.3
+  / +13.3 / +13.3 / +12.5M ADA a year; the leader +7.4 / +7.3 / +7.2 / +6.7M;
+  `skip_top100_min_pledge_flat_1x` +34.8 / +38.2 / +44.8 / +39.7M, first or second at every
+  ceiling; `skip_top100_min_pledge_by_power_1x` +38.2 / +37.5 / +36.3 / +29.7M. The order
+  of the 13 designs tried hardly changes. Only at 5 points does `low` turn for skipping
+  100: −2.1M with a flat yield and −4.5M by counted power, against +4.3M and +14.2M.
+- Why: movers weigh a paid DRep by exp(`delegator_response` × points of yield), and an
+  account's rate of re-delegating rises by 1 + `delegator_response` × points, up to 10
+  times. At `central` strength, 5 points already weigh e⁵ ≈ 150 and nearly saturate the
+  rate, so yields above it add little; at `low` strength (e^2.5 ≈ 12) the next points still
+  count. What these designs rest on is the reaction per point (L4), not how far it is
+  extrapolated.
+
+**L39. When a design must pay at least as many DReps as it skips, skipping more helps only
+while more qualify below the line than are skipped; today the best is about 50.** *Holds
+(R8); rests on the reaction per point of yield, as L33.*
+- Evidence (R8, the leader's settings with a flat yield, skipping 20 / 30 / 50 / 70 / 100):
+  net benefit +7.0 / +11.4 / +15.8 / +9.7 / −3.2M ADA a year, against +7.1 / +13.5 / +24.8 /
+  +32.9 / +34.0M in R6 without the rule. With pots by counted power +7.5 / +11.7 / +15.7 /
+  +10.6 / −2.5M. Paired: 30 against 20 +4.36M ± 0.21M, 50 against 30 +4.43M ± 0.25M, 100
+  against 50 −19.04M ± 0.29M. Ad hoc (100 holdout seeds), 40 and 60 against 50: −1.94M ±
+  0.23M and −1.24M ± 0.31M, by counted power −1.90M ± 0.26M and −0.98M ± 0.29M.
+- In `low`, every design skipping 50 or more, by number or by share, pays the same 32 to 34
+  DReps a round and scores the same (−6.7M with a flat yield, −4.2M by counted power): all
+  that qualify, the largest included. Skipping 20 or 30, −1.5M and −1.6M. In `central`,
+  skipping 70 or 100 pays more DReps than 50 (68 and 75 against 51), and DReps holding two
+  thirds are +3.6 and −0.2 against +13.2.
+- Why: when fewer qualify below the line than are skipped, the floor brings back the
+  smallest that qualify among the skipped. Once the skip reaches the number that qualify at
+  all, all of them are paid, the largest too, and so are their delegators: the yield that
+  drew movers to smaller DReps (L33) is spread over the largest again. How many qualify
+  depends on DReps voting and pledging to pass the gate: about 33 in `low`, 70 to 80 in
+  `central`.
+
+**L40. Leaving out the delegators of many more of the largest DReps than are skipped buys a
+lot in the model, but only by paying the delegators of a handful of DReps.** *Held (ad hoc,
+R8), where the rule covered only DReps; from R9 delegators are paid through at least as many
+DReps as have theirs left out, which ends it (L41).*
+- Evidence (ad hoc, 100 holdout seeds, `delegator_k_exclude`): skipping 50 with pots by
+  counted power, leaving out the delegators of the 70 or 100 largest adds +12.01M ± 0.35M
+  and +17.88M ± 0.48M ADA a year (to +33.6M; `low` +10.9M); with a flat yield, 70 adds
+  +15.54M ± 0.44M. Skipping 20 by counted power, 30 (`g10_16`, which the search found) adds
+  +3.41M ± 0.21M, 50 adds +10.62M ± 0.25M and 70 adds +18.55M ± 0.31M. The gains are in all
+  three scenarios.
+- Evidence (ad hoc, 5 seeds, the second half of each run, `low`): the delegator pot goes
+  through 1.7 DReps a round skipping 50 with a flat yield and the delegators of 70 left out
+  (the largest of them takes 90%), 1.9 by counted power with 100 left out (88%), and 6.2
+  skipping 20 with 70 (the three largest 84%). Without it, skipping 50 pays through 34
+  (56%); `g10_16` 28 (39%). In `central`, with 100 left out, 8.4 DReps, the largest 52%.
+  The splitting newcomer's share of voting power with weak reactions rises, with a flat
+  yield, from 6.1% to 24.3% and 36.9% (70 and 100 left out).
+- Why: only delegators of DReps outside the largest left out can be paid, and when
+  reactions are weak few of those qualify. The same pot is then a very high yield on a few
+  DReps' delegators: L33's collapse, which the rule removed for DReps, comes back through
+  delegators.
+
+**L41. With delegators paid through at least as many DReps as have theirs left out, leaving
+out the delegators of somewhat more of the largest than are skipped still adds a lot where
+reactions are not weak, and nothing where they are.** *Holds (R9); rests on the reaction per
+point of yield, as L33.*
+- Evidence (R9): leaving out the delegators of the 50 largest adds, skipping 30 with a flat
+  yield, +5.46M ± 0.20M ADA a year (`central` +5.57M, `high` +10.89M, `low` −0.09M); by
+  counted power +4.23M ± 0.17M; skipping 20 by counted power +6.75M ± 0.19M. Skipping 50
+  and leaving out 70 adds +0.82M ± 0.19M, all in `high`. Leaving out as many as are
+  skipped, or 100 with 50 skipped (ad hoc), adds nothing.
+  `skip_top30_min_pledge_flat_1x_not_top50` is the best named design (+16.9M). It is level
+  with skipping 50 and leaving out 70 (+0.21M ± 0.26M), but better in `low` (+4.97M ±
+  0.45M) and worse in `high` (−5.15M ± 0.60M). DReps holding two thirds: +4.2 in `low`
+  against +0.9, and +8.5 against +1.3 when DReps are poor (`central_poor`). The search's
+  two best also leave out more than they skip: `g7_20` (30 and 50, by counted power, 10M
+  ADA; L15) and `g8_13` (50 and 70).
+- Evidence (ad hoc, 5 seeds, the second half of each run, `low`): the delegator pot goes
+  through 30 to 34 DReps a round, the largest taking 18% to 25%, against 1.7 to 6.2 DReps
+  without the floor (L40).
+- The splitting newcomer: `skip_top30_min_pledge_flat_1x_not_top50` 12.2% of voting power
+  in `central` and 9.4% with weak reactions, against 7.5% and 9.4% skipping 30 without it;
+  skipping 50 and leaving out 70, 9.5% and 5.4%, the same as skipping 50. Sybil gain 1.7%
+  against 0.8%.
+- Why: the floor brings back as many as are left out where too few are paid below them. In
+  `low` only about 30 DReps are paid, so leaving out 50 changes almost nothing; in
+  `central` and `high`, with 50 to 80 paid, the delegators of DReps ranked 31 to 50 lose
+  their pay and move to smaller paid DReps, while those DReps are still paid and keep
+  voting. Leaving out 100 brings them all back, as fewer than 100 are paid.
 
 ## Pledge
 
@@ -284,7 +393,8 @@ pledge.*
   pays delegators; `pledge_soft_cap_skip20`, without delegators, +0.7M.
 - Why: a skipped DRep loses its pay and votes less, but only delegators react to yield.
   With delegator pay, the delegators of the largest move to paid DReps (`yield_only`).
-- R6: the more are skipped, the more it buys, up to 100 (L33).
+- R6: the more are skipped, the more it buys, up to 100 (L33). R8: under the rule that a
+  design pays at least as many as it skips, only up to about 50 (L39).
 
 **L22. Capping counted power per DRep, against one large pledge taking the pot, costs a lot
 in the model.** *Holds; R4 models the threat (L23): the cap stops it, but the score does not
@@ -476,12 +586,101 @@ tracked beside the ranking, not in it.*
   pots by counted power its pledge buys them the top yields (L31).
 - Not in the ranking: the newcomer's ADA counts as backing there, so scoring this scenario
   would reward being exposed to it.
+- R7: with the new designs the front runs `skip_share93_min_pledge_flat_1x_floor10` (+45.5M,
+  17.6%), `skip_share88_*_floor10` (+38.8M, 15.1%), `skip_share88_min_pledge_flat_1x`
+  (+37.6M, 15.0%), skipping 70 with and without the floor (+35.0M and +32.9M, 14.2% and
+  14.1%), 50 with the floor (+25.2M, 9.8%), 30 (+13.5M, 5.8%), then as in R6. Taking the
+  larger of the bloc with `central` and `low` reactions, skipping 70 with pots by counted
+  power (+28.4M; 16.6% and 15.2%) joins it: with pots by counted power, weak reactions
+  shrink the bloc, and with a flat yield they grow it (L36).
+- R8, under the rule that a design pays at least as many as it skips: both now peak near
+  50 skipped. The front runs skipping 50 with a flat yield (+15.8M, 9.5%), 88% of power
+  (+15.0M, 8.8%), skipping 30 (+11.4M, 7.5%), 70 (+9.7M, 7.2%), 93% (+9.6M, 4.8%), 20
+  (+7.0M, 4.6%), then as in R6. Skipping 50 by counted power scores the same (+15.7M) with
+  nearly twice the bloc (17.8%). The leader is also first with weak reactions (5.4%), so
+  the two fronts nearly agree: skipping more than about 50 now lowers both net benefit and
+  the bloc, since the floor pays the largest that qualify and the yield falls.
+- R9: the front runs `skip_top30_min_pledge_flat_1x_not_top50` (+16.9M, 12.2%),
+  `skip_top50_min_pledge_flat_1x_not_top70` (+16.6M, 9.5%), then as in R8 from 88% of power.
+  Skipping 50 drops off, beaten on net with the same bloc. The front with weak reactions
+  starts with the same two (9.4% and 5.4%).
+
+**L36. With weak reactions a splitting newcomer takes more of the pay under almost every
+design, and where many are skipped with a flat yield it gathers more voting power.**
+*Holds for the take; rests on cheap identities, as L30. The voting power part ends in R8: under
+the rule that a design pays at least as many as it skips, few DReps paid is no longer
+possible.*
+- Evidence (R7, `low_whale_split` against `central_whale_split`, the 162 paid
+  pilot-testable designs, fee variants left out): it takes more of the pay under 125 and
+  less under none; 30% or more under 100 against 79; 43% on average against 33%.
+  `pledge_contest` 68% → 86%, `pledge_contest_rate10` 72% → 91%, the leader
+  `skip_top20_min_pledge_by_power_1x` 26% → 37%, `skip_top20_min_pledge_flat_1x` 18% → 30%,
+  `skip_top100_min_pledge_flat_1x` 9% → 15%. Its DReps' share of voting power falls under
+  pots by counted power (the leader 14.7% → 10.2%, `pledge_contest_delegators_skip20`
+  12.3% → 6.7%) and rises where many are skipped with a flat yield: skipping 100 19.9% →
+  31.9%, where DReps holding two thirds fall to −10.8 against unpaid, and skipping 70
+  14.1% → 19.9%.
+- Why: with weak reactions other DReps add less pledge and vote less, so a newcomer that
+  pledges and votes on everything meets less competition for the same pot; its own hurdle
+  (1%) does not change with them. Delegators move less, so under pots by counted power its
+  bloc is smaller; but where few DReps qualify below the line, its DReps are a large part
+  of those paid, and what movers there are go to them.
+- R8 (156 designs): it takes more with weak reactions under 119 and less under none (45%
+  on average against 34%), but its share of voting power is smaller (4.0% on average
+  against 5.6%). Skipping 100 with a flat yield, 31.9% with weak reactions in R7, is now
+  4.0% (2.0% in `central`); skipping 50, 9.5% in `central` → 5.4%; 70, 7.2% → 4.1%. The
+  largest blocs with weak reactions are now all under pots by counted power, the largest
+  19.2% (`skip_top20_*_10m`). With the floor, the newcomer's DReps are among at least as
+  many paid as are skipped.
+
+**L37. A floor on how many DReps are paid stops the pay from going to a handful when many
+are skipped, and costs nothing where enough qualify.** *Holds; from R8 every design that
+skips has a floor of as many as it skips (L39), and the `*_floor10` designs are gone.*
+- Evidence (R7, flat yield, at least 10 paid (`*_floor10`) against none): skipping 100
+  +7.68M ± 0.53M ADA a year (`low` +10.6M ± 0.9M, `central` +12.2M ± 1.5M); 70 +2.17M ±
+  0.26M (`low` +6.4M ± 0.8M, `central` +0.13M ± 0.17M); 50 +0.42M ± 0.25M. In `low`, DReps
+  paid a round 3 → 10 and 5 → 10, and DReps holding two thirds −4.1 → +11.1 and −3.6 →
+  +10.7. The splitting newcomer's share of voting power with weak reactions, skipping 100,
+  31.9% → 24.2%. With pots by counted power, skipping 100, +0.28M ± 0.30M: no difference.
+  Ad hoc (20 seeds): a floor of 5 does about as well as 10, 15 a little worse, and 20
+  starts to pay for splitting (Sybil gain 1% to 6%).
+- Why: when fewer than 10 qualify below the line, the smallest that qualify among the
+  skipped are paid too, mostly DReps that grew past the line by drawing delegators. The pot
+  is then shared by at least 10, and movers spread over them instead of piling onto two or
+  three.
+
+**L38. Skipping the largest by the share of power they hold beats skipping a fixed number.**
+*Contradicted in R8: under the rule that a design pays at least as many as it skips, it
+does no better.*
+- Evidence (R7): `skip_share93_min_pledge_flat_1x_floor10` (the largest that together hold
+  up to 93% of voting power, about 70 DReps today, and at least 10 paid) is first of all
+  designs at +45.5M ± 0.65M ADA a year (`low` +15.5M, `high` +72.2M): against skipping 70
+  with the same floor +10.49M ± 0.53M, against 100 +3.88M ± 0.63M. At 88% (about 50 today)
+  +38.8M, against skipping 50 with the floor +13.61M ± 0.46M and 70 +3.78M ± 0.41M. By
+  counted power, 93% against skipping 100 +1.24M ± 0.44M. In `central`, DReps holding two
+  thirds +31.4 against +23.9 skipping 70; when DReps are rich (`central_rich`),
+  participation +22.0 points and DReps +32.9 against +13.9 and +24.6. The splitting
+  newcomer's share of voting power is 17.6% in `central` and 22.4% with weak reactions,
+  against 14.2% and 18.9% skipping 70 with the floor.
+- Why: as delegators leave the largest DReps, the largest hold less, so it takes more of
+  them to make up the share, and the line moves down: pay keeps following the spread
+  instead of stopping at a fixed rank. With a fixed number, a DRep that grows into the K
+  largest only swaps places with one that drops below.
+- Counter-evidence (R8, flat yield): 88% against skipping 50 −0.80M ± 0.26M ADA a year
+  (`central` −2.30M ± 0.49M); 93% against 70 −0.09M ± 0.34M, no difference (`central`
+  +1.99M, `high` −2.25M). By counted power, 93% against 70 −3.57M ± 0.33M. In `low` every
+  pair is within 0.1M: they pay the same DReps.
+- Why it breaks: the line moving down skips more DReps, and under the rule the floor rises
+  with it, so the extra skipped come back as soon as too few qualify below the line. What
+  the share bought in R7, pay still going to the smaller DReps as the largest shrink, the
+  floor now gives back to the largest that qualify (L39).
 
 ## Cost and ranking
 
 **L11. With weak reactions to rewards, no design that costs millions a year is worth its
 cost at the starting values.** *Holds with exceptions; skipping 30 or more of the largest
-DReps breaks it (R6, L33).*
+DReps broke it (R6, L33), but not under the rule of R8, where a different design is the
+exception (L40).*
 - Evidence (R1, R2): the leader (`skip_top20_delegators_min_pledge_by_power`) is −1.4M ADA
   a year in `low`, +4.4M in `central`, +19M in `high`; every design costing 1M ADA a year
   or more is negative in `low`.
@@ -492,6 +691,14 @@ DReps breaks it (R6, L33).*
   +14.0M and +4.3M ADA a year in `low`; skipping 100 with pots by counted power +13.6M.
   Concentrating the delegator pot on fewer DReps makes the yield large enough for weak
   reactions too, though from 70 on the pay goes to a few DReps (L33).
+- R8: under the rule that a design pays at least as many as it skips, these are negative in
+  `low` (skipping 30, 50 and 100 with a flat yield −1.6M, −6.7M and −6.8M). The only ranked
+  design costing millions that is positive there is `g10_16`, which skips 20 and leaves out
+  the delegators of the 30 largest: +0.87M ± 0.43M. Leaving out the delegators of more of
+  the largest makes more designs positive in `low`, by paying a handful (L40).
+- R9: with delegators paid through at least as many DReps as have theirs left out, `g10_16`
+  of R8 is −0.6M in `low` (ad hoc), and no design costing millions is positive there; only
+  `exclude_k_pay_n` and `pledge_contest_rate2`, within their intervals of zero.
 - Why: gains scale with the assumed reactions, cost does not.
 
 **L12. Which design leads depends on what an improvement is worth: cheaper designs lead at
@@ -514,7 +721,7 @@ minimum pledge.** *Holds with exceptions; claim widened in R2.*
 - Why: at the starting values, Sybil gain counts as lost ADA and concentration as a loss;
   tying pay to pledge removes most of both.
 
-**L15. The middle budget is best.** *Holds (two families).*
+**L15. The middle budget is best.** *Holds with exceptions: in R9 a 10M design leads.*
 - Evidence (R2, `skip_top20_delegators_min_pledge_by_power` at 2.5M / 5M / 10M over the
   programme): participation +2.4 / +4.2 / +7.4 points and DReps +4.2 / +7.2 / +11.3, so
   gains grow, but less than in proportion to money; net benefit against 5M −1.9M ± 0.2M
@@ -525,6 +732,12 @@ minimum pledge.** *Holds with exceptions; claim widened in R2.*
 - Why: net benefit peaks where an extra ADA buys gains worth one ADA; from 2.5M to 5M it
   buys more than that, from 5M to 10M less. With weak reactions the cheapest is least bad
   (−0.6M), with strong ones the largest is best (L12).
+- Counter-example (R9): `g7_20`, the search's best design, is
+  `skip_top30_min_pledge_by_power_1x_not_top50` at 10M ADA over the programme. It is
+  +1.54M ± 0.27M ADA a year above the 5M one (`low` −3.75M, `central` +2.62M, `high`
+  +5.75M) and first of all designs, never more than 5.0M behind the best in any scenario.
+  Where the pot moves many delegators (L41), the step from 5M to 10M still buys more than it
+  costs at the `central` reactions.
 
 **L28. The leading design does not depend on what DReps can afford to pledge; the contest
 does.** *Holds.*

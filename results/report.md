@@ -193,14 +193,21 @@ Exact arithmetic on the current snapshot. `outsider's take` is the share of the 
 | skip_top20_delegators_min_pledge_by_power_ycap2 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), delegator yield at most 2x flat, pledge soft cap 2x; 5M ADA | 22 | 4,748 | 0% | 4% | 0% | 0% | 100% | 1,907 |
 | pledge_contest_delegators_ycap2 | linear, pay 100, 50% to delegators (by counted power), delegator yield at most 2x flat, pledge soft cap 1x; 5M ADA | 91 | 17,365 | 5% | 0% | 0% | 1% | 100% | 59,191 |
 | pledge_contest_delegators_skip20_ycap2 | linear, skip top 20, pay 100, 50% to delegators (by counted power), delegator yield at most 2x flat, pledge soft cap 1x; 5M ADA | 92 | 15,235 | 0% | 7% | 0% | 13% | 100% | 9,791 |
-| skip_top30_min_pledge_flat_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 20 | 8,928 | 0% | 5% | 0% | 0% | 100% | 1,569 |
-| skip_top50_min_pledge_flat_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 18 | 9,447 | 0% | 6% | 0% | 0% | 100% | 1,250 |
-| skip_top70_min_pledge_flat_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 17 | 9,527 | 0% | 7% | 0% | 0% | 100% | 975 |
-| skip_top100_min_pledge_flat_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 14 | 12,443 | 0% | 11% | 0% | 0% | 100% | 662 |
-| skip_top30_min_pledge_by_power_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 20 | 8,928 | 0% | 22% | 0% | 0% | 100% | 1,569 |
-| skip_top50_min_pledge_by_power_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 18 | 9,447 | 0% | 23% | 0% | 0% | 100% | 1,250 |
-| skip_top70_min_pledge_by_power_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 17 | 9,527 | 0% | 23% | 0% | 0% | 100% | 975 |
-| skip_top100_min_pledge_by_power_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 14 | 12,443 | 0% | 28% | 0% | 0% | 100% | 662 |
+| skip_top30_min_pledge_flat_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 5% | 1% | 0% | 100% | 1,907 |
+| skip_top50_min_pledge_flat_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 6% | 2% | 0% | 100% | 1,907 |
+| skip_top70_min_pledge_flat_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 5% | 1% | 0% | 100% | 1,907 |
+| skip_top100_min_pledge_flat_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 4% | 0% | 0% | 100% | 1,907 |
+| skip_top30_min_pledge_by_power_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 22% | 2% | 0% | 100% | 1,907 |
+| skip_top50_min_pledge_by_power_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 22% | 2% | 0% | 100% | 1,907 |
+| skip_top70_min_pledge_by_power_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 22% | 1% | 0% | 100% | 1,907 |
+| skip_top100_min_pledge_by_power_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 20% | 0% | 0% | 100% | 1,907 |
+| skip_share88_min_pledge_flat_1x | linear, skip top 88% of power, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 6% | 2% | 0% | 100% | 1,907 |
+| skip_share93_min_pledge_flat_1x | linear, skip top 93% of power, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 5% | 0% | 0% | 100% | 1,907 |
+| skip_share93_min_pledge_by_power_1x | linear, skip top 93% of power, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 21% | 1% | 0% | 100% | 1,907 |
+| skip_top20_min_pledge_by_power_1x_not_top50 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 22% | 2% | 0% | 100% | 1,907 |
+| skip_top30_min_pledge_flat_1x_not_top50 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 50, pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 6% | 2% | 0% | 100% | 1,907 |
+| skip_top30_min_pledge_by_power_1x_not_top50 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 22% | 2% | 0% | 100% | 1,907 |
+| skip_top50_min_pledge_flat_1x_not_top70 | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 70, pledge soft cap 1x; 5M ADA | 22 | 7,961 | 0% | 6% | 2% | 0% | 100% | 1,907 |
 | proportional_delegators_by_power_20 | linear, 20% to delegators (by counted power); 5M ADA | 193 | 15,125 | 55% | 0% | 0% | 0% | 100% | 63,839 |
 | proportional_delegators_by_power_80 | linear, 80% to delegators (by counted power); 5M ADA | 193 | 3,781 | 55% | 0% | 0% | 0% | 100% | 63,839 |
 | proportional_delegators_equal_20 | linear, 20% to delegators (equal per DRep); 5M ADA | 193 | 15,125 | 55% | 18% | 17% | 2% | 100% | 63,839 |
@@ -468,37 +475,37 @@ Skin in the game: change in Voting power backed by the DRep's pledge (points)
 
 ### Stress tests
 
-Scenarios outside the ranking, each the `central` reactions with one thing changed.
+Scenarios outside the ranking, each the reactions of a ranked scenario (named first) with one thing changed.
 
-A wealthy newcomer self-delegates each epoch the part of its ADA that earns the most over the return it wants on that ADA and the cost of voting on everything: `central_whale` 100M ADA wanting 5% a year (1% of the pay or more under 118 of 255 paid designs); `central_whale_idle` 100M ADA wanting 1% a year (1% of the pay or more under 152 of 255 paid designs); `central_whale_split` 100M ADA wanting 1% a year, over as many as 20 DReps (1% of the pay or more under 181 of 255 paid designs). Cells are its share of all that is paid, with the ADA it self-delegates and the DReps it runs, and the share of all voting power its DReps hold, with what others delegate to them; the last column is the change against unpaid in DReps holding two thirds of the voting power, counting the newcomer's DReps as one. The 25 designs with the highest net benefit in `central` (from these runs, at the ranking's values; fee variants left out):
+A wealthy newcomer self-delegates each epoch the part of its ADA that earns the most over the return it wants on that ADA and the cost of voting on everything: `central_whale` 100M ADA wanting 5% a year (1% of the pay or more under 127 of 262 paid designs); `central_whale_idle` 100M ADA wanting 1% a year (1% of the pay or more under 161 of 262 paid designs); `central_whale_split` 100M ADA wanting 1% a year, over as many as 20 DReps (1% of the pay or more under 188 of 262 paid designs); `low_whale_split` 100M ADA wanting 1% a year, over as many as 20 DReps (1% of the pay or more under 188 of 262 paid designs). Cells are its share of all that is paid, with the ADA it self-delegates and the DReps it runs, and the share of all voting power its DReps hold, with what others delegate to them; the last columns are the change against unpaid in DReps holding two thirds of the voting power without the newcomer and with it, counting its DReps as one. The 25 designs with the highest net benefit in `central` (from these runs, at the ranking's values; fee variants left out):
 
-| scheme | net benefit, `central` | `central_whale` | `central_whale_idle` | `central_whale_split` | DReps holding ⅔: `central` → `central_whale_split` |
-|---|---|---|---|---|---|
-| skip_top100_min_pledge_by_power_1x | +34.8M | 2% (0M; 2% of power) | 2% (0M; 2% of power) | 10% (22M in 9; 18% of power) | +27.2 → +11.2 |
-| skip_top70_min_pledge_flat_1x | +34.5M | 1% (0M; 2% of power) | 1% (0M; 2% of power) | 17% (47M in 18; 14% of power) | +23.8 → +10.9 |
-| skip_top100_min_pledge_flat_1x | +30.6M | 1% (0M; 1% of power) | 1% (0M; 1% of power) | 9% (28M in 12; 20% of power) | +7.7 → +14.2 |
-| skip_top70_min_pledge_by_power_1x | +22.9M | 2% (0M; 3% of power) | 2% (0M; 3% of power) | 13% (29M in 13; 17% of power) | +20.5 → +6.8 |
-| skip_top50_min_pledge_flat_1x | +18.6M | 2% (1M; 1% of power) | 2% (1M; 1% of power) | 22% (63M in 19; 10% of power) | +15.5 → +8.8 |
-| skip_top50_min_pledge_by_power_1x | +15.9M | 2% (0M; 3% of power) | 2% (0M; 3% of power) | 20% (72M in 16; 17% of power) | +15.6 → +4.3 |
-| skip_top30_min_pledge_flat_1x | +10.0M | 6% (7M; 1% of power) | 6% (6M; 1% of power) | 21% (66M in 16; 6% of power) | +9.7 → +7.0 |
-| skip_top30_min_pledge_by_power_1x | +9.8M | 2% (0M; 2% of power) | 2% (0M; 2% of power) | 24% (91M in 14; 16% of power) | +10.7 → +2.5 |
-| skip_top20_min_pledge_by_power_1x | +5.0M | 2% (1M; 2% of power) | 3% (1M; 2% of power) | 26% (95M in 13; 15% of power) | +7.1 → +1.4 |
-| skip_top20_delegators_min_pledge_by_power | +4.5M | 2% (1M; 2% of power) | 3% (1M; 2% of power) | 27% (96M in 14; 15% of power) | +7.1 → +1.3 |
-| skip_top20_min_pledge_by_power_1x_ycap5 | +4.1M | 2% (1M; 2% of power) | 2% (2M; 2% of power) | 28% (94M in 13; 13% of power) | +6.6 → +1.2 |
-| skip_top20_delegators_by_power | +4.0M | 2% (1M; 2% of power) | 2% (1M; 2% of power) | 27% (96M in 13; 15% of power) | +7.1 → +0.8 |
-| skip_top20_min_pledge_flat_1x | +4.0M | 6% (7M; 1% of power) | 8% (15M; 2% of power) | 18% (64M in 11; 5% of power) | +6.2 → +5.3 |
-| skip_top20_min_pledge_by_power_5x | +3.9M | 2% (1M; 2% of power) | 2% (1M; 2% of power) | 28% (94M in 16; 16% of power) | +7.0 → +0.5 |
-| skip_top20_delegators_min_pledge | +3.6M | 5% (6M; 1% of power) | 8% (12M; 2% of power) | 17% (57M in 8; 4% of power) | +6.1 → +5.2 |
-| skip_top20_min_pledge_by_power_10x | +3.6M | 2% (1M; 2% of power) | 2% (1M; 2% of power) | 26% (95M in 15; 13% of power) | +7.1 → +1.5 |
-| skip_top20_min_pledge_by_power_1x_ycap3 | +3.5M | 4% (2M; 2% of power) | 3% (3M; 2% of power) | 29% (99M in 17; 11% of power) | +6.3 → +1.6 |
-| skip_top20_min_pledge_by_power_2m5 | +3.2M | 3% (1M; 2% of power) | 3% (2M; 2% of power) | 36% (84M in 14; 9% of power) | +4.1 → +0.8 |
-| skip_top20_min_pledge_delegators_sqrt | +2.7M | 3% (3M; 2% of power) | 4% (4M; 2% of power) | 30% (93M in 15; 14% of power) | +7.9 → +0.7 |
-| skip_top20_min_pledge_sqrt_1x_ycap2 | +2.7M | 6% (5M; 2% of power) | 5% (4M; 2% of power) | 26% (99M in 18; 8% of power) | +5.9 → +2.7 |
-| pledge_contest_delegators_skip20_2m5 | +2.5M | 7% (3M; 2% of power) | 8% (4M; 2% of power) | 56% (94M in 14; 7% of power) | +3.1 → +0.3 |
-| skip_top20_min_pledge_by_power_half | +2.5M | 3% (2M; 2% of power) | 4% (2M; 2% of power) | 43% (94M in 14; 11% of power) | +6.0 → +1.4 |
-| skip_top20_min_pledge_by_power_10m | +2.4M | 2% (0M; 3% of power) | 2% (0M; 3% of power) | 21% (94M in 15; 23% of power) | +11.1 → +1.1 |
-| pledge_contest_delegators_all_skip20 | +2.3M | 3% (3M; 2% of power) | 4% (3M; 2% of power) | 42% (97M in 15; 10% of power) | +5.3 → +1.1 |
-| pledge_contest_delegators_skip20 | +2.1M | 3% (3M; 2% of power) | 4% (3M; 2% of power) | 46% (97M in 15; 12% of power) | +5.4 → +0.5 |
+| scheme | net benefit, `central` | `central_whale` | `central_whale_idle` | `central_whale_split` | `low_whale_split` | DReps holding ⅔: `central` → `central_whale_split` | DReps holding ⅔: `low` → `low_whale_split` |
+|---|---|---|---|---|---|---|---|
+| skip_top30_min_pledge_flat_1x_not_top50 | +13.7M | 4% (3M; 1% of power) | 6% (10M; 1% of power) | 23% (62M in 14; 12% of power) | 32% (93M in 14; 9% of power) | +12.9 → +5.5 | +4.2 → +0.9 |
+| skip_top50_min_pledge_by_power_1x | +13.5M | 2% (0M; 2% of power) | 2% (0M; 3% of power) | 20% (59M in 14; 18% of power) | 48% (100M in 10; 12% of power) | +14.4 → +2.3 | +2.9 → -1.1 |
+| skip_top50_min_pledge_flat_1x_not_top70 | +13.4M | 3% (2M; 1% of power) | 3% (4M; 1% of power) | 21% (72M in 17; 10% of power) | 27% (80M in 10; 5% of power) | +13.2 → +7.3 | +0.9 → +0.7 |
+| skip_top50_min_pledge_flat_1x | +13.4M | 3% (2M; 1% of power) | 3% (4M; 1% of power) | 21% (71M in 17; 9% of power) | 27% (80M in 10; 5% of power) | +13.2 → +7.4 | +0.9 → +0.7 |
+| skip_top30_min_pledge_by_power_1x_not_top50 | +13.3M | 2% (0M; 2% of power) | 2% (0M; 2% of power) | 22% (61M in 14; 22% of power) | 36% (88M in 10; 12% of power) | +13.5 → -0.3 | +4.8 → -0.1 |
+| skip_top20_min_pledge_by_power_1x_not_top50 | +11.8M | 2% (1M; 2% of power) | 3% (2M; 2% of power) | 24% (76M in 13; 19% of power) | 36% (94M in 12; 10% of power) | +11.9 → +1.1 | +4.2 → +0.5 |
+| skip_share88_min_pledge_flat_1x | +10.7M | 5% (4M; 1% of power) | 5% (9M; 1% of power) | 20% (60M in 18; 9% of power) | 26% (68M in 10; 5% of power) | +11.3 → +6.3 | +0.9 → +0.8 |
+| skip_top30_min_pledge_by_power_1x | +9.1M | 2% (0M; 2% of power) | 2% (0M; 2% of power) | 24% (81M in 13; 18% of power) | 36% (87M in 10; 12% of power) | +10.7 → +0.9 | +4.8 → -0.1 |
+| skip_top30_min_pledge_flat_1x | +8.1M | 5% (5M; 1% of power) | 5% (6M; 1% of power) | 21% (65M in 15; 7% of power) | 32% (93M in 14; 9% of power) | +9.2 → +6.0 | +4.2 → +1.0 |
+| skip_top20_min_pledge_by_power_1x | +5.0M | 2% (1M; 2% of power) | 3% (1M; 2% of power) | 26% (95M in 13; 15% of power) | 37% (95M in 13; 10% of power) | +7.1 → +1.4 | +4.2 → +0.5 |
+| skip_top20_delegators_min_pledge_by_power | +4.5M | 2% (1M; 2% of power) | 3% (1M; 2% of power) | 27% (96M in 14; 15% of power) | 38% (95M in 13; 10% of power) | +7.1 → +1.3 | +4.2 → +0.8 |
+| skip_top20_min_pledge_by_power_1x_ycap5 | +4.1M | 2% (1M; 2% of power) | 2% (2M; 2% of power) | 28% (94M in 13; 13% of power) | 39% (94M in 13; 10% of power) | +6.6 → +1.2 | +3.9 → +0.4 |
+| skip_top20_delegators_by_power | +4.0M | 2% (1M; 2% of power) | 2% (1M; 2% of power) | 27% (96M in 13; 15% of power) | 40% (94M in 13; 9% of power) | +7.1 → +0.8 | +3.8 → +0.4 |
+| skip_top20_min_pledge_flat_1x | +4.0M | 6% (7M; 1% of power) | 8% (15M; 2% of power) | 18% (64M in 11; 5% of power) | 30% (96M in 14; 7% of power) | +6.2 → +5.3 | +3.9 → +1.6 |
+| skip_top20_min_pledge_by_power_5x | +3.9M | 2% (1M; 2% of power) | 2% (1M; 2% of power) | 28% (94M in 16; 16% of power) | 40% (94M in 13; 10% of power) | +7.0 → +0.5 | +4.4 → -0.1 |
+| skip_top20_delegators_min_pledge | +3.6M | 5% (6M; 1% of power) | 8% (12M; 2% of power) | 17% (57M in 8; 4% of power) | 29% (93M in 12; 6% of power) | +6.1 → +5.2 | +3.9 → +1.8 |
+| skip_top20_min_pledge_by_power_10x | +3.6M | 2% (1M; 2% of power) | 2% (1M; 2% of power) | 26% (95M in 15; 13% of power) | 37% (97M in 13; 9% of power) | +7.1 → +1.5 | +4.3 → +0.4 |
+| skip_top20_min_pledge_by_power_1x_ycap3 | +3.5M | 4% (2M; 2% of power) | 3% (3M; 2% of power) | 29% (99M in 17; 11% of power) | 42% (97M in 12; 10% of power) | +6.3 → +1.6 | +3.8 → -0.3 |
+| skip_top20_min_pledge_by_power_2m5 | +3.2M | 3% (1M; 2% of power) | 3% (2M; 2% of power) | 36% (84M in 14; 9% of power) | 50% (82M in 12; 6% of power) | +4.1 → +0.8 | +2.1 → +0.4 |
+| skip_top20_min_pledge_delegators_sqrt | +2.7M | 3% (3M; 2% of power) | 4% (4M; 2% of power) | 30% (93M in 15; 14% of power) | 42% (93M in 13; 9% of power) | +7.9 → +0.7 | +4.6 → -0.0 |
+| skip_top20_min_pledge_sqrt_1x_ycap2 | +2.7M | 6% (5M; 2% of power) | 5% (4M; 2% of power) | 26% (99M in 18; 8% of power) | 39% (99M in 13; 8% of power) | +5.9 → +2.7 | +3.6 → +0.3 |
+| pledge_contest_delegators_skip20_2m5 | +2.5M | 7% (3M; 2% of power) | 8% (4M; 2% of power) | 56% (94M in 14; 7% of power) | 67% (76M in 10; 4% of power) | +3.1 → +0.3 | +1.1 → +0.3 |
+| skip_top20_min_pledge_by_power_half | +2.5M | 3% (2M; 2% of power) | 4% (2M; 2% of power) | 43% (94M in 14; 11% of power) | 57% (97M in 13; 7% of power) | +6.0 → +1.4 | +3.0 → +0.5 |
+| skip_top20_min_pledge_by_power_10m | +2.4M | 2% (0M; 3% of power) | 2% (0M; 3% of power) | 21% (94M in 15; 23% of power) | 28% (94M in 13; 19% of power) | +11.1 → +1.1 | +7.8 → -0.3 |
+| skip_share93_min_pledge_flat_1x | +2.4M | 6% (8M; 1% of power) | 11% (26M; 2% of power) | 18% (52M in 20; 5% of power) | 25% (69M in 1; 4% of power) | +5.2 → +4.1 | +0.9 → +0.6 |
 
 What DReps can afford to add as pledge: `central_poor` up to 2× their holdings, only what can be traced; `central` up to 5× their holdings, taken as at least 0.1% of their voting power; `central_rich` up to 7× their holdings, taken as at least 1.0% of their voting power. Change in skin in the game against unpaid (points), for the 25 paid designs that raise it most in `central` (fee variants left out):
 
@@ -626,8 +633,8 @@ Named designs with a setting changed, `central` scenario; compare each with its 
 | pledge_contest_10m_rate10 | `pledge_contest`: 10M ADA, pot ≤ 10% of pledge a year | 4.0M | 0.29% | +3.0 ± 0.1 | -1.5 ± 0.2 | 1,327,325 |
 | pledge_contest_delegators_rate5 | `pledge_contest_delegators`: pot ≤ 5% of pledge a year | 0.5M | 0.03% | +0.4 ± 0.1 | -0.0 ± 0.2 | 1,170,171 |
 | pledge_contest_delegators_rate10 | `pledge_contest_delegators`: pot ≤ 10% of pledge a year | 2.8M | 0.20% | +1.9 ± 0.1 | -1.3 ± 0.2 | 1,469,759 |
-| skip_top20_min_pledge_by_power_1x_rate5 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, pot ≤ 5% of pledge a year | 0.4M | 0.03% | +0.4 ± 0.1 | +0.2 ± 0.2 | 1,029,199 |
-| skip_top20_min_pledge_by_power_1x_rate10 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, pot ≤ 10% of pledge a year | 0.8M | 0.06% | +0.7 ± 0.1 | +0.6 ± 0.2 | 1,118,247 |
+| skip_top20_min_pledge_by_power_1x_rate5 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, pot ≤ 5% of pledge a year | 0.4M | 0.03% | +0.4 ± 0.1 | +0.2 ± 0.2 | 1,029,461 |
+| skip_top20_min_pledge_by_power_1x_rate10 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, pot ≤ 10% of pledge a year | 0.8M | 0.06% | +0.7 ± 0.1 | +0.6 ± 0.2 | 1,134,322 |
 | pledge_contest_delegators_all_20 | `pledge_contest_delegators`: pay all, 20% to delegators | 10.1M | 0.73% | +3.9 ± 0.1 | -0.8 ± 0.2 | 2,608,715 |
 | pledge_contest_delegators_all_20_2m5 | `pledge_contest_delegators`: pay all, 20% to delegators, 2.5M ADA | 5.1M | 0.36% | +3.1 ± 0.1 | -1.1 ± 0.2 | 1,656,899 |
 | pledge_contest_delegators_all_20_not_top20 | `pledge_contest_delegators`: pay all, 20% to delegators, delegators not via top 20 | 10.1M | 0.73% | +4.1 ± 0.1 | -0.4 ± 0.2 | 2,456,440 |
@@ -646,14 +653,21 @@ Named designs with a setting changed, `central` scenario; compare each with its 
 | skip_top20_delegators_min_pledge_by_power_ycap2 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, delegator yield ≤ 2× flat | 10.1M | 0.73% | +4.3 ± 0.1 | +5.3 ± 0.3 | 2,366,473 |
 | pledge_contest_delegators_ycap2 | `pledge_contest_delegators`: delegator yield ≤ 2× flat | 10.1M | 0.73% | +4.0 ± 0.1 | -1.9 ± 0.2 | 2,530,628 |
 | pledge_contest_delegators_skip20_ycap2 | `pledge_contest_delegators`: skip 20, delegator yield ≤ 2× flat | 10.1M | 0.73% | +2.4 ± 0.1 | +4.1 ± 0.3 | 4,297,278 |
-| skip_top30_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 30 | 10.1M | 0.73% | +7.2 ± 0.2 | +9.7 ± 0.3 | 1,403,629 |
-| skip_top50_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 50 | 10.1M | 0.73% | +9.3 ± 0.2 | +15.5 ± 0.4 | 1,095,869 |
-| skip_top70_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 70 | 10.1M | 0.73% | +15.3 ± 0.5 | +23.8 ± 0.4 | 663,067 |
-| skip_top100_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 100 | 10.1M | 0.73% | +33.2 ± 0.7 | +7.7 ± 1.5 | 305,260 |
-| skip_top30_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 30 | 10.1M | 0.73% | +5.1 ± 0.2 | +10.7 ± 0.3 | 1,987,260 |
-| skip_top50_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 50 | 10.1M | 0.73% | +6.0 ± 0.2 | +15.6 ± 0.4 | 1,692,085 |
-| skip_top70_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 70 | 10.1M | 0.73% | +7.6 ± 0.3 | +20.5 ± 0.4 | 1,340,806 |
-| skip_top100_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 100 | 10.1M | 0.73% | +12.0 ± 0.4 | +27.2 ± 0.6 | 845,477 |
+| skip_top30_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 30 | 10.1M | 0.73% | +5.9 ± 0.2 | +9.2 ± 0.3 | 1,711,716 |
+| skip_top50_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 50 | 10.1M | 0.73% | +6.7 ± 0.2 | +13.2 ± 0.4 | 1,506,450 |
+| skip_top70_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 70 | 10.1M | 0.73% | +4.0 ± 0.2 | +3.6 ± 0.4 | 2,513,589 |
+| skip_top100_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 100 | 10.1M | 0.73% | +3.2 ± 0.1 | -0.2 ± 0.3 | 3,172,484 |
+| skip_top30_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 30 | 10.1M | 0.73% | +4.6 ± 0.2 | +10.7 ± 0.3 | 2,205,743 |
+| skip_top50_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 50 | 10.1M | 0.73% | +5.0 ± 0.2 | +14.4 ± 0.4 | 2,012,590 |
+| skip_top70_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 70 | 10.1M | 0.73% | +2.9 ± 0.1 | +5.4 ± 0.5 | 3,452,794 |
+| skip_top100_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 100 | 10.1M | 0.73% | +2.3 ± 0.1 | +1.1 ± 0.3 | 4,360,900 |
+| skip_share88_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 0, skip the largest 88% of power | 10.1M | 0.73% | +6.1 ± 0.2 | +11.3 ± 0.4 | 1,666,600 |
+| skip_share93_min_pledge_flat_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 0, skip the largest 93% of power | 10.1M | 0.73% | +4.3 ± 0.2 | +5.2 ± 0.4 | 2,353,364 |
+| skip_share93_min_pledge_by_power_1x | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, delegator pots by counted power, skip 0, skip the largest 93% of power | 10.1M | 0.73% | +2.8 ± 0.1 | +3.9 ± 0.4 | 3,670,822 |
+| skip_top20_min_pledge_by_power_1x_not_top50 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, delegators not via top 50 | 10.1M | 0.73% | +5.6 ± 0.2 | +11.9 ± 0.4 | 1,803,666 |
+| skip_top30_min_pledge_flat_1x_not_top50 | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 30, delegators not via top 50 | 10.1M | 0.73% | +7.1 ± 0.2 | +12.9 ± 0.4 | 1,437,199 |
+| skip_top30_min_pledge_by_power_1x_not_top50 | `skip_top20_delegators`: ≥10k ADA pledge, delegator pots by counted power, pledge soft cap 1×, skip 30, delegators not via top 50 | 10.1M | 0.73% | +5.4 ± 0.2 | +13.5 ± 0.4 | 1,871,734 |
+| skip_top50_min_pledge_flat_1x_not_top70 | `skip_top20_delegators`: ≥10k ADA pledge, pledge soft cap 1×, skip 50, delegators not via top 70 | 10.1M | 0.73% | +6.7 ± 0.2 | +13.2 ± 0.4 | 1,504,761 |
 | proportional_delegators_by_power_20 | `proportional`: 20% to delegators, delegator pots by counted power | 10.1M | 0.73% | +4.6 ± 0.1 | -2.3 ± 0.2 | 2,222,857 |
 | proportional_delegators_by_power_80 | `proportional`: 80% to delegators, delegator pots by counted power | 10.1M | 0.73% | +4.3 ± 0.1 | -2.5 ± 0.2 | 2,372,847 |
 | proportional_delegators_equal_20 | `proportional`: 20% to delegators, delegator pots by counted power, an equal delegator pot per DRep | 10.1M | 0.73% | +4.5 ± 0.1 | -1.6 ± 0.2 | 2,265,322 |
@@ -780,11 +794,11 @@ Skin in the game: change in Voting power backed by the DRep's pledge (points)
 
 ## Search over the scheme family
 
-348 designs simulated over 10 generations, with the budget as one of the searched parameters. The finalists were re-run on 100 seeds the search never saw; all numbers here are from those seeds, averaged over `low`, `central`, `high`. Marks: ▲ better than unpaid in every scenario, ▼ worse in at least one.
+363 designs simulated over 10 generations, with the budget as one of the searched parameters. The finalists were re-run on 100 seeds the search never saw; all numbers here are from those seeds, averaged over `low`, `central`, `high`. Marks: ▲ better than unpaid in every scenario, ▼ worse in at least one.
 
-- 30 of 165 finalists are unbeaten: no other design is at least as good on all 5 axes.
-- Guardrail: no axis other than cost and Sybil resistance may be worse than unpaid in any scenario; those two are exact trade-offs, weighed on the front like the others. **73 of 165 finalists stay inside it.**
-- Hypervolume of the front (progress measure, in the units of `axes.scale`): **0.14431** (95% 0.14281–0.14598); unpaid alone 0.00455. The search adds **0.00685** over the named schemes (95% 0.00647–0.00710).
+- 35 of 173 finalists are unbeaten: no other design is at least as good on all 5 axes.
+- Guardrail: no axis other than cost and Sybil resistance may be worse than unpaid in any scenario; those two are exact trade-offs, weighed on the front like the others. **87 of 173 finalists stay inside it.**
+- Hypervolume of the front (progress measure, in the units of `axes.scale`): **0.11577** (95% 0.11432–0.11762); unpaid alone 0.00455. The search adds **0.01116** over the named schemes (95% 0.01050–0.01174).
 
 ### Shortlist: inside every guardrail and unbeaten
 
@@ -792,109 +806,105 @@ Skin in the game: change in Voting power backed by the DRep's pledge (points)
 |---|---|---|---|---|---|---|
 | pledge_backed_delegators_half | linear, cap 5M, 50% to delegators (passthrough), pledge soft cap 1x; 5M ADA | +3.7 ± 0.1 ▲ | +2.1 ± 0.2 ▲ | +1.08 ± 0.01 | 10.1M | 0% |
 | skip_top20_min_pledge_by_power_1x | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +5.2 ± 0.2 ▲ | +7.4 ± 0.3 ▲ | +0.71 ± 0.01 | 10.1M | 0% |
-| skip_top20_min_pledge_by_power_10m | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 2x; 10M ADA | +8.6 ± 0.2 ▲ | +11.1 ± 0.3 ▲ | +0.81 ± 0.01 | 20.3M | 0% |
-| skip_top30_min_pledge_flat_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +7.9 ± 0.2 ▲ | +10.6 ± 0.3 ▲ | +0.54 ± 0.01 | 10.1M | 0% |
-| skip_top30_min_pledge_by_power_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +5.9 ± 0.2 ▲ | +11.1 ± 0.3 ▲ | +0.64 ± 0.01 | 10.1M | 0% |
-| g5_4 | linear, skip top 30, min pledge 10k, gate 50%, 80% to delegators (flat), pledge soft cap 1x; 2.5M ADA | +4.2 ± 0.1 ▲ | +6.4 ± 0.3 ▲ | +0.22 ± 0.01 | 5.1M | 0% |
-| g8_14 | linear, skip top 5, pay 100, 50% to delegators (by counted power), pledge soft cap 1x; 10M ADA | +5.0 ± 0.1 ▲ | +1.3 ± 0.2 | +2.12 ± 0.02 ▲ | 20.3M | 2% |
-| g4_11 | linear, skip top 20, 25% to delegators (by counted power), pledge soft cap 1x; 10M ADA | +3.2 ± 0.1 | +6.5 ± 0.2 ▲ | +1.71 ± 0.02 ▲ | 20.3M | 3% |
-| pledge_contest_delegators_all_skip20 | linear, skip top 20, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +2.7 ± 0.1 | +5.7 ± 0.2 ▲ | +1.42 ± 0.02 | 10.1M | 3% |
-| g7_17 | linear, skip top 30, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +2.7 ± 0.1 | +7.9 ± 0.2 ▲ | +1.22 ± 0.01 | 10.1M | 3% |
-| g7_9 | linear, cap 200M, 50% to delegators (by counted power), not via top 20, pledge soft cap 2x; 5M ADA | +4.4 ± 0.1 ▲ | +1.0 ± 0.2 | +1.52 ± 0.01 | 10.1M | 2% |
-| g3_17 | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 1M ADA | +3.5 ± 0.1 ▲ | +4.4 ± 0.3 | +0.03 ± 0.01 | 2.0M | 0% |
+| skip_top20_min_pledge_by_power_2m5 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 2x; 2.5M ADA | +3.0 ± 0.1 ▲ | +4.9 ± 0.2 ▲ | +0.29 ± 0.01 | 5.1M | 0% |
+| skip_top20_min_pledge_by_power_10m | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 2x; 10M ADA | +8.6 ± 0.2 ▲ | +11.2 ± 0.3 ▲ | +0.81 ± 0.01 | 20.3M | 0% |
+| skip_top20_min_pledge_flat_1x | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +6.4 ± 0.2 ▲ | +6.5 ± 0.3 ▲ | +0.58 ± 0.01 | 10.1M | 0% |
+| skip_top30_min_pledge_flat_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +7.0 ± 0.2 ▲ | +9.7 ± 0.2 ▲ | +0.56 ± 0.01 | 10.1M | 1% |
+| skip_top50_min_pledge_by_power_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +5.7 ± 0.2 ▲ | +14.6 ± 0.3 ▲ | +0.47 ± 0.01 | 10.1M | 2% |
+| skip_top20_min_pledge_by_power_1x_not_top50 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 5M ADA | +6.8 ± 0.2 ▲ | +12.3 ± 0.3 ▲ | +0.54 ± 0.01 | 10.1M | 2% |
+| skip_top30_min_pledge_flat_1x_not_top50 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 50, pledge soft cap 1x; 5M ADA | +8.4 ± 0.2 ▲ | +13.3 ± 0.3 ▲ | +0.47 ± 0.01 | 10.1M | 2% |
+| skip_top30_min_pledge_by_power_1x_not_top50 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 5M ADA | +6.5 ± 0.2 ▲ | +13.7 ± 0.3 ▲ | +0.58 ± 0.01 | 10.1M | 2% |
+| g5_7 | linear, skip top 20, gate 50%, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +3.0 ± 0.1 ▲ | +6.1 ± 0.2 ▲ | +1.35 ± 0.02 | 10.1M | 0% |
+| g7_20 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 10M ADA | +10.5 ± 0.2 ▲ | +19.5 ± 0.3 ▲ | +0.74 ± 0.02 | 20.3M | 2% |
+| g9_6 | linear, skip top 30, pay 100, min pledge 10k, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +3.5 ± 0.1 ▲ | +8.5 ± 0.3 ▲ | +1.14 ± 0.01 | 10.1M | 3% |
+| g5_1 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 30, pledge soft cap 2x; 2.5M ADA | +3.5 ± 0.1 ▲ | +5.9 ± 0.2 ▲ | +0.26 ± 0.01 | 5.1M | 1% |
+| g8_13 | power^0.5, cap 50M, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 70, pledge soft cap 1x; 5M ADA | +8.1 ± 0.2 ▲ | +15.4 ± 0.3 ▲ | +0.11 ± 0.01 | 10.1M | 10% |
+| g5_6 | linear, skip top 10, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 2x; 10M ADA | +7.9 ± 0.2 ▲ | +4.9 ± 0.3 ▲ | +1.10 ± 0.01 | 20.3M | 0% |
+| capped_1m | linear, cap 20M; 1M ADA | +3.3 ± 0.1 ▲ | -0.4 ± 0.2 | -0.00 ± 0.00 | 2.0M | 30% |
+| capped_2m5 | linear, cap 20M; 2.5M ADA | +4.0 ± 0.1 ▲ | -0.4 ± 0.2 | -0.00 ± 0.00 | 5.1M | 30% |
+| delegators_not_top20_2x_by_power | linear, 50% to delegators (by counted power), not via top 20, pledge soft cap 2x; 5M ADA | +4.4 ± 0.1 ▲ | +0.7 ± 0.2 | +1.52 ± 0.01 | 10.1M | 2% |
+| g10_16 | linear, 50% to delegators (by counted power), not via top 70, pledge soft cap 2x; 5M ADA | +6.5 ± 0.2 ▲ | +1.9 ± 0.3 | +1.32 ± 0.01 | 10.1M | 1% |
 | pledge_contest_skip10 | linear, skip top 10, pay 100, pledge soft cap 1x; 5M ADA | +2.2 ± 0.1 | +1.1 ± 0.2 | +1.51 ± 0.02 | 10.1M | 5% |
 | skip_top20_min_pledge_by_power_1x_rate10 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x, pot at most 10% of pledge a year; 5M ADA | +1.4 ± 0.1 | +2.1 ± 0.2 | +0.25 ± 0.01 | 1.8M | 0% |
-| pledge_contest_delegators_skip20_rate5 | linear, skip top 20, pay 100, 50% to delegators (by counted power), pledge soft cap 1x, pot at most 5% of pledge a year; 5M ADA | +0.8 ± 0.0 | +1.8 ± 0.1 | +0.63 ± 0.01 | 1.6M | 0% |
 | pledge_contest_delegators_skip20_rate10 | linear, skip top 20, pay 100, 50% to delegators (by counted power), pledge soft cap 1x, pot at most 10% of pledge a year; 5M ADA | +1.7 ± 0.1 | +3.4 ± 0.2 | +1.02 ± 0.01 | 4.3M | 0% |
-| skip_top50_min_pledge_by_power_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +7.2 ± 0.2 ▲ | +17.1 ± 0.3 ▲ | +0.40 ± 0.01 | 10.1M | 0% |
+| g4_6 | linear, skip top 10, pledge soft cap 1x, pot at most 10% of pledge a year; 5M ADA | +1.9 ± 0.1 | +0.9 ± 0.2 | +1.52 ± 0.02 | 5.1M | 0% |
+| g2_0 | linear, skip top 80% of power, pay 100, pledge soft cap 1x, pot at most 5% of pledge a year; 5M ADA | +0.5 ± 0.0 | +1.8 ± 0.1 | +0.52 ± 0.01 | 1.4M | 0% |
 
 By response scenario:
 
 | scheme | Participation (low) | Participation (central) | Participation (high) | Decentralisation (low) | Decentralisation (central) | Decentralisation (high) |
 |---|---|---|---|---|---|---|
 | pledge_backed_delegators_half | +1.0 | +3.7 | +6.3 | +1.4 | +1.2 | +3.7 |
-| skip_top20_min_pledge_by_power_1x | +3.2 | +4.2 | +8.2 | +4.6 | +7.4 | +10.3 |
-| skip_top20_min_pledge_by_power_10m | +5.5 | +7.4 | +12.8 | +8.0 | +11.4 | +14.1 |
-| skip_top30_min_pledge_flat_1x | +5.2 | +7.1 | +11.3 | +6.6 | +9.8 | +15.5 |
-| skip_top30_min_pledge_by_power_1x | +3.9 | +5.0 | +8.7 | +6.0 | +10.7 | +16.7 |
-| g5_4 | +2.4 | +3.2 | +6.9 | +2.4 | +5.2 | +11.6 |
-| g8_14 | +1.7 | +4.7 | +8.5 | +1.8 | +1.7 | +0.5 |
-| g4_11 | +0.9 | +2.8 | +5.9 | +2.4 | +6.3 | +10.9 |
-| pledge_contest_delegators_all_skip20 | +0.8 | +2.3 | +5.1 | +2.2 | +5.3 | +9.7 |
-| g7_17 | +0.9 | +2.2 | +4.9 | +2.3 | +6.9 | +14.5 |
-| g7_9 | +1.4 | +4.5 | +7.4 | +1.6 | +0.9 | +0.5 |
-| g3_17 | +2.3 | +2.5 | +5.7 | +1.0 | +3.3 | +9.0 |
+| skip_top20_min_pledge_by_power_1x | +3.2 | +4.2 | +8.2 | +4.5 | +7.4 | +10.3 |
+| skip_top20_min_pledge_by_power_2m5 | +1.9 | +2.4 | +4.6 | +2.2 | +4.3 | +8.3 |
+| skip_top20_min_pledge_by_power_10m | +5.4 | +7.4 | +12.8 | +8.0 | +11.4 | +14.1 |
+| skip_top20_min_pledge_flat_1x | +4.0 | +5.0 | +10.1 | +4.0 | +6.3 | +9.3 |
+| skip_top30_min_pledge_flat_1x | +3.9 | +5.9 | +11.3 | +4.0 | +9.5 | +15.5 |
+| skip_top50_min_pledge_by_power_1x | +2.3 | +5.0 | +9.8 | +3.1 | +14.0 | +26.9 |
+| skip_top20_min_pledge_by_power_1x_not_top50 | +3.3 | +5.7 | +11.5 | +4.5 | +12.0 | +20.3 |
+| skip_top30_min_pledge_flat_1x_not_top50 | +3.9 | +7.0 | +14.3 | +4.0 | +13.2 | +22.8 |
+| skip_top30_min_pledge_by_power_1x_not_top50 | +3.2 | +5.5 | +10.8 | +4.9 | +13.4 | +22.9 |
+| g5_7 | +1.1 | +2.6 | +5.3 | +2.6 | +5.9 | +9.9 |
+| g7_20 | +5.2 | +9.1 | +17.1 | +8.8 | +21.1 | +28.7 |
+| g9_6 | +1.8 | +2.8 | +5.8 | +2.6 | +7.6 | +15.4 |
+| g5_1 | +2.1 | +2.8 | +5.4 | +2.5 | +5.3 | +9.9 |
+| g8_13 | +2.5 | +7.2 | +14.6 | +1.4 | +14.6 | +30.3 |
+| g5_6 | +4.8 | +6.8 | +12.0 | +4.3 | +5.2 | +5.1 |
+| capped_1m | +1.8 | +3.1 | +4.8 | -0.3 | -0.3 | -0.5 |
+| capped_2m5 | +2.4 | +3.9 | +5.7 | -0.2 | -0.4 | -0.5 |
+| delegators_not_top20_2x_by_power | +1.4 | +4.5 | +7.2 | +1.6 | +0.9 | -0.3 |
+| g10_16 | +2.4 | +6.4 | +10.6 | +2.5 | +2.3 | +0.8 |
 | pledge_contest_skip10 | +0.4 | +2.1 | +4.0 | +0.5 | +1.0 | +1.8 |
 | skip_top20_min_pledge_by_power_1x_rate10 | +0.4 | +0.8 | +3.1 | +0.1 | +0.5 | +5.6 |
-| pledge_contest_delegators_skip20_rate5 | +0.1 | +0.2 | +2.2 | +0.2 | +0.4 | +4.8 |
 | pledge_contest_delegators_skip20_rate10 | +0.1 | +0.5 | +4.5 | +0.3 | +1.2 | +8.8 |
-| skip_top50_min_pledge_by_power_1x | +5.6 | +6.1 | +9.9 | +8.7 | +15.7 | +27.1 |
+| g4_6 | +0.2 | +1.4 | +4.0 | +0.2 | +0.7 | +1.8 |
+| g2_0 | +0.1 | +0.2 | +1.2 | +0.1 | +0.6 | +4.7 |
 
 ### Accepting a cost in decentralisation
 
-14 unbeaten among the finalists that give up exactly this; the 10 that are hardest to game by splitting are shown.
+15 unbeaten among the finalists that give up exactly this; the 10 that are hardest to game by splitting are shown.
 
 | scheme | rule | Participation | Decentralisation | Skin in the game | Reward sustainability | Sybil resistance |
 |---|---|---|---|---|---|---|
+| g7_22 | linear, pay 100, min pledge 10k, 50% to delegators (by counted power), pledge soft cap 1x; 10M ADA | +5.6 ± 0.1 ▲ | +0.2 ± 0.2 ▼ | +2.40 ± 0.02 ▲ | 20.3M | 0% |
 | proportional | linear; 5M ADA | +4.4 ± 0.1 ▲ | -2.2 ± 0.2 ▼ | -0.01 ± 0.00 | 10.1M | 0% |
 | pledge_contest_delegators_all | linear, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +3.6 ± 0.1 ▲ | -0.5 ± 0.2 ▼ | +1.65 ± 0.01 ▲ | 10.1M | 0% |
 | pledge_contest_10m_rate10 | linear, pay 100, pledge soft cap 1x, pot at most 10% of pledge a year; 10M ADA | +3.4 ± 0.1 | -1.6 ± 0.2 ▼ | +2.30 ± 0.02 | 8.5M | 0% |
 | pledge_contest_rate10 | linear, pay 100, pledge soft cap 1x, pot at most 10% of pledge a year; 5M ADA | +3.2 ± 0.1 | -1.6 ± 0.2 ▼ | +2.23 ± 0.02 | 5.1M | 0% |
-| g1_22 | linear, cap 200M, pay 100, pledge soft cap 1x, pot at most 5% of pledge a year; 5M ADA | +2.6 ± 0.1 | -1.5 ± 0.2 ▼ | +2.10 ± 0.02 | 4.0M | 0% |
-| pledge_contest_rate2 | linear, pay 100, pledge soft cap 1x, pot at most 2% of pledge a year; 5M ADA | +1.3 ± 0.1 | -1.2 ± 0.1 ▼ | +1.32 ± 0.02 | 1.5M | 0% |
-| pledge_contest_delegators_10m | linear, pay 100, 50% to delegators (by counted power), pledge soft cap 1x; 10M ADA | +5.3 ± 0.1 ▲ | -0.5 ± 0.2 ▼ | +2.36 ± 0.02 ▲ | 20.3M | 1% |
+| pledge_contest_all_rate5 | linear, pledge soft cap 1x, pot at most 5% of pledge a year; 5M ADA | +2.7 ± 0.1 | -1.6 ± 0.2 ▼ | +2.12 ± 0.02 | 4.2M | 0% |
+| pledge_contest_rate5 | linear, pay 100, pledge soft cap 1x, pot at most 5% of pledge a year; 5M ADA | +2.6 ± 0.1 | -1.6 ± 0.2 ▼ | +2.09 ± 0.02 | 4.0M | 0% |
+| g2_20 | linear, pay 100, min 10 delegators, pledge soft cap 1x, pot at most 2% of pledge a year; 5M ADA | +1.3 ± 0.1 | -1.2 ± 0.1 ▼ | +1.33 ± 0.02 | 1.5M | 0% |
 | pledge_contest_delegators_10x | linear, pay 100, 50% to delegators (by counted power), pledge soft cap 10x; 5M ADA | +4.1 ± 0.1 ▲ | -1.2 ± 0.2 ▼ | +1.26 ± 0.01 | 10.1M | 1% |
 | pledge_contest_delegators_all_20_not_top20 | linear, 20% to delegators (by counted power), not via top 20, pledge soft cap 1x; 5M ADA | +3.9 ± 0.1 ▲ | -0.7 ± 0.2 ▼ | +2.28 ± 0.02 | 10.1M | 1% |
-| pledge_contest_delegators_2m5 | linear, pay 100, 50% to delegators (by counted power), pledge soft cap 1x; 2.5M ADA | +2.8 ± 0.1 | -0.9 ± 0.2 ▼ | +0.88 ± 0.01 | 5.1M | 1% |
 
 By response scenario:
 
 | scheme | Participation (low) | Participation (central) | Participation (high) | Decentralisation (low) | Decentralisation (central) | Decentralisation (high) |
 |---|---|---|---|---|---|---|
+| g7_22 | +2.2 | +5.5 | +9.2 | +2.6 | +0.5 | -2.6 |
 | proportional | +2.8 | +4.4 | +5.9 | -1.1 | -2.1 | -3.3 |
 | pledge_contest_delegators_all | +1.1 | +3.8 | +6.0 | +1.4 | -0.2 | -2.8 |
 | pledge_contest_10m_rate10 | +0.4 | +3.1 | +6.7 | -0.1 | -1.6 | -3.1 |
 | pledge_contest_rate10 | +0.4 | +3.1 | +6.1 | -0.1 | -1.6 | -3.2 |
-| g1_22 | +0.3 | +1.8 | +5.9 | -0.0 | -1.4 | -3.2 |
-| pledge_contest_rate2 | +0.2 | +0.3 | +3.4 | +0.0 | +0.1 | -3.8 |
-| pledge_contest_delegators_10m | +1.8 | +5.4 | +8.8 | +1.6 | -0.1 | -3.1 |
+| pledge_contest_all_rate5 | +0.3 | +1.8 | +5.8 | -0.0 | -1.4 | -3.3 |
+| pledge_contest_rate5 | +0.3 | +1.8 | +5.8 | -0.0 | -1.4 | -3.3 |
+| g2_20 | +0.2 | +0.3 | +3.4 | -0.0 | +0.1 | -3.7 |
 | pledge_contest_delegators_10x | +1.3 | +4.3 | +6.8 | +0.7 | -1.2 | -3.1 |
 | pledge_contest_delegators_all_20_not_top20 | +1.1 | +4.1 | +6.5 | +0.7 | -0.6 | -2.2 |
-| pledge_contest_delegators_2m5 | +0.8 | +2.9 | +4.6 | +0.6 | -0.7 | -2.7 |
 
 ### Accepting a cost in skin in the game
 
-2 unbeaten among the finalists that give up exactly this.
+1 unbeaten among the finalists that give up exactly this.
 
 | scheme | rule | Participation | Decentralisation | Skin in the game | Reward sustainability | Sybil resistance |
 |---|---|---|---|---|---|---|
-| g6_0 | linear, skip top 70, min pledge 10k, gate 70%, 50% to delegators (flat), pledge soft cap 1x; 5M ADA | +15.0 ± 0.4 ▲ | +16.5 ± 0.4 | +0.12 ± 0.01 ▼ | 10.1M | 0% |
-| skip_top50_min_pledge_flat_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +12.5 ± 0.4 ▲ | +16.9 ± 0.4 ▲ | +0.30 ± 0.01 ▼ | 10.1M | 0% |
+| top100_delegators_not_top20_min_pledge | linear, pay 100, min pledge 10k, 50% to delegators (flat), not via top 20; 5M ADA | +7.3 ± 0.2 ▲ | +1.5 ± 0.2 ▲ | -0.17 ± 0.01 ▼ | 10.1M | 16% |
 
 By response scenario:
 
 | scheme | Participation (low) | Participation (central) | Participation (high) | Decentralisation (low) | Decentralisation (central) | Decentralisation (high) |
 |---|---|---|---|---|---|---|
-| g6_0 | +20.6 | +10.5 | +14.0 | -0.6 | +18.6 | +31.5 |
-| skip_top50_min_pledge_flat_1x | +14.2 | +9.2 | +14.0 | +9.2 | +15.6 | +25.9 |
-
-### Accepting a cost in decentralisation, skin in the game
-
-3 unbeaten among the finalists that give up exactly this.
-
-| scheme | rule | Participation | Decentralisation | Skin in the game | Reward sustainability | Sybil resistance |
-|---|---|---|---|---|---|---|
-| skip_top100_min_pledge_flat_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +26.6 ± 0.4 ▲ | +14.7 ± 0.7 ▼ | -0.24 ± 0.01 ▼ | 10.0M | 0% |
-| g9_4 | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 2x; 5M ADA | +20.1 ± 0.4 ▲ | +18.2 ± 0.3 ▼ | -0.06 ± 0.01 ▼ | 10.1M | 0% |
-| g9_20 | linear, skip top 20, min 50 delegators, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 2x; 10M ADA | +14.4 ± 0.4 ▲ | +4.0 ± 0.4 ▼ | +0.43 ± 0.01 ▼ | 20.1M | 0% |
-
-By response scenario:
-
-| scheme | Participation (low) | Participation (central) | Participation (high) | Decentralisation (low) | Decentralisation (central) | Decentralisation (high) |
-|---|---|---|---|---|---|---|
-| skip_top100_min_pledge_flat_1x | +21.0 | +33.0 | +25.8 | -3.8 | +6.6 | +41.4 |
-| g9_4 | +24.9 | +16.5 | +18.8 | -3.4 | +23.5 | +34.4 |
-| g9_20 | +16.0 | +10.6 | +16.6 | -2.8 | +6.6 | +8.3 |
+| top100_delegators_not_top20_min_pledge | +3.0 | +6.1 | +12.7 | +1.1 | +2.2 | +1.3 |
 
 ### Accepting a cost in participation, decentralisation (needs another hard fork)
 
@@ -916,31 +926,34 @@ By response scenario:
 |---|---|---|
 | pledge_backed_delegators_half | nothing | yes |
 | skip_top20_min_pledge_by_power_1x | nothing | yes |
+| skip_top20_min_pledge_by_power_2m5 | nothing | yes |
 | skip_top20_min_pledge_by_power_10m | nothing | yes |
+| skip_top20_min_pledge_flat_1x | nothing | yes |
 | skip_top30_min_pledge_flat_1x | nothing | yes |
-| skip_top30_min_pledge_by_power_1x | nothing | yes |
-| pledge_contest_delegators_all_skip20 | nothing | yes |
+| skip_top50_min_pledge_by_power_1x | nothing | yes |
+| skip_top20_min_pledge_by_power_1x_not_top50 | nothing | yes |
+| skip_top30_min_pledge_flat_1x_not_top50 | nothing | yes |
+| skip_top30_min_pledge_by_power_1x_not_top50 | nothing | yes |
+| capped_1m | nothing | yes |
+| capped_2m5 | nothing | yes |
+| delegators_not_top20_2x_by_power | nothing | yes |
 | pledge_contest_skip10 | nothing | yes |
 | skip_top20_min_pledge_by_power_1x_rate10 | nothing | yes |
-| pledge_contest_delegators_skip20_rate5 | nothing | yes |
 | pledge_contest_delegators_skip20_rate10 | nothing | yes |
-| skip_top50_min_pledge_by_power_1x | nothing | yes |
 | pledge_contest_delegators_all | decentralisation | yes |
-| pledge_contest_delegators_10m | decentralisation | yes |
-| skip_top50_min_pledge_flat_1x | skin in the game | yes |
 | pledge_contest_delegators_all_20_not_top20 | decentralisation | yes |
-| skip_top100_min_pledge_flat_1x | decentralisation, skin in the game | yes |
 | pledge_contest_1m | decentralisation | yes |
 | pledge_contest_delegators_2m5 | decentralisation | yes |
-| pledge_contest_rate2 | decentralisation | yes |
+| pledge_contest_rate5 | decentralisation | yes |
 | pledge_contest_rate10 | decentralisation | yes |
+| pledge_contest_all_rate5 | decentralisation | yes |
 | pledge_contest_10m_rate10 | decentralisation | yes |
 | pledge_backed_delegators | nothing | no |
 | skip_top20_delegators | nothing | no |
 | pledge_backed_delegators_2x | nothing | no |
 | pledge_backed_delegators_5x | nothing | no |
 | skip_top20_delegators_min_pledge | nothing | no |
-| top100_delegators_not_top20_min_pledge | skin in the game | no |
+| top100_delegators_not_top20_min_pledge | skin in the game | yes |
 | equal_delegators_equal | nothing | no |
 | skip_top20_delegators_by_power | nothing | no |
 | skip_top20_delegators_min_pledge_by_power | nothing | no |
@@ -950,17 +963,20 @@ By response scenario:
 | skip_top20_min_pledge_by_power_5x | nothing | no |
 | skip_top20_min_pledge_by_power_10x | nothing | no |
 | skip_top20_min_pledge_by_power_half | nothing | no |
-| skip_top20_min_pledge_by_power_2m5 | nothing | no |
 | pledge_contest_delegators_top200 | decentralisation | no |
+| pledge_contest_delegators_10m | decentralisation | no |
 | skip_top20_min_pledge_by_power_1x_ycap1_5 | nothing | no |
 | skip_top20_min_pledge_by_power_1x_ycap2 | nothing | no |
 | skip_top20_min_pledge_by_power_1x_ycap3 | nothing | no |
 | skip_top20_min_pledge_by_power_1x_ycap5 | nothing | no |
-| skip_top20_min_pledge_flat_1x | nothing | no |
 | skip_top20_min_pledge_sqrt_1x_ycap2 | nothing | no |
 | skip_top20_delegators_min_pledge_by_power_ycap2 | nothing | no |
-| skip_top70_min_pledge_by_power_1x | skin in the game | no |
-| skip_top100_min_pledge_by_power_1x | skin in the game | no |
+| skip_top50_min_pledge_flat_1x | nothing | no |
+| skip_top30_min_pledge_by_power_1x | nothing | no |
+| skip_top70_min_pledge_by_power_1x | nothing | no |
+| skip_share88_min_pledge_flat_1x | nothing | no |
+| skip_share93_min_pledge_by_power_1x | nothing | no |
+| skip_top50_min_pledge_flat_1x_not_top70 | nothing | no |
 | proportional | decentralisation | yes |
 | equal | nothing | no |
 | sqrt | decentralisation | no |
@@ -986,8 +1002,6 @@ By response scenario:
 | small_drep_delegators | nothing | no |
 | delegators_not_top20 | decentralisation | yes |
 | top100_delegators_not_top20 | decentralisation | no |
-| capped_1m | nothing | no |
-| capped_2m5 | nothing | no |
 | capped_10m | nothing | no |
 | pledge_backed_delegators_uncapped | decentralisation | no |
 | skip_top10_delegators | nothing | no |
@@ -1004,7 +1018,6 @@ By response scenario:
 | pledge_soft_cap_2x_delegators_flat | decentralisation | no |
 | pledge_soft_cap_2x_delegators_by_power | decentralisation | no |
 | delegators_not_top20_2x_flat | nothing | no |
-| delegators_not_top20_2x_by_power | nothing | no |
 | pledge_contest_delegators | decentralisation | no |
 | pledge_contest_top25 | decentralisation | no |
 | pledge_contest_top50 | decentralisation | no |
@@ -1030,12 +1043,16 @@ By response scenario:
 | pledge_contest_delegators_skip20 | nothing | no |
 | pledge_contest_delegators_2x | decentralisation | no |
 | pledge_contest_delegators_10x | decentralisation | yes |
+| pledge_contest_delegators_all_skip20 | nothing | no |
 | pledge_contest_delegators_all_skip20_20 | nothing | no |
 | pledge_contest_delegators_skip20_20 | nothing | no |
 | pledge_contest_delegators_skip20_2m5 | nothing | no |
 | pledge_contest_delegators_ycap2 | decentralisation | no |
 | pledge_contest_delegators_skip20_ycap2 | nothing | no |
-| skip_top70_min_pledge_flat_1x | decentralisation, skin in the game | no |
+| skip_top70_min_pledge_flat_1x | nothing | no |
+| skip_top100_min_pledge_flat_1x | nothing | no |
+| skip_top100_min_pledge_by_power_1x | nothing | no |
+| skip_share93_min_pledge_flat_1x | nothing | no |
 | proportional_delegators_by_power_20 | decentralisation | no |
 | proportional_delegators_by_power_80 | decentralisation | no |
 | proportional_delegators_equal_20 | decentralisation | no |
@@ -1058,16 +1075,16 @@ By response scenario:
 | pledge_contest_cap5m | nothing | no |
 | pledge_contest_roll_down | decentralisation | no |
 | pledge_contest_2m5 | decentralisation | no |
-| pledge_contest_rate5 | decentralisation | no |
+| pledge_contest_rate2 | decentralisation | no |
 | pledge_contest_rate20 | decentralisation | no |
 | pledge_contest_rate50 | decentralisation | no |
-| pledge_contest_all_rate5 | decentralisation | no |
 | pledge_contest_all_rate10 | decentralisation | no |
 | pledge_contest_delegators_rate5 | decentralisation | no |
 | pledge_contest_delegators_rate10 | decentralisation | no |
 | skip_top20_min_pledge_by_power_1x_rate5 | nothing | yes |
 | pledge_contest_delegators_all_20 | decentralisation | no |
 | pledge_contest_delegators_all_20_2m5 | decentralisation | no |
+| pledge_contest_delegators_skip20_rate5 | nothing | no |
 
 The guardrails are judgement calls in `config.yaml`. Moving one and running `rss-gov report` regroups these tables without simulating anything.
 
@@ -1079,28 +1096,28 @@ One score per design: what its gains are worth at the values in `config.yaml` (`
 
 *Behind the best*: the most it falls short of the best design in any one scenario. *Pays off from*: the share of these values at which its gains cover its cost. *First*: how often it ranks first when every value moves by up to 50% either way. *Gives up*: the guardrail it crosses.
 
-Designs that need only CIP-159 (164 designs: the experiment's and the search's finalists), the top 15:
+Designs that need only CIP-159 (172 designs: the experiment's and the search's finalists), the top 15:
 
 | rank | scheme | rule | net benefit | low | central | high | behind the best | pays off from | first, values ±50% | gives up |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | skip_top100_min_pledge_by_power_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +37.1M ± 0.5M | +13.6M | +34.4M | +63.4M | 5.3M | 0.21× | 67% | skin in the game |
-| 2 | skip_top100_min_pledge_flat_1x | linear, skip top 100, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +34.0M ± 0.9M | +4.3M | +28.9M | +68.7M | 9.7M | 0.23× | 33% | decentralisation, skin in the game |
-| 3 | skip_top70_min_pledge_flat_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +32.9M ± 0.5M | +8.9M | +34.2M | +55.5M | 13.2M | 0.23× | 0% | decentralisation, skin in the game |
-| 4 | g9_4 | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 2x; 5M ADA | +32.5M ± 0.5M | +8.4M | +34.8M | +54.2M | 14.5M | 0.24× | 0% | decentralisation, skin in the game |
-| 5 | skip_top70_min_pledge_by_power_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +28.4M ± 0.4M | +12.8M | +23.3M | +49.3M | 19.3M | 0.26× | 0% | skin in the game |
-| 6 | g6_0 | linear, skip top 70, min pledge 10k, gate 70%, 50% to delegators (flat), pledge soft cap 1x; 5M ADA | +26.1M ± 0.5M | +7.7M | +23.4M | +47.2M | 21.4M | 0.28× | 0% | skin in the game |
-| 7 | skip_top50_min_pledge_flat_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +24.8M ± 0.4M | +14.0M | +18.6M | +41.7M | 26.9M | 0.29× | 0% | skin in the game |
-| 8 | skip_top50_min_pledge_by_power_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +20.3M ± 0.4M | +5.6M | +16.1M | +39.1M | 29.5M | 0.33× | 0% |  |
-| 9 | skip_top30_min_pledge_flat_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +13.5M ± 0.4M | +2.9M | +10.1M | +27.4M | 41.2M | 0.43× | 0% |  |
-| 10 | skip_top30_min_pledge_by_power_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +12.6M ± 0.3M | +1.0M | +9.7M | +27.0M | 41.7M | 0.45× | 0% |  |
-| 11 | g5_4 | linear, skip top 30, min pledge 10k, gate 50%, 80% to delegators (flat), pledge soft cap 1x; 2.5M ADA | +8.1M ± 0.3M | -0.0M | +5.0M | +19.3M | 49.3M | 0.39× | 0% |  |
-| 12 | g7_17 | linear, skip top 30, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +7.6M ± 0.3M | -5.8M | +3.8M | +25.0M | 43.6M | 0.58× | 0% |  |
-| 13 | skip_top20_min_pledge_by_power_1x | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +7.5M ± 0.3M | -1.3M | +5.2M | +18.7M | 50.0M | 0.57× | 0% |  |
-| 14 | skip_top20_delegators_min_pledge_by_power | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 2x; 5M ADA | +7.2M ± 0.3M | -1.4M | +4.5M | +18.6M | 50.0M | 0.58× | 0% |  |
-| 15 | g3_17 | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 1M ADA | +7.2M ± 0.3M | +1.0M | +4.5M | +16.0M | 52.7M | 0.22× | 0% |  |
-| 91 | paying nothing |  | +0.0M ± 0.0M | +0.0M | +0.0M | +0.0M | 68.7M |  | 0% |  |
+| 1 | g7_20 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 10M ADA | +17.5M ± 0.5M | -4.9M | +15.8M | +41.4M | 5.0M | 0.54× | 54% |  |
+| 2 | skip_top30_min_pledge_flat_1x_not_top50 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 50, pledge soft cap 1x; 5M ADA | +16.9M ± 0.4M | -1.7M | +13.9M | +38.3M | 5.1M | 0.38× | 33% |  |
+| 3 | g8_13 | power^0.5, cap 50M, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 70, pledge soft cap 1x; 5M ADA | +16.7M ± 0.4M | -7.2M | +14.2M | +43.2M | 7.3M | 0.40× | 9% |  |
+| 4 | skip_top50_min_pledge_flat_1x_not_top70 | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), not via top 70, pledge soft cap 1x; 5M ADA | +16.6M ± 0.5M | -6.7M | +13.1M | +43.5M | 6.8M | 0.38× | 0% |  |
+| 5 | skip_top30_min_pledge_by_power_1x_not_top50 | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 5M ADA | +15.9M ± 0.4M | -1.1M | +13.2M | +35.7M | 7.8M | 0.39× | 1% |  |
+| 6 | skip_top50_min_pledge_flat_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +15.8M ± 0.4M | -6.7M | +13.1M | +41.0M | 6.8M | 0.39× | 0% |  |
+| 7 | skip_top50_min_pledge_by_power_1x | linear, skip top 50, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +15.7M ± 0.4M | -4.2M | +12.9M | +38.5M | 5.0M | 0.40× | 0% |  |
+| 8 | skip_share88_min_pledge_flat_1x | linear, skip top 88% of power, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +15.0M ± 0.5M | -6.7M | +10.8M | +40.9M | 6.8M | 0.41× | 0% |  |
+| 9 | skip_top20_min_pledge_by_power_1x_not_top50 | linear, skip top 20, min pledge 10k, gate 70%, 80% to delegators (by counted power), not via top 50, pledge soft cap 1x; 5M ADA | +14.3M ± 0.3M | -1.5M | +11.9M | +32.5M | 11.0M | 0.42× | 0% |  |
+| 10 | skip_top30_min_pledge_by_power_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +11.7M ± 0.3M | -1.1M | +9.2M | +27.0M | 16.5M | 0.47× | 0% |  |
+| 11 | skip_top30_min_pledge_flat_1x | linear, skip top 30, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +11.4M ± 0.3M | -1.6M | +8.4M | +27.4M | 16.0M | 0.47× | 0% |  |
+| 12 | skip_top70_min_pledge_by_power_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +10.6M ± 0.6M | -4.3M | +1.9M | +34.3M | 13.9M | 0.49× | 0% |  |
+| 13 | skip_top70_min_pledge_flat_1x | linear, skip top 70, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +9.7M ± 0.7M | -6.7M | +0.7M | +35.0M | 15.1M | 0.51× | 0% |  |
+| 14 | skip_share93_min_pledge_flat_1x | linear, skip top 93% of power, min pledge 10k, gate 70%, 80% to delegators (flat), pledge soft cap 1x; 5M ADA | +9.6M ± 0.5M | -6.7M | +2.7M | +32.8M | 13.1M | 0.51× | 0% |  |
+| 15 | g9_6 | linear, skip top 30, pay 100, min pledge 10k, 50% to delegators (by counted power), pledge soft cap 1x; 5M ADA | +8.8M ± 0.3M | -4.7M | +4.8M | +26.4M | 17.1M | 0.54× | 0% |  |
+| 97 | paying nothing |  | +0.0M ± 0.0M | +0.0M | +0.0M | +0.0M | 43.5M |  | 0% |  |
 
-- Smallest shortfall in any scenario: `skip_top100_min_pledge_by_power_1x`, never more than 5.3M ADA a year behind the best.
+- Smallest shortfall in any scenario: `g7_20`, never more than 5.0M ADA a year behind the best.
 - Best design that needs another hard fork: `pledge_soft_cap_skip20_fee_50k`, +4.6M ADA a year.
 
 ## How to read this

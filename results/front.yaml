@@ -1,11 +1,71 @@
+- name: capped_1m
+  budget_ada: 1000000
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: 20000000
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
+- name: capped_2m5
+  budget_ada: 2500000
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: 20000000
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
 - name: pledge_backed_delegators_half
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: 5000000
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -25,14 +85,45 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.0
+- name: delegators_not_top20_2x_by_power
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.5
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 2
+  hard_cap: false
+  pledge_rate: 0.0
 - name: skip_top20_min_pledge_by_power_1x
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 20
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -52,14 +143,45 @@
   pledge_leverage: 1
   hard_cap: false
   pledge_rate: 0.0
+- name: skip_top20_min_pledge_by_power_2m5
+  budget_ada: 2500000
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 2.0
+  hard_cap: false
+  pledge_rate: 0.0
 - name: skip_top20_min_pledge_by_power_10m
   budget_ada: 10000000
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 20
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -85,8 +207,10 @@
   alpha: 1.0
   cap_ada: null
   k_exclude: 10
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -112,8 +236,10 @@
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -139,8 +265,10 @@
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -166,8 +294,10 @@
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -187,41 +317,16 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.0
-- name: pledge_contest_delegators_10m
-  budget_ada: 10000000
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 0
-  top_weight: 0.0
-  n_pay: 100
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 0.0
-  activity_gate: 0.0
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.5
-  delegator_mode: per_drep
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1.0
-  hard_cap: false
-  pledge_rate: 0.0
-- name: pledge_contest_rate2
+- name: pledge_contest_rate5
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -240,15 +345,17 @@
   delegator_yield_cap: 0.0
   pledge_leverage: 1.0
   hard_cap: false
-  pledge_rate: 0.02
+  pledge_rate: 0.05
 - name: pledge_contest_rate10
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -268,14 +375,45 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.1
+- name: pledge_contest_all_rate5
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.05
 - name: pledge_contest_10m_rate10
   budget_ada: 10000000
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -301,8 +439,10 @@
   alpha: 1.0
   cap_ada: null
   k_exclude: 20
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -328,8 +468,10 @@
   alpha: 1.0
   cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -349,68 +491,16 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.0
-- name: pledge_contest_delegators_all_skip20
-  budget_ada: 5000000.0
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 20
-  top_weight: 0.0
-  n_pay: 0
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 0.0
-  activity_gate: 0.0
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.5
-  delegator_mode: per_drep
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1.0
-  hard_cap: false
-  pledge_rate: 0.0
-- name: pledge_contest_delegators_skip20_rate5
-  budget_ada: 5000000.0
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 20
-  top_weight: 0.0
-  n_pay: 100
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 0.0
-  activity_gate: 0.0
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.5
-  delegator_mode: per_drep
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1.0
-  hard_cap: false
-  pledge_rate: 0.05
 - name: pledge_contest_delegators_skip20_rate10
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 20
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -430,14 +520,45 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.1
+- name: skip_top20_min_pledge_flat_1x
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: flat
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1
+  hard_cap: false
+  pledge_rate: 0.0
 - name: skip_top30_min_pledge_flat_1x
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 30
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -457,68 +578,16 @@
   pledge_leverage: 1
   hard_cap: false
   pledge_rate: 0.0
-- name: skip_top50_min_pledge_flat_1x
+- name: skip_top50_min_pledge_by_power_1x
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 50
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 10000
-  activity_gate: 0.7
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.8
-  delegator_mode: flat
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1
-  hard_cap: false
-  pledge_rate: 0.0
-- name: skip_top100_min_pledge_flat_1x
-  budget_ada: 5000000.0
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 100
-  top_weight: 0.0
-  n_pay: 0
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 10000
-  activity_gate: 0.7
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.8
-  delegator_mode: flat
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1
-  hard_cap: false
-  pledge_rate: 0.0
-- name: skip_top30_min_pledge_by_power_1x
-  budget_ada: 5000000.0
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 30
-  top_weight: 0.0
-  n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -538,14 +607,45 @@
   pledge_leverage: 1
   hard_cap: false
   pledge_rate: 0.0
-- name: g9_4
+- name: skip_top20_min_pledge_by_power_1x_not_top50
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
-  k_exclude: 70
+  k_exclude: 20
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 50
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1
+  hard_cap: false
+  pledge_rate: 0.0
+- name: skip_top30_min_pledge_flat_1x_not_top50
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 30
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -560,46 +660,108 @@
   delegator_share: 0.8
   delegator_mode: flat
   delegator_alpha: 1.0
-  delegator_k_exclude: 0
+  delegator_k_exclude: 50
   delegator_yield_cap: 0.0
-  pledge_leverage: 2.0
+  pledge_leverage: 1
   hard_cap: false
   pledge_rate: 0.0
-- name: g5_4
-  budget_ada: 2500000.0
+- name: skip_top30_min_pledge_by_power_1x_not_top50
+  budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 30
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
   min_delegators: 0
   min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 50
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1
+  hard_cap: false
+  pledge_rate: 0.0
+- name: g5_7
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
   activity_gate: 0.5
   rationale_bonus: 0.0
   basis: power
   equal_share: 0.0
   per_vote_ada: 0.0
   max_award_share: 0.0
-  delegator_share: 0.8
-  delegator_mode: flat
+  delegator_share: 0.5
+  delegator_mode: per_drep
   delegator_alpha: 1.0
   delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+- name: g7_20
+  budget_ada: 10000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 30
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 50
   delegator_yield_cap: 0.0
   pledge_leverage: 1
   hard_cap: false
   pledge_rate: 0.0
-- name: g8_14
-  budget_ada: 10000000
+- name: g10_16
+  budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
-  k_exclude: 5
+  k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
-  n_pay: 100
+  n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -614,51 +776,55 @@
   delegator_share: 0.5
   delegator_mode: per_drep
   delegator_alpha: 1.0
-  delegator_k_exclude: 0
+  delegator_k_exclude: 70
   delegator_yield_cap: 0.0
-  pledge_leverage: 1.0
+  pledge_leverage: 2
   hard_cap: false
   pledge_rate: 0.0
-- name: g6_0
-  budget_ada: 5000000.0
+- name: g7_22
+  budget_ada: 10000000
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
-  k_exclude: 70
+  k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
-  n_pay: 0
+  n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
   min_delegators: 0
-  min_pledge_ada: 10000
-  activity_gate: 0.7
+  min_pledge_ada: 10000.0
+  activity_gate: 0.0
   rationale_bonus: 0.0
   basis: power
   equal_share: 0.0
   per_vote_ada: 0.0
   max_award_share: 0.0
   delegator_share: 0.5
-  delegator_mode: flat
+  delegator_mode: per_drep
   delegator_alpha: 1.0
   delegator_k_exclude: 0
   delegator_yield_cap: 0.0
-  pledge_leverage: 1
+  pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.0
-- name: g7_17
+- name: g9_6
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
   k_exclude: 30
+  skip_share: 0.0
   top_weight: 0.0
-  n_pay: 0
+  n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
   min_delegators: 0
-  min_pledge_ada: 0.0
+  min_pledge_ada: 10000.0
   activity_gate: 0.0
   rationale_bonus: 0.0
   basis: power
@@ -673,41 +839,16 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.0
-- name: g7_9
-  budget_ada: 5000000.0
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: 200000000.0
-  k_exclude: 0
-  top_weight: 0.0
-  n_pay: 0
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 0.0
-  activity_gate: 0.0
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.5
-  delegator_mode: per_drep
-  delegator_alpha: 1.0
-  delegator_k_exclude: 20
-  delegator_yield_cap: 0.0
-  pledge_leverage: 2
-  hard_cap: false
-  pledge_rate: 0.0
-- name: g3_17
-  budget_ada: 1000000.0
+- name: g5_1
+  budget_ada: 2500000
   fee_ada: 0.0
   alpha: 1.0
   cap_ada: null
-  k_exclude: 50
+  k_exclude: 20
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 0
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -720,75 +861,110 @@
   per_vote_ada: 0.0
   max_award_share: 0.0
   delegator_share: 0.8
-  delegator_mode: flat
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1
-  hard_cap: false
-  pledge_rate: 0.0
-- name: g4_11
-  budget_ada: 10000000.0
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 20
-  top_weight: 0.0
-  n_pay: 0
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 0
-  min_pledge_ada: 0.0
-  activity_gate: 0.0
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.25
   delegator_mode: per_drep
   delegator_alpha: 1.0
-  delegator_k_exclude: 0
-  delegator_yield_cap: 0.0
-  pledge_leverage: 1.0
-  hard_cap: false
-  pledge_rate: 0.0
-- name: g9_20
-  budget_ada: 10000000
-  fee_ada: 0.0
-  alpha: 1.0
-  cap_ada: null
-  k_exclude: 20
-  top_weight: 0.0
-  n_pay: 0
-  roll_down: false
-  min_power_ada: 0.0
-  min_share: 0.0
-  min_delegators: 50
-  min_pledge_ada: 10000
-  activity_gate: 0.7
-  rationale_bonus: 0.0
-  basis: power
-  equal_share: 0.0
-  per_vote_ada: 0.0
-  max_award_share: 0.0
-  delegator_share: 0.8
-  delegator_mode: flat
-  delegator_alpha: 1.0
-  delegator_k_exclude: 0
+  delegator_k_exclude: 30
   delegator_yield_cap: 0.0
   pledge_leverage: 2.0
   hard_cap: false
   pledge_rate: 0.0
-- name: g1_22
+- name: g2_20
   budget_ada: 5000000.0
   fee_ada: 0.0
   alpha: 1.0
-  cap_ada: 200000000.0
+  cap_ada: null
   k_exclude: 0
+  skip_share: 0.0
   top_weight: 0.0
   n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 10
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.02
+- name: g4_6
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 10
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.1
+- name: g8_13
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 0.5
+  cap_ada: 50000000.0
+  k_exclude: 50
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: flat
+  delegator_alpha: 1.0
+  delegator_k_exclude: 70
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1
+  hard_cap: false
+  pledge_rate: 0.0
+- name: g2_0
+  budget_ada: 5000000.0
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.8
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
   roll_down: false
   min_power_ada: 0.0
   min_share: 0.0
@@ -808,3 +984,32 @@
   pledge_leverage: 1.0
   hard_cap: false
   pledge_rate: 0.05
+- name: g5_6
+  budget_ada: 10000000
+  fee_ada: 0.0
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 10
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 10000
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.8
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 2.0
+  hard_cap: false
+  pledge_rate: 0.0

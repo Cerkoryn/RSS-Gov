@@ -125,6 +125,21 @@ FIELDS = [
         help="The DReps with the most voting power, this many of them, are not paid.",
     ),
     dict(
+        name="skip_share",
+        short="Skip the largest, by share",
+        tag="skip the largest {} of power",
+        tags={"0": "skip by number"},
+        group="Who qualifies",
+        kind="share",
+        min=0,
+        max=0.99,
+        step=0.01,
+        label="Or skip the largest DReps that together hold this share of voting power",
+        help="Instead of a number: the largest DReps, as many as together hold no more than "
+        "this share of all DRep voting power, are not paid. Counted again every round, so as "
+        "power spreads out, more DReps are skipped. Use this or the number above, not both.",
+    ),
+    dict(
         name="n_pay",
         short="Then pay at most",
         tag="pay {}",
@@ -137,6 +152,22 @@ FIELDS = [
         label="Pay at most this many DReps (0: no limit)",
         help="After skipping the largest, only the next this-many qualifying DReps by voting "
         "power are paid.",
+    ),
+    dict(
+        name="min_paid",
+        short="Pay at least",
+        tag="pay at least {}",
+        tags={"0": "pay at least as many as skipped"},
+        group="Who qualifies",
+        kind="int",
+        min=0,
+        max=500,
+        step=1,
+        label="When skipping the largest, pay at least this many DReps (0: as many as skipped)",
+        help="A design that skips the largest DReps always pays at least as many DReps as it "
+        "skips, as far as that many qualify: if too few qualify below the line, the smallest "
+        "of the skipped that qualify are paid too. This raises that floor; below the number "
+        "skipped it changes nothing.",
     ),
     dict(
         name="roll_down",
@@ -371,7 +402,9 @@ FIELDS = [
         label="Delegators of the largest DReps are not paid",
         help="Delegators of this many of the DReps with the most voting power get nothing, "
         "though those DReps themselves can still be paid; their part goes to the other "
-        "delegators. Rewards delegating away from the largest DReps.",
+        "delegators. Rewards delegating away from the largest DReps. Delegators are always "
+        "paid through at least this many DReps where that many are paid: if fewer are paid "
+        "below them, the delegators of the smallest paid among them are paid too.",
     ),
     dict(
         name="delegator_yield_cap",

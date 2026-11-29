@@ -6,8 +6,10 @@
   "alpha": 0.5,
   "cap_ada": null,
   "k_exclude": 0,
+  "skip_share": 0.0,
   "top_weight": 0.0,
   "n_pay": 0,
+  "min_paid": 0,
   "roll_down": false,
   "min_power_ada": 0.0,
   "min_share": 0.0,
@@ -33,10 +35,10 @@
  "holdout": 1000000,
  "rerun": true,
  "accepted": false,
- "hypervolume_gain": 6.157483967150768e-10,
+ "hypervolume_gain": 1.3923946695207357e-05,
  "hypervolume_gain_ci": [
-  3.8776301683474125e-10,
-  8.551463460959583e-10
+  9.219124560292183e-06,
+  1.8122229650659526e-05
  ],
  "reason": "matched or beaten by a design already on the front",
  "change_from_unpaid": {
@@ -49,6 +51,6 @@
  "pilot_testable": true,
  "hypothesis": "Square-root pay spreads money beyond the largest DReps; a floor of 25 delegators and a 50% vote gate should make extra identities costly. Test of the submission queue.",
  "author": "RSS-Gov example",
- "evaluated": "2026-11-24T02:25:03Z",
+ "evaluated": "2026-11-29T15:43:25Z",
  "calibration": "4a6c2a9aafd4970d"
 }

@@ -144,6 +144,8 @@ function invalid(p) {
   }
   if (!(p.budget_ada > 0 || p.fee_ada > 0)) return "Give the design a budget, a proposer fee, or both.";
   if (p.per_vote_ada && (p.alpha !== 0 || p.delegator_share)) return "Fixed pay per vote is the same for every DRep: set how pay grows with voting power to 0 and pay nothing to delegators.";
+  if (p.skip_share && p.k_exclude) return "Skip the largest by number or by share of voting power, not both: set one of them to 0.";
+  if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return "The delegator yield cap is 0 (off) or at least 1, the flat yield itself.";
   return null;
 }
 function sameAs(p) {

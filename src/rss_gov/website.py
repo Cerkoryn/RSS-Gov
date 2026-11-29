@@ -177,6 +177,10 @@ def _features(s):
         out.append(top)
     elif n:
         out.append(f"top {n} only{rolled}")
+    if s.get("skip_share"):
+        out.append(f"skip top {s['skip_share']:.0%} of power")
+    if s.get("min_paid", 0) > k and (k or s.get("skip_share")):
+        out.append(f"pay ≥{int(s['min_paid'])}")
     if s["equal_share"]:
         out.append(f"{s['equal_share']:.0%} equal")
     if s["max_award_share"]:

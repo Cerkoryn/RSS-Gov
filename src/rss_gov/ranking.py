@@ -39,6 +39,7 @@ def _key(study, scheme, seeds):
             config["assumptions"],
             config["programme"],
             scheme.to_dict(),
+            mechanisms.RULES_VERSION,
             [int(s) for s in seeds],
         ],
         sort_keys=True,

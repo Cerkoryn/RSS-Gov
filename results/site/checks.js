@@ -20,19 +20,42 @@ const Checks = (() => {
     return ok;
   }
 
+  // How many of the largest are skipped: K, or as many as hold at most skip_share of all
+  // DRep voting power together (order is largest first).
+  function skipped(s, r, order) {
+    if (!s.skip_share) return s.k_exclude || 0;
+    const line = s.skip_share * sum(r.power);
+    let held = 0, k = 0;
+    for (const i of order) { held += r.power[i]; if (held <= line) k++; else break; }
+    return k;
+  }
+
   // What a DRep's rank lets it keep: top_weight for the K largest, 1 for the next N; with
   // roll-down, the share of a slot left after the DReps above are expected to vote.
   function ranked(s, r, ok, expected) {
     const keep = ok.map((v) => (v ? 1 : 0));
-    if (!(s.k_exclude || s.n_pay)) return keep;
+    if (!(s.k_exclude || s.skip_share || s.n_pay)) return keep;
     const order = byPower(r.power);
-    for (const i of order.slice(0, s.k_exclude)) keep[i] *= s.top_weight || 0;
-    const rest = order.slice(s.k_exclude).filter((i) => ok[i]);
+    const k = skipped(s, r, order);
+    const top = order.slice(0, k);
+    for (const i of top) keep[i] *= s.top_weight || 0;
+    let rest = order.slice(k).filter((i) => ok[i]);
+    // never fewer paid than left out: at least as many as are skipped (or min_paid, if more)
+    const floor = Math.max(s.min_paid || 0, s.top_weight ? 0 : k);
+    const short = floor - rest.length;
+    if (short > 0) {
+      // too few qualify below the K largest: the smallest that do among them come back
+      const among = top.filter((i) => ok[i]);
+      const back = among.slice(Math.max(among.length - short, 0));
+      for (const i of back) keep[i] = 1;
+      rest = [...back, ...rest];
+    }
+    const nPay = s.n_pay ? Math.max(s.n_pay, floor) : 0; // "pay at most N" yields to the floor
     if (s.roll_down) {
       let above = 0;
-      for (const i of rest) { keep[i] = Math.min(Math.max(s.n_pay - above, 0), 1); above += expected[i]; }
-    } else if (s.n_pay) {
-      for (const i of rest.slice(s.n_pay)) keep[i] = 0;
+      for (const i of rest) { keep[i] = Math.min(Math.max(nPay - above, 0), 1); above += expected[i]; }
+    } else if (nPay) {
+      for (const i of rest.slice(nPay)) keep[i] = 0;
     }
     return keep;
   }
@@ -102,9 +125,15 @@ const Checks = (() => {
     const yields = new Float64Array(n);
     const delegatorPot = pot * s.delegator_share;
     if (delegatorPot > 0) {
-      // not through the K largest DReps (delegator_k_exclude): their part goes to the others
-      const skipped = new Set(byPower(r.power).slice(0, s.delegator_k_exclude || 0));
-      const paid = [...award.keys()].filter((i) => award[i] > 0 && r.power[i] > 0 && !skipped.has(i));
+      // not through the K largest DReps (delegator_k_exclude): their part goes to the others;
+      // but through at least K where that many are paid: the smallest paid among them come back
+      const ok = (i) => award[i] > 0 && r.power[i] > 0;
+      const k = s.delegator_k_exclude || 0;
+      const order = byPower(r.power);
+      const among = order.slice(0, k).filter(ok);
+      const short = k - order.slice(k).filter(ok).length;
+      const skipped = new Set(short > 0 ? among.slice(0, Math.max(among.length - short, 0)) : among);
+      const paid = [...award.keys()].filter((i) => ok(i) && !skipped.has(i));
       if (s.delegator_mode === "flat") {
         const base = sum(paid.map((i) => r.power[i] * r.activity[i]));
         if (base > 0) for (const i of paid) yields[i] = (delegatorPot * r.activity[i]) / base;

@@ -153,3 +153,11 @@ def test_an_issue_is_stored_under_its_number_and_github_name(tmp_path):
     assert row["name"] == "issue_7" and row["author"] == "login" and row["issue"] == 7
     assert row["hypothesis"] == ""
     assert proposals.issue("issue #12") == 12 and proposals.issue("web") is None
+
+
+def test_submissions_that_break_a_rule_between_fields_are_refused():
+    base = {"name": "x", "budget_ada": 5e6}
+    for bad in [dict(k_exclude=20, skip_share=0.9), dict(delegator_yield_cap=0.5)]:
+        with pytest.raises(ValueError):
+            proposals.parse({**base, **bad})
+    proposals.parse({**base, "skip_share": 0.9, "min_paid": 10})

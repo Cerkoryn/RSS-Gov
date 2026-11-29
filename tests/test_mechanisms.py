@@ -22,8 +22,7 @@ def test_every_preset_pays_out_at_most_the_pot(name):
     total = award.sum() + (yields * r.power).sum()
     assert (award >= 0).all() and (yields >= 0).all()
     assert total <= 100.0 + 1e-9
-    # These may leave money unspent; so may skipping the delegators of every DRep there is.
-    ceiling = scheme.per_vote_ada or scheme.max_award_share or scheme.delegator_k_exclude >= 5
+    ceiling = scheme.per_vote_ada or scheme.max_award_share  # these may leave money unspent
     if award.sum() > 0 and not ceiling:
         assert total == pytest.approx(100.0)
 
@@ -276,6 +275,19 @@ def test_delegators_of_the_largest_are_not_paid_but_their_dreps_are():
     assert m.allocate(flat, r, 100.0)[1][0] == 0
 
 
+def test_delegators_are_paid_through_at_least_as_many_dreps_as_are_left_out():
+    r = make_round()  # largest first: 0, 1, 2, 3, 4; DRep 3 never votes, so is never paid
+
+    def via(k):
+        s = m.scheme(budget_ada=1, alpha=1.0, delegator_share=0.5, delegator_k_exclude=k)
+        return set(np.flatnonzero(m.allocate(s, r, 100.0)[1]))
+
+    assert via(2) == {2, 4}  # two left out, two paid below them
+    # three left out, one paid below: the two smallest paid among them count again
+    assert via(3) == {1, 2, 4}
+    assert via(5) == {0, 1, 2, 4}  # only four are paid at all
+
+
 def test_a_minimum_pledge_keeps_drep_and_delegators_unpaid():
     r = make_round()
     scheme = m.scheme(budget_ada=1, alpha=1.0, delegator_share=0.5, min_pledge_ada=500_000)
@@ -349,3 +361,45 @@ def test_a_delegator_yield_cap_holds_every_yield_to_a_multiple_of_the_flat_one()
     assert loose == pytest.approx(m.allocate(m.Scheme(**pledged), r, pot)[1])
     with pytest.raises(ValueError):
         m.Scheme(delegator_yield_cap=0.5)
+
+
+def test_a_design_never_pays_fewer_dreps_than_it_skips_where_that_many_qualify():
+    r = make_round()  # largest first: 0, 1, 2, 3, 4; DRep 3 never votes, so never qualifies
+
+    def paid(**kw):
+        return set(np.flatnonzero(m.allocate(m.Scheme(budget_ada=1, alpha=1.0, **kw), r, 1e6)[0]))
+
+    assert paid(k_exclude=2) == {2, 4}  # two skipped, two qualify below the line
+    # three skipped, one qualifies below: the two smallest that qualify among them come back
+    assert paid(k_exclude=3) == {1, 2, 4}
+    assert paid(k_exclude=4) == {0, 1, 2, 4}  # only four qualify at all
+    assert paid(k_exclude=1, min_paid=4) == {0, 1, 2, 4}  # min_paid raises the floor
+    assert paid(k_exclude=3, min_paid=2) == paid(k_exclude=3)  # below the number skipped: no change
+    assert paid(k_exclude=3, n_pay=1) == {1, 2, 4}  # "pay at most N" gives way to it
+    # paying the largest a part of their share leaves nobody out: no floor
+    weighted = m.allocate(m.Scheme(budget_ada=1, alpha=1.0, k_exclude=3, top_weight=0.25), r, 1e6)[
+        0
+    ]
+    assert (
+        weighted[0] > 0
+        and weighted[0] < m.allocate(m.Scheme(budget_ada=1, alpha=1.0), r, 1e6)[0][0]
+    )
+    with pytest.raises(ValueError):
+        m.Scheme(min_paid=-1)
+
+
+def test_skipping_by_share_skips_the_largest_that_together_hold_at_most_that_share():
+    r = make_round()  # 100, 50, 20, 10, 0.5 (M ADA): the largest hold 55%, 83%, 94%, 99.7%
+    order = np.argsort(-r.power, kind="stable")
+    for share, k in [(0.5, 0), (0.6, 1), (0.84, 2), (0.95, 3), (0.99, 3), (0.998, 4)]:
+        s = m.Scheme(budget_ada=1, alpha=1.0, skip_share=share)
+        assert m.skipped(s, r, order) == k
+        by_number = m.Scheme(budget_ada=1, alpha=1.0, k_exclude=k)
+        assert m.allocate(s, r, 1e6)[0] == pytest.approx(m.allocate(by_number, r, 1e6)[0])
+    # as many paid as skipped that round, as with a number: three skipped, three paid
+    by_share = m.Scheme(budget_ada=1, alpha=1.0, skip_share=0.99)
+    assert (m.allocate(by_share, r, 1e6)[0] > 0).sum() == 3
+    with pytest.raises(ValueError):
+        m.Scheme(skip_share=0.5, k_exclude=2)
+    with pytest.raises(ValueError):
+        m.Scheme(skip_share=1.0)

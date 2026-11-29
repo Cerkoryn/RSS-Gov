@@ -405,6 +405,13 @@ rate, so every vote earns the same increment.
   the N passes down when a DRep above does not vote: a DRep keeps the part of a place left
   after the DReps ranked above it are expected to vote (their vote rates), which is the
   expected value of paying the first N voters on each action.
+  `skip_share` skips instead the largest DReps that together hold at most that share of
+  all DRep voting power, counted again each round, so more are skipped as power spreads.
+  A design never pays fewer DReps than it leaves out: when the K largest are skipped
+  (`top_weight` 0), at least K DReps are paid, as far as that many qualify. If fewer than K
+  qualify below the line, the smallest that qualify among the K are paid in full too (with
+  `skip_share`, as many as are skipped that round), and a limit of N paid gives way to it.
+  `min_paid` raises the floor above the number skipped.
 
 The weights split the DReps' pot. `equal_share` splits that fraction of it by vote rate
 alone, and the rest by the full weight. Two settings stop the pot being spent in full;
@@ -437,7 +444,9 @@ is how the delegators' part is split across DReps (`delegator_mode`):
 Delegating to always-abstain or to a DRep that does not vote earns nothing.
 `delegator_k_exclude` pays nothing to the delegators of the K DReps with the most voting
 power, though those DReps can still be paid themselves; the delegators' part is shared
-among the delegators of the other paid DReps. `delegator_yield_cap` k holds every paid
+among the delegators of the other paid DReps. As with skipping DReps, delegators are always
+paid through at least K DReps, as far as that many are paid: when fewer are paid outside
+the K largest, the delegators of the smallest paid among them are paid too. `delegator_yield_cap` k holds every paid
 DRep's delegator yield to k times the flat yield at its vote rate (what `flat` would pay
 it), and shares what that frees among the other DReps' delegators by their pots, until
 none is above the line: at 1 it is the flat yield, and large k changes nothing.
@@ -513,6 +522,8 @@ the leading design and the contest with delegators; `skip_top20_min_pledge_flat_
 leading design with a flat yield. `skip_top{30,50,70,100}_min_pledge_{flat,by_power}_1x`
 skip more of the largest DReps, which leaves fewer and smaller DReps whose delegators are
 paid, so the same pot is a higher yield.
+`skip_share{88,93}_*` skip the largest DReps that together hold 88% or 93% of voting power
+(`skip_share`).
 
 | Name | Rule | Source |
 |---|---|---|
@@ -662,8 +673,9 @@ uses them to show which assumption each result depends on. A scheme's score for 
 its mean over `low`, `central` and `high`. The central values are guesses. A design is
 credible only if its verdicts hold from `low` to `high`.
 
-Five stress tests are the `central` reactions with one thing changed, and are reported
-but not ranked. `central_poor` and `central_rich` change only what DReps can afford to add
+Six stress tests are reported but not ranked. Five are the `central` reactions with one
+thing changed, and `low_whale_split` is `central_whale_split` (below) with the `low`
+reactions, where few DReps may vote enough to be paid. `central_poor` and `central_rich` change only what DReps can afford to add
 as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,
 seven times). `central_whale` adds a *wealthy newcomer* with `whale_ada` (100M ADA) of
 its own. Each epoch it weighs self-delegating none of it or 25 amounts from 1/4096 of it

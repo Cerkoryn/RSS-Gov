@@ -6,8 +6,10 @@
   "alpha": 1.0,
   "cap_ada": null,
   "k_exclude": 0,
+  "skip_share": 0.0,
   "top_weight": 0.0,
   "n_pay": 0,
+  "min_paid": 0,
   "roll_down": false,
   "min_power_ada": 0.0,
   "min_share": 0.0,
@@ -33,10 +35,10 @@
  "holdout": 1000000,
  "rerun": true,
  "accepted": false,
- "hypervolume_gain": 9.470967621272308e-10,
+ "hypervolume_gain": 3.291956256672168e-05,
  "hypervolume_gain_ci": [
-  6.539271193983786e-10,
-  1.2231811723217853e-09
+  2.426315587750298e-05,
+  3.965701037833211e-05
  ],
  "reason": "matched or beaten by a design already on the front",
  "change_from_unpaid": {
@@ -49,6 +51,6 @@
  "pilot_testable": true,
  "hypothesis": "Half the budget buys most of the participation of the full one.",
  "author": "",
- "evaluated": "2026-11-24T02:24:48Z",
+ "evaluated": "2026-11-29T15:43:07Z",
  "calibration": "4a6c2a9aafd4970d"
 }

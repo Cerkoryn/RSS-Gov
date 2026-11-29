@@ -44,14 +44,17 @@ not a recommendation: the report's shortlist also applies the guardrails.
 ```
 
 Fields: `budget_ada`, `alpha`, `basis` (`power` or `delegators`), `cap_ada`, `k_exclude`,
-`top_weight`, `n_pay`, `roll_down`, `min_power_ada`, `min_share`, `min_delegators`,
-`min_pledge_ada`, `activity_gate`, `rationale_bonus`, `equal_share`, `per_vote_ada`,
+`skip_share`, `min_paid`, `top_weight`, `n_pay`, `roll_down`, `min_power_ada`, `min_share`,
+`min_delegators`, `min_pledge_ada`, `activity_gate`, `rationale_bonus`, `equal_share`, `per_vote_ada`,
 `max_award_share`, `delegator_share`, `delegator_mode` (`passthrough`, `flat` or
 `per_drep`), `delegator_alpha` (with `per_drep`: 1 by counted power, 0 equal per DRep),
 `delegator_k_exclude`, `delegator_yield_cap`, `pledge_leverage`, `pledge_rate`, `hard_cap`,
 `fee_ada` (ADA per governance action, on top of `budget_ada`; needs a hard fork). See
 `src/rss_gov/mechanisms.py`.
-Every scheme pays only for explicit votes; that is not a parameter.
+Every scheme pays only for explicit votes; that is not a parameter. Nor is this: a scheme
+that skips the K largest DReps pays at least K where that many qualify, and one that leaves
+out the delegators of the K largest pays delegators through at least K DReps where that
+many are paid.
 
 ## What you may change
 

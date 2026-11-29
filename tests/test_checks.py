@@ -49,6 +49,18 @@ RULES = [
         delegator_yield_cap=1.5,
     ),
     dict(alpha=0.5, delegator_share=0.5, delegator_k_exclude=1, delegator_yield_cap=1.0),
+    dict(alpha=1.0, k_exclude=5, activity_gate=0.7, delegator_share=0.8, delegator_k_exclude=40),
+    dict(
+        alpha=0.5,
+        min_pledge_ada=50_000,
+        delegator_share=0.6,
+        delegator_mode="flat",
+        delegator_k_exclude=55,
+    ),
+    dict(alpha=1.0, k_exclude=4, min_paid=3, delegator_share=0.8, min_pledge_ada=1.0),
+    dict(alpha=0.0, k_exclude=3, n_pay=2, roll_down=True, min_paid=4, activity_gate=0.3),
+    dict(alpha=1.0, skip_share=0.8, min_paid=5, delegator_share=0.8, pledge_leverage=1.0),
+    dict(alpha=0.5, skip_share=0.6, top_weight=0.25, n_pay=30, delegator_share=0.3),
     dict(
         alpha=1.0,
         n_pay=20,
