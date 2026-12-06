@@ -166,6 +166,17 @@ def test_labels_describe_the_rule():
     assert "pledge hard cap 1000x" in m.preset("pledge_hard_cap", 5e6).label()
 
 
+def test_a_pledge_holding_period_is_part_of_the_rule_only_where_pledge_counts():
+    held = m.Scheme(budget_ada=5e6, min_pledge_ada=1e4, pledge_hold_epochs=18)
+    assert held.pledge_wait == 18 and "pledge held 18 epochs" in held.label()
+    assert any("held for a time" in note for note in held.feasibility()["notes"])
+    plain = m.Scheme(budget_ada=5e6, pledge_hold_epochs=18)  # nothing reads pledge
+    assert plain.pledge_wait == 0 and "held" not in plain.label()
+    assert not any("held for a time" in note for note in plain.feasibility()["notes"])
+    with pytest.raises(ValueError):
+        m.Scheme(pledge_hold_epochs=-1)
+
+
 def test_from_config_accepts_names_and_overrides():
     assert m.from_config("sqrt", 10).alpha == 0.5
     custom = m.from_config({"preset": "sqrt", "name": "mine", "min_delegators": 5}, 10)

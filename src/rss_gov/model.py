@@ -9,7 +9,7 @@ so the difference between two schemes is much less noisy than either run alone.
 """
 
 from collections import deque
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
@@ -18,8 +18,6 @@ from rss_gov.metrics import effective_number, tau
 
 NONE, ABSTAIN, NO_CONFIDENCE = -1, -2, -3  # account targets that are not a DRep slot
 EPOCHS_PER_YEAR = mechanisms.ROUNDS_PER_YEAR
-ENTRY_CAP = 8.0  # registrations can rise to at most this multiple of the historical rate
-HAZARD_CAP = 10.0  # likewise for the re-delegation rate of an account
 MOVE_BATCH = 100  # accounts that re-delegate before pass-through yields are recomputed
 # Shares of its wealth a wealthy newcomer weighs self-delegating each epoch (0: stay out).
 WHALE_GRID = np.concatenate([[0.0], np.geomspace(1 / 4096, 1.0, 25)])
@@ -55,6 +53,8 @@ class Params:
     vote_cost_ada: float = 50.0
     rationale_cost_ada: float = 100.0
     max_yield_pp: float = 50.0
+    entry_cap: float = 8.0  # registrations rise to at most this multiple of the fitted rate
+    hazard_cap: float = 10.0  # an account's re-delegation rate, likewise
     payout_fee_ada: float = 0.002  # cost of one payment: a CIP-159 direct deposit
 
     def to_dict(self):
@@ -98,6 +98,9 @@ class Scenario:
     whale_min_return: float | None = None
     # The most DReps it may run, splitting its ADA equally among those it uses.
     whale_identities: int = 1
+    # Epochs after the programme that it expects to go on being paid for (0: it comes for the
+    # programme only). Matters only where pledge must be held a while before it counts.
+    whale_stays: int = 0
 
 
 @dataclass
@@ -146,7 +149,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     # Everything random about the outside world is drawn up front, identically per seed.
     n_closing = r_action.choice(world.closes, epochs).astype(int)
     drawn = world.actions[r_action.integers(0, len(world.actions), n_closing.sum())]
-    n_candidates = r_entry.poisson(params.entry_rate * ENTRY_CAP, epochs)
+    n_candidates = r_entry.poisson(params.entry_rate * params.entry_cap, epochs)
     n_new = int(n_candidates.sum())
     marks = r_entry.random(n_new)
     new_power = r_entry.choice(world.entrant_power, n_new)
@@ -181,6 +184,11 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         )
         holdings = np.maximum(holdings, scenario.untraced_wealth_share * start)
     added = np.zeros(D)  # pledge added during the programme; it votes with the DRep
+    # With a holding period, the pledge of each slot at the last `hold` rounds: pledge in
+    # place at the start counts as held (the chain shows how long it was there); a DRep
+    # that registers later starts from nothing.
+    hold = scheme.pledge_wait
+    held_before = deque([np.where(registered, pledge, 0.0)] * hold, maxlen=hold or 1)
     acct_ada = np.concatenate([world.acct_ada, np.zeros(n_new)])
     acct_count = np.concatenate([world.acct_count, np.zeros(n_new)])
     target = np.concatenate([world.acct_target, np.full(n_new, NONE)])
@@ -190,7 +198,8 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     )
     activity, rationale_share = _activity(window, np.zeros(D), np.zeros(D))
 
-    carry, entry_multiplier = 0.0, 1.0
+    carry = 0.0
+    entry_multiplier = np.ones(n_new)  # how much more likely each candidate is to register
     series, actions = [], []
     spent = paid = top10 = rounds = entrants = whale_paid = 0.0
     whale_k = 1  # how many DReps the newcomer runs with its ADA
@@ -211,7 +220,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
 
         # 2. Registrations (thinned from a fixed candidate list) and retirements.
         for _ in range(n_candidates[t]):
-            if marks[candidate_i] < entry_multiplier / ENTRY_CAP:
+            if marks[candidate_i] < entry_multiplier[candidate_i] / params.entry_cap:
                 slot, account = n0 + candidate_i, a0 + candidate_i
                 registered[slot] = True
                 last_active[slot] = epoch
@@ -237,6 +246,11 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         pot = scheme.income(epochs, n_closing[t]) + carry
         seen = scheme.income(epochs, world.action_rate) + carry if scheme.fee_ada else pot
         delegators = np.zeros(len(live))  # read only through min_delegators or basis
+        held_pledge = pledge  # the pledge the rules may count
+        if hold:
+            now = np.where(registered, pledge, 0.0)
+            held_pledge = np.minimum(now, np.min(held_before, axis=0))
+            held_before.append(now)
         if scheme.min_delegators > 0 or scheme.basis == "delegators":
             counted = acct_count * (acct_ada >= params.delegator_min_ada * acct_count)
             delegators = _by_drep(target, counted, D)[live]
@@ -248,7 +262,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             activity=activity[live],
             rationale=rationale_share[live],
             delegators=delegators,
-            pledge=pledge[live],
+            pledge=held_pledge[live],
             actions=world.action_rate,
         )
         award, yields = mechanisms.allocate(scheme, rnd, pot)
@@ -273,9 +287,13 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
 
         # 4. DReps respond to what one more vote is worth to them.
         shift, shift_rationale = np.zeros(D), np.zeros(D)
-        entry_multiplier = 1.0
         reach = np.ones(D)
         upkeep = params.vote_cost_ada * world.action_rate  # voting on everything, per epoch
+        left = epochs - 1 - t  # rounds still to come
+        # Pledge added now first counts `hold` rounds after the next: a DRep looks at what it
+        # earns once all its pledge counts, in the share of the rounds left after the wait.
+        ahead = replace(rnd, pledge=pledge[live]) if hold else rnd
+        after_wait = max(left - hold, 0) / left if left > 0 else 0.0
         if seen > 0 and scenario.reinvest_response > 0:
             reach[live] = np.power(1 + award / upkeep, scenario.reinvest_response)
         if seen > 0 and scheme.pledge_leverage > 0 and top_up > 0:
@@ -290,7 +308,9 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             if scenario.pledge_wealth_multiple > 0:
                 room = scenario.pledge_wealth_multiple * holdings[live] - pledge[live]
                 step = np.minimum(step, np.maximum(room, 0))
-            gain = mechanisms.pledge_gain(scheme, rnd, seen, step) * EPOCHS_PER_YEAR
+            gain = mechanisms.pledge_gain(scheme, ahead, seen, step) * EPOCHS_PER_YEAR
+            if hold:
+                gain = gain * after_wait
             pays = (gain > 0) & (gain >= scenario.pledge_min_return * step)
             step = step * (pays | scheme.hard_cap)
             if not scheme.hard_cap:
@@ -298,7 +318,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                 # pace, while that part earns less than the minimum return on it.
                 out = top_up * added[live] * (step == 0) * (live < D - whale)
                 if out.any():
-                    loss = -mechanisms.pledge_gain(scheme, rnd, seen, -out) * EPOCHS_PER_YEAR
+                    loss = -mechanisms.pledge_gain(scheme, ahead, seen, -out) * EPOCHS_PER_YEAR
                     step = step - out * (loss < scenario.pledge_min_return * out)
             pledge[live] += step
             added[live] += step
@@ -306,11 +326,17 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         if whale and seen > 0:
             # The wealthy newcomer re-weighs how much of its ADA to self-delegate, and now
             # and then over how many DReps to split it. Its DReps keep their delegators.
+            # With a holding period it looks ahead over the rounds it expects to be paid for:
+            # ADA a DRep of its own did not hold through the wait counts only after it.
             others = _without_last(rnd, int(registered[ws].sum()))
             from_others = delegated[ws] - added[ws]
+            horizon = left + scenario.whale_stays
+            past = np.array(held_before)[:, ws] if hold else None  # oldest round first
             counts = (
                 [k for k in WHALE_SPLITS if k <= whale] if t % WHALE_RETHINK == 0 else [whale_k]
             )
+            if hold:  # splitting later would start the wait again: it splits at once, fully
+                counts = [whale]
             best, best_k, best_net = 0.0, whale_k, 0.0
             for k in counts:
                 used = registered[ws] | (np.arange(whale) < k)
@@ -324,6 +350,26 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                         each,
                         params.delegator_min_ada,
                     )
+                    below = past[:, used] < each if hold else None
+                    if hold and below.any():
+                        # Each DRep waits until the last round in which it held less has left
+                        # the window; meanwhile it counts at most the least it held.
+                        last = hold - below[::-1].argmax(axis=0)
+                        wait = min(int(last[below.any(axis=0)].max()), horizon)
+                        waiting = _entrant_take(
+                            scheme,
+                            others,
+                            seen,
+                            from_others[used] + each,
+                            each,
+                            params.delegator_min_ada,
+                            pledge=np.minimum(each, past[:, used].min(axis=0)),
+                        )
+                        earned = (
+                            (wait * waiting + (horizon - wait) * earned) / horizon
+                            if horizon > 0
+                            else waiting
+                        )
                     net = (earned - upkeep * used.sum()) * EPOCHS_PER_YEAR - hurdle * own
                     if net > best_net:
                         best, best_k, best_net = own, k, net
@@ -343,11 +389,16 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                 shift_rationale[live] = scenario.drep_response * np.log1p(
                     extra / params.rationale_cost_ada
                 )
-            newcomer = _newcomer_award(
-                scheme, rnd, seen, float(np.median(world.entrant_power)), world.entrant_own
-            )
-            entry_multiplier = min(
-                ENTRY_CAP, 1 + scenario.drep_response * np.log1p(newcomer / upkeep)
+            # Next epoch's candidates weigh registering by what each would earn, voting on
+            # everything with its own ADA as pledge.
+            soon = slice(candidate_i, candidate_i + (n_candidates[t + 1] if left > 0 else 0))
+            power, own = new_power[soon], new_own[soon]
+            newcomer = _candidate_awards(scheme, rnd, seen, power, own)
+            if hold:  # its own ADA counts only after the wait
+                waiting = _candidate_awards(scheme, rnd, seen, power, np.zeros(len(own)))
+                newcomer = after_wait * newcomer + (1 - after_wait) * waiting
+            entry_multiplier[soon] = np.minimum(
+                params.entry_cap, 1 + scenario.drep_response * np.log1p(newcomer / upkeep)
             )
 
         # 5. Accounts re-delegate.
@@ -522,35 +573,40 @@ def _without_last(rnd, n):
     )
 
 
-def _entrant_take(scheme, rnd, pot, power, own, account_ada):
+def _entrant_take(scheme, rnd, pot, power, own, account_ada, pledge=None):
     """What more DReps that vote on everything, with a rationale, earn together per round:
     their awards and the delegator yield on their own ADA. Each holds its `own` ADA itself,
-    in as many accounts as it likes, so a delegator minimum does not stop it."""
+    in as many accounts as it likes, so a delegator minimum does not stop it. `pledge` is
+    the part of it that counts as pledge (all of it unless given)."""
     power, own = np.atleast_1d(power), np.atleast_1d(own)
+    pledge = own if pledge is None else np.atleast_1d(pledge)
     n = len(power)
     plus = mechanisms.Round(
         power=np.append(rnd.power, power),
         activity=np.append(rnd.activity, np.ones(n)),
         rationale=np.append(rnd.rationale, np.ones(n)),
         delegators=np.append(rnd.delegators, np.maximum(own / account_ada, 1.0)),
-        pledge=np.append(rnd.pledge, own),
+        pledge=np.append(rnd.pledge, pledge),
         actions=rnd.actions,
     )
     award, yields = mechanisms.allocate(scheme, plus, pot)
     return float((award[-n:] + yields[-n:] * own).sum())
 
 
-def _newcomer_award(scheme, rnd, pot, delegated, own):
-    """Per-epoch award of one extra, fully active DRep of typical new-DRep size."""
+def _candidate_awards(scheme, rnd, pot, power, own):
+    """Per-epoch award of each would-be DRep, were they all to register and vote on everything."""
+    n = len(power)
+    if n == 0:
+        return np.zeros(0)
     plus = mechanisms.Round(
-        power=np.append(rnd.power, delegated),
-        activity=np.append(rnd.activity, 1.0),
-        rationale=np.append(rnd.rationale, 0.0),
-        delegators=np.append(rnd.delegators, 1.0),
-        pledge=np.append(rnd.pledge, min(delegated, float(np.median(own)))),
+        power=np.append(rnd.power, power),
+        activity=np.append(rnd.activity, np.ones(n)),
+        rationale=np.append(rnd.rationale, np.zeros(n)),
+        delegators=np.append(rnd.delegators, np.ones(n)),
+        pledge=np.append(rnd.pledge, own),
         actions=rnd.actions,
     )
-    return float(mechanisms.allocate(scheme, plus, pot)[0][-1])
+    return mechanisms.allocate(scheme, plus, pot)[0][-n:]
 
 
 def _move(
@@ -582,7 +638,7 @@ def _move(
         reference = np.average(yield_pp[paying], weights=delegated[paying] + 1e-9)
         current = np.where(target >= 0, yield_pp[np.maximum(target, 0)], 0.0)
         gain = np.clip(reference - current, 0, params.max_yield_pp)
-        hazard = hazard * np.minimum(HAZARD_CAP, 1 + scenario.delegator_response * gain)
+        hazard = hazard * np.minimum(params.hazard_cap, 1 + scenario.delegator_response * gain)
     moving = (u_move < hazard) & (acct_ada > 0)
     if not moving.any():
         return target

@@ -137,8 +137,13 @@ that moment; none builds up on its own.
   among the largest that are skipped, sees no gain and does not change.
 - **Writing rationales** (the same strength). The same reaction, for rules that pay extra for a rationale, with
   the effort of a rationale put at 100 ADA.
-- **Registering** (the same strength). If a newcomer of typical size would be paid well next to the effort of
-  voting on everything, more people register, up to eight times the historical rate.
+- **Registering** (the same strength). Each would-be DRep, with its own size and its own
+  ADA as pledge (drawn from those who registered recently), weighs what it would be paid
+  next to the effort of voting on everything; the better paid, the more likely it
+  registers, up to eight times the historical rate. A rule that pays only DReps with a
+  minimum pledge thus draws more of those who have it, and none of the others.
+  Where pledge must be held a while, a newcomer's own ADA waits too: it is paid as with no
+  pledge during the wait and in full after it, averaged over the rounds left.
 - **Buying reach** (`reinvest_response`). A DRep can spend its award on promotion, tools or
   staff, which makes it more visible to delegators who are choosing. At the central
   strength, an award equal to the cost of voting on everything makes it 15% more likely to
@@ -241,6 +246,19 @@ spent. Below the ceiling, every unit of pledge earns the same yield, the rate: i
 contest, and anyone whose return on ADA is below the rate adds as much as they can. At the
 ceiling it is the contest again.
 
+A rule can also make pledge wait before it counts (`pledge_hold_epochs`, N). Each of the
+rules above then counts only the pledge the DRep held at every one of the last N epoch
+boundaries as well as now: the least it held over that time. ADA added waits N epochs, ADA
+taken out stops counting at once, and ADA moved from one DRep to another starts again. The
+clock runs from when the ADA is delegated to the DRep itself, not from when it was first
+held, so ADA long held elsewhere still waits. Pledge in place when the programme starts
+counts at once: the chain shows how long it has been there. With no wait, pledge added in
+an epoch counts from the next round. A pilot would check it from each declared account's
+balance and delegation at every epoch boundary. Only pledge waits: the delegator yield on
+ADA, a DRep's own included, never does, nor voting power (a hard cap uses the pledge the
+DRep has now). One round cannot show a wait, so the facts of a single round (*What each
+formula does to today's DReps*, Sybil risk) are those once it is over.
+
 ### Topping up pledge
 
 Under such a rule a DRep may add pledge, when `pledge_response` is above zero. It decides
@@ -265,12 +283,16 @@ once an epoch:
    they are, must be at least `pledge_min_return` of the ADA added: 5% at the central
    strength. Under a rule that pays everyone the same, pledge earns nothing and nobody
    adds any. Under a hard cap the test is skipped: the DRep adds pledge to keep its voting
-   power, whatever it earns.
+   power, whatever it earns. Where pledge must be held a while, the extra reward is what the
+   step brings once all the DRep's pledge counts, for the share of the rounds left that
+   come after the wait: ADA added with 30 rounds left and an 18-epoch wait is paid for 12
+   of them, and must earn its minimum return over all 30.
 5. **Taking it back.** A DRep that adds nothing in an epoch takes back some of the pledge
    it added during the programme, at the same pace (a quarter of it over the programme at
    the central strength), while that part earns less than `pledge_min_return` a year: when
    others' pledge or a newcomer dilutes its share, or its delegators leave. It never takes
-   back the pledge it started with, and under a hard cap it keeps all of it.
+   back the pledge it started with, and under a hard cap it keeps all of it. With a wait,
+   it weighs what that part earns once it counts.
 
 ADA a DRep adds counts as its pledge from then on and joins its voting power, so it
 votes. The model treats it as new ADA brought into governance, not taken from another
@@ -523,7 +545,12 @@ leading design with a flat yield. `skip_top{30,50,70,100}_min_pledge_{flat,by_po
 skip more of the largest DReps, which leaves fewer and smaller DReps whose delegators are
 paid, so the same pot is a higher yield.
 `skip_share{88,93}_*` skip the largest DReps that together hold 88% or 93% of voting power
-(`skip_share`).
+(`skip_share`). The `*_not_top{50,70}` designs leave out the delegators of more of the
+largest DReps than they skip. Six designs, one for each way pledge enters pay (a minimum
+with a 1× soft cap and a flat yield or pots by counted power, a 2× soft cap alone, a
+minimum alone, the contest with delegators, and a pot that grows with pledge), are also
+run with pledge that must be held 1, 3, 18 or 36 epochs before it counts (`*_hold*`): 36
+is the whole programme.
 
 | Name | Rule | Source |
 |---|---|---|
@@ -670,12 +697,45 @@ on. With every channel at zero, paying changes nothing (the tests check this).
 `low`, `central` and `high` move all four together. `voting_only`, `yield_only`,
 `reinvest_only` and `pledge_only` switch on one channel at its central value; the report
 uses them to show which assumption each result depends on. A scheme's score for ranking is
-its mean over `low`, `central` and `high`. The central values are guesses. A design is
-credible only if its verdicts hold from `low` to `high`.
+its net benefit with `central`, provided that with `low` it does not lose too much (see
+*Ranking by net benefit*). The central values are guesses. A design is credible only if
+its verdicts hold from `low` to `high`.
 
-Six stress tests are reported but not ranked. Five are the `central` reactions with one
-thing changed, and `low_whale_split` is `central_whale_split` (below) with the `low`
-reactions, where few DReps may vote enough to be paid. `central_poor` and `central_rich` change only what DReps can afford to add
+The strength of `delegator_response` can be checked against the one place where Cardano
+delegators have long been paid a yield: stake pools (`rss-gov data pools`, then `rss-gov
+chasing`). The same accounts choose a pool and a DRep. A sample of accounts that delegate
+to DReps (4,000 of at least 100,000 ADA, 8,000 smaller, weighted back to the account
+table) is followed over the 200 epochs before the data's tip. *Choice*: each move to a
+pool is a choice among that epoch's pools (the chosen one and 200 drawn at random, which
+leaves a logit's coefficients unbiased), fitted as a conditional logit on the pool's
+expected yield to delegators, in points a year, and the log of its stake. The yield
+coefficient is in the model's unit, a log-weight per point. A pool's expected yield is
+what its parameters pay before luck: the epoch's gross reward per ADA staked, less the
+fixed fee and the margin, diluted above saturation; a check uses the realised return of
+the last 18 epochs instead, and another keeps only pools paying at least a point.
+*Leaving*: the per-epoch rate at which an account leaves its pool, fitted as
+`h × min(10, 1 + r × gap)` with `gap` the points by which the pool pays less than the
+stake-weighted average, as the model's move rate is. Both intervals resample whole
+accounts. Pools are chosen for yield and DReps mostly for other reasons, and pool yields
+differ by less than a point among most pools, so the estimates are likely upper bounds for
+DReps, valid within the range of yields the pools offered; the report shows them beside
+the scenario values. The scenarios take theirs from the choice, by a rule fixed before the
+estimate was first seen: `high` at the estimate, `central` at half and `low` at a quarter
+(had it been 2 or more, the earlier 0.5, 1 and 2 would have stood). The model uses one
+strength for choosing and for leaving; pool delegators leave a pool that pays less more
+readily than their choices alone suggest, so the last check of the leading designs also
+runs `central` at a strength of 2.
+
+Two limits on the reactions are assumptions too, set under `assumptions`: pay raises an
+account's rate of moving at most `hazard_cap` (10) times, and the rate of DRep
+registrations at most `entry_cap` (8) times. The last check of the leading designs varies
+them (see *Ranking by net benefit*).
+
+Seven stress tests are reported but not ranked. Five are the `central` reactions with one
+thing changed; `low_whale_split` is `central_whale_split` (below) with the `low`
+reactions, where few DReps may vote enough to be paid; and `central_whale_stays` is
+`central_whale_split` with a newcomer that expects `whale_stays` (73) more epochs of pay
+after the programme. `central_poor` and `central_rich` change only what DReps can afford to add
 as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,
 seven times). `central_whale` adds a *wealthy newcomer* with `whale_ada` (100M ADA) of
 its own. Each epoch it weighs self-delegating none of it or 25 amounts from 1/4096 of it
@@ -693,6 +753,15 @@ keep their delegators. Its DReps count as one in the concentration measures (DRe
 holding two thirds, effective number). The report shows its share of what is paid
 (`whale_take`), the ADA it self-delegates, how many DReps it uses, and the share of all
 voting power its DReps hold, its own ADA and what others delegate to them (`whale_power`).
+Where pledge must be held a while before it counts, the newcomer looks ahead: it values
+each amount by what it earns over the rounds left in the programme (and in
+`central_whale_stays` a year after it), counting during the wait only the least each of its
+DReps held over the rounds still in the window, and pays its hurdle on all of the ADA
+throughout. ADA it keeps where it is waits no more; ADA it moves between its DReps, or
+adds, waits in full. Since splitting later would start the wait again, under a wait it
+runs as many DReps as it may (`whale_identities`) from the start: an upper bound on what it
+can take, where weighing each split only on what it would earn at once leaves it with too
+few DReps to wait out. Without a wait, how long it stays changes nothing.
 
 Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
 collusion, changes in vote *direction* or quality, and price effects.
@@ -738,8 +807,13 @@ there will be before one.
 An evolutionary search over the family, budget included, with no language model in the
 loop. Each generation mutates designs on the current front and adds random ones.
 
+The search climbs the front in the `central` scenario only (`search.scenarios`), where the
+ranking reads its score; an average over scenarios would favour designs that need strong
+reactions.
+
 A search over noisy simulations always finds something. So the finalists are re-run on
-100 seeds the search never saw, and only those numbers are reported.
+100 seeds the search never saw, in `low`, `central` and `high`, and only those numbers are
+reported.
 
 With five axes almost any design is unbeaten on something, so the front is thinned: two
 designs that differ by less than the `meaningful` amount on every axis count as one.
@@ -780,8 +854,19 @@ Only one design can be tried at a time, so designs are also put in order by one 
   (`split_gain`) is counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
-- The score is the mean over `low`, `central` and `high`, each counting the same, like the
-  search's scores.
+- The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
+  `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
+  reactions, so a design that pays off only with strong reactions would lead.
+- *The floor*: with the `low` reactions a design may lose at most a stated share of its
+  yearly cost (`ranking.floor`, 25%). Designs that lose more are ranked after every design
+  that does not, and marked. With weak reactions nearly every paid design is a net cost, so
+  the floor asks how much of the money is wasted if reactions turn out weak, not whether it
+  pays off. `high` is shown as the upside.
+- *Over a year*: every ranked design is also run for 72 epochs (`ranking.long`), paying at
+  the same rate, with the `central` reactions, on the same holdout seeds. Six months is
+  what a first programme would show; a year is closer to what a lasting scheme would do,
+  since pledge, delegation and registrations take time to move. Both are reported; the
+  order is the six months'.
 
 What a gain is worth is a judgement, not a measurement. The starting values give each
 axis's whole `scale` range the same worth as the whole cost range, 25M ADA a year: 1M ADA
@@ -808,14 +893,15 @@ simulated on them already; `rss-gov rank` simulates every other design in the ex
 on them too, and simulates a design again when the calibration, the holdout seeds or its
 rule change. Three checks show how firm the order is:
 
-- *Behind the best* (regret): in each scenario, how far a design falls short of the best
-  design for that scenario; the largest of those. A design with little regret is a safe
+- *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
+  falls short of the best design for that scenario; the largest of those. A design with little regret is a safe
   choice whichever reaction turns out to be right
   ([Savage's minimax regret](https://doi.org/10.1080/01621459.1951.10500768)). Ranking by
   the worst scenario alone is not used: it favours paying nothing whenever the weakest
   reaction makes every paid design a net cost.
 - *Shaken values*: every value, and `sybil_loss`, is moved at random by up to 50% either
-  way, 2,000 times, and the share of draws in which each design ranks first is reported, in
+  way, 2,000 times, and the share of draws in which each design ranks first (inside the
+  floor, with the score, at those values) is reported, in
   the spirit of stochastic multicriteria acceptability analysis
   ([Lahdelma and Salminen 2001](https://doi.org/10.1287/opre.49.3.444.11220)).
 - *Scaled values*: every gain's value is multiplied by the same factor. A design's net
@@ -825,6 +911,28 @@ rule change. Three checks show how firm the order is:
 
 The search still maximises hypervolume. That keeps every kind of trade-off on the table,
 so the ranking stays meaningful when someone changes the values.
+
+### The leading designs, checked again (`shortlist.py`)
+
+The ranking reads one model, refined over many rounds, on one set of holdout seeds, and the
+designs at its top were in part found by searching that model. So `rss-gov shortlist`
+takes the 12 best designs inside the floor that need only CIP-159 and simulates them
+again, with paying nothing, on 100 seeds no earlier step uses (from 2,000,000):
+
+- with `low`, `central` and `high`;
+- with each reaction alone (`voting_only` and the others): which reactions a design's gains
+  rest on, and so which a real programme would have to measure to confirm them;
+- with `central` under other rules of behaviour that no history can fit: pay at most
+  triples how often an account moves (`hazard_cap` 3, against 10), delegators ignore yield
+  beyond 10 points a year (`max_yield_pp`, against 50), pay at most doubles registrations
+  (`entry_cap` 2, against 8), and a considered vote costs 200 ADA of effort (against 50);
+- with `central` but delegators chasing yield as readily as stake-pool delegators leave a
+  pool that pays less (`delegator_response` 2, see *Response channels*);
+- over a year with `central`.
+
+Each check gives every design's net benefit and its rank among these. The report lists
+each design's worst rank over all checks but the single reactions: a design whose lead
+holds only in the model it was tuned in shows it here.
 
 ## Proposed designs: community and agents
 

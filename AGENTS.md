@@ -14,8 +14,11 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
       static.py            formulas applied to today's snapshot; identity-splitting measures
       model.py             the simulation; no I/O
       calibrate.py         fit the unpaid model to history; validation gate
+      chasing.py           how much delegators chase yield, measured on stake-pool moves
       experiment.py        axes, seeds, scenarios, paired comparisons
       search.py            evolutionary search, holdout judging, `try`, holdout rotation
+      ranking.py           net benefit: the score, the floor, the year-long runs (`rank`)
+      shortlist.py         the leading designs on fresh seeds and other model variants
       research.py          `rss-gov research`: the AI agent loop (program.md); run only by hand
       metrics.py           concentration, Pareto fronts, hypervolume
       report.py            results/report.md and figures

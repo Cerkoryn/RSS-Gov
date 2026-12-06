@@ -278,7 +278,7 @@ function compareTable() {
   const head = h("tr", {}, h("thead", {}, table));
   const sortable = (th, key, label) => sortHeading(th, label, key, v, setSort, key === "name" || key === "breaks" || (AX[key] && AX[key].better !== "higher"));
   sortable(h("th", {}, head), "name", "Design");
-  if (D.ranking) sortable(h("th", { className: "num", title: "What the design's gains are worth, minus its cost, in ADA a year, at the weights in the Ranking tab, averaged over the three reactions. Paying nothing is 0." }, head), "net", "Net benefit");
+  if (D.ranking) sortable(h("th", { className: "num", title: "What the design's gains are worth, minus its cost, in ADA a year, at the weights in the Ranking tab, with the medium reactions. Paying nothing is 0." }, head), "net", "Net benefit");
   for (const a of D.axes) sortable(h("th", { className: "num", title: `${a.question}. ${a.better === "higher" ? "More" : "Less"} is better.` }, head), a.name, a.short);
   sortable(h("th", {}, head), "breaks", "Gives up");
   const body = h("tbody", {}, table);
@@ -962,7 +962,7 @@ function netOf(name) {
   if (!NET) return null;
   const value = netValue(), key = value.join(",") + "#" + netLoss();
   if (netAllCache.key !== key) {
-    const rows = Ranking.table(NET.designs, value, netLoss(), NET.shake, 0).filter((r) => r.name !== null);
+    const rows = Ranking.table(NET.designs, value, netLoss(), NET.shake, NET.rule, 0).filter((r) => r.name !== null);
     netAllCache.key = key;
     netAllCache.by = Object.fromEntries(rows.map((r, i) => [r.name, { score: r.score, rank: i + 1, of: rows.length }]));
   }
@@ -976,7 +976,7 @@ function netRows() {
   if (netCache.key !== key) {
     const designs = Object.fromEntries(shown.map((s) => [s.name, NET.designs[s.name]]));
     netCache.key = key;
-    netCache.rows = Ranking.table(designs, value, netLoss(), NET.shake);
+    netCache.rows = Ranking.table(designs, value, netLoss(), NET.shake, NET.rule);
   }
   return netCache.rows;
 }
@@ -984,7 +984,7 @@ function netRows() {
 function netParts(r) {
   if (r.name === null) return { gains: 0, cost: 0 };
   const d = NET.designs[r.name];
-  const cost = (d.m.reduce((t, row) => t + row[3], 0) / d.m.length) * (1 + netLoss() * d.s);
+  const cost = d.m[NET.rule.score][3] * (1 + netLoss() * d.s);
   return { gains: r.score + cost, cost };
 }
 function ranking() {
@@ -1035,7 +1035,8 @@ function rankList(rows) {
   h("h3", {}, tr, "Ranked by net benefit");
   info(tr, [
     "Each design's gains, at the weights on the right, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
-    "Weak, medium and strong: the same under each reaction to rewards. The ranking uses their average; ± is the 95% interval over the same simulated runs for every design.",
+    "Weak, medium and strong: the same under each reaction to rewards. The ranking uses the medium one; ± is its 95% interval over the same simulated runs for every design.",
+    `With weak reactions a design may lose at most ${pct(NET.floor.cost_share)} of its yearly cost. Designs that lose more are ranked after all the others, marked “Fails with weak reactions”.`,
     "Only the designs switched on above the chart are ranked. A red ▼ before a name marks a design that is worse than paying nothing on that measure under some reaction: it crosses the guardrail.",
   ]);
   if (rows.length <= 1) { h("p", { className: "empty" }, host, "No design matches the switches above the chart."); return; }
@@ -1059,6 +1060,7 @@ function rankList(rows) {
     if (s && s.breaks) h("span", { className: "flag", title: `Worse ${s.breaks} than paying nothing under some reaction`, "aria-label": `Worse ${s.breaks} than paying nothing` }, nm, "▼ " + s.breaks);
     nm.appendChild(document.createTextNode(s ? pretty(s.name) : "Paying nothing"));
     if (s && !s.pilot) h("span", { className: "tag" }, nm, "Needs another hard fork");
+    if (s && !r.floor) h("span", { className: "tag", title: `Loses more than ${pct(NET.floor.cost_share)} of its cost with weak reactions` }, nm, "Fails with weak reactions");
     for (const v of r.by) h("span", { className: "sc" + (v < 0 ? " neg" : "") }, b, s ? money(v) : "0");
     const bar = h("span", { className: "nbar" }, b);
     h("span", { className: "zero-line", style: `left:${x(0)}%` }, bar);
@@ -1071,10 +1073,11 @@ function rankList(rows) {
       const w = r.worthFrom;
       b.title = [
         `${pretty(s.name)}: ${money(r.score)} ADA a year (95% ${money(r.score - r.ci)} to ${money(r.score + r.ci)}).`,
+        r.long === null ? null : `Over a year (${NET.long_epochs} epochs), medium reactions: ${money(r.long)} ADA a year (±${ada(r.longCi)}).`,
         `Falls at most ${ada(r.behind)} ADA a year behind the best design under any one reaction.`,
         w === Infinity ? "Its gains would not cover its cost at any weight." : `Worth its cost once every weight is ${num(w, 2)}× the one set.`,
         `First in ${pct(r.first)} of draws when every value moves by up to ${pct(NET.shake)}.`,
-      ].join("\n");
+      ].filter((x) => x !== null).join("\n");
       b.addEventListener("click", () => openDesign(s.name));
     }
   });
@@ -1221,6 +1224,7 @@ function familyDetail(r) {
   if (r.delegator_k_exclude > 0) out.push(`delegators not via top ${r.delegator_k_exclude}`);
   if (r.pledge_leverage > 0) out.push(`pledge ${r.hard_cap ? "hard" : "soft"} cap ${num(r.pledge_leverage, 0)}×`);
   if (r.min_pledge_ada > 0) out.push(`pledge ≥${ada(r.min_pledge_ada)} ADA`);
+  if (r.pledge_hold_epochs > 0 && (r.pledge_leverage > 0 || r.min_pledge_ada > 0 || r.pledge_rate > 0)) out.push(`pledge held ${r.pledge_hold_epochs} epochs`);
   if (r.delegator_share > 0) out.push(`${pct(r.delegator_share)} to delegators`);
   return out.join(" · ");
 }

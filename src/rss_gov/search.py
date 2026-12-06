@@ -43,6 +43,7 @@ CHOICES = dict(
     min_pledge_ada=[0.0, 0.0, 0.0, 1e4, 1e5],
     pledge_leverage=[0.0, 0.0, 0.0, 1.0, 2.0, 100.0, 1000.0, 10000.0],
     pledge_rate=[0.0, 0.0, 0.0, 0.0, 0.05, 0.1, 0.2],
+    pledge_hold_epochs=[0, 0, 0, 1, 3, 18, 36],
     min_share=[0.0, 0.0, 0.0, 0.002, 0.005, 0.01],
     top_weight=[0.0, 0.0, 0.25, 0.5],
     roll_down=[False, True],
@@ -83,6 +84,10 @@ def _make(values, name):
         values["delegator_alpha"] = 1.0  # only a pot per DRep has an exponent
     if values.get("alpha") or values.get("delegator_share"):
         values["per_vote_ada"] = 0.0  # pay per vote is the same for every DRep
+    if not (
+        values.get("pledge_leverage") or values.get("min_pledge_ada") or values.get("pledge_rate")
+    ):
+        values["pledge_hold_epochs"] = 0  # nothing reads pledge: nothing to wait for
     return mechanisms.Scheme(name=name, **values)
 
 
@@ -158,7 +163,9 @@ def named(study):
 def run(study, log=print, processes=None):
     config = study.config["search"]
     axes = study.axes
-    scenarios = study.ranking_scenarios
+    # The front is climbed in the scenarios the score is read in; the finalists are judged
+    # on unseen seeds in all the ranking scenarios.
+    scenarios = list(config.get("scenarios") or study.ranking_scenarios)
     options = _options(study)
     rng = np.random.default_rng(20260101)
     seeds = range(int(config["seeds"]))
@@ -214,7 +221,9 @@ def run(study, log=print, processes=None):
     familiar = [p.name for p in presets]
     finalists = familiar + [n for n in finalists if n not in familiar]
     schemes = [baseline] + [by_name[n] for n in finalists]
-    holdout = experiment.evaluate(study, schemes, scenarios, holdout_seeds(study), processes)
+    holdout = experiment.evaluate(
+        study, schemes, study.ranking_scenarios, holdout_seeds(study), processes
+    )
     out = study.results
     pd.DataFrame(records).to_csv(out / "search_candidates.csv", index=False)
     holdout.to_parquet(out / "search_holdout_runs.parquet")

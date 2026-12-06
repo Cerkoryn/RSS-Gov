@@ -58,7 +58,24 @@ delegators: a design that leaves out the delegators of the K largest DReps
 (`delegator_k_exclude`) pays delegators through at least K DReps, as far as that many are
 paid (L40, L41). Four named designs leave out the delegators of more than they skip
 (`*_not_top50`, `*_not_top70`), and the search was rerun with 50 and 70 among its choices.
-No earlier named design changed: in none of them were too few paid below the line. Checks
+No earlier named design changed: in none of them were too few paid below the line. **R10**
+= 2026-11-29, the same data, with pledge that counts only once held a while
+(`pledge_hold_epochs`): six designs, one for each way pledge enters pay, each with waits of
+1, 3, 18 and 36 epochs (`*_hold*`, L42); the splitting newcomer expecting a year more of
+pay after the programme (`central_whale_stays`, L43); and the search rerun with the four
+waits among its choices. Calibration was rerun for the model change and gave the same fit.
+Every design without a wait has its R9 numbers to the last digit. **R11** = 2026-11-30,
+the same data, with delegators' reaction to yield set from stake pools (`rss-gov chasing`:
+0.56 per point when choosing a pool, so `delegator_response` 0.14 / 0.28 / 0.56 in `low` /
+`central` / `high`, against 0.5 / 1 / 2 before), each DRep candidate weighing registering
+by its own pay, and a new ranking: the score is net benefit in `central`, designs that lose
+more than 25% of their cost in `low` come after the rest, and every design is also run for
+a year (72 epochs, the same pay a year). The search climbed `central` only, for 20
+generations. The 12 best inside the floor that need only CIP-159 (6 in R11) are checked
+again on seeds 2,000,000 to 2,000,099 (`shortlist`). Every number moved; where a lesson cites
+R10 or earlier, its sizes in `central` and `high` rest on the stronger reaction to yield,
+and those resting on delegators moving are about a third as large in `central` now (L45).
+Checks
 outside the pipeline say "ad hoc" and give their seeds. "DReps" below is the number
 of DReps holding two thirds of the voting power: more is more decentralised.
 
@@ -274,6 +291,25 @@ point of yield, as L33.*
   their pay and move to smaller paid DReps, while those DReps are still paid and keep
   voting. Leaving out 100 brings them all back, as fewer than 100 are paid.
 
+**L45. Paying delegators is worth its cost only if they chase DRep yield harder than they
+chase pool yield, or the scheme runs longer than six months.** *Holds (R11); rests on the
+reaction per point of yield.*
+- Evidence (R11, `central`, ADA a year): the designs that skip 30 and pay delegators by
+  counted power lose over six months and gain over a year: without a minimum pledge
+  (`skip_top30_by_power_1x_not_top50`) −0.26M ± 0.41M against +4.26M ± 0.50M; with it
+  −0.64M against +3.37M; with a flat yield −1.73M against +2.10M; `g7_14` (80% to
+  delegators, 10M ADA) −2.08M against +4.27M. In R10 they were +12M to +17M over six months.
+  DReps holding two thirds: +4.5 for the leading skip designs against +13.5 in R10.
+- Evidence (R11 model, ad hoc, seeds 2,000,000 to 2,000,099, `central`, and `central` with
+  `delegator_response` 2, as readily as pool delegators leave a pool): the same designs
+  +27.0M against −0.24M (no minimum), +23.8M against −0.66M (minimum), `g7_14` +29.0M
+  against −1.80M. Every design that pays DReps only is the same in both.
+- Why: at 0.28 per point the yields the pot can pay (a few points on small DReps) move
+  delegators slowly; the moves add up over the programme, so the gains are still growing
+  when six months end, while the cost is paid from the start (L11). Pool delegators leave a
+  pool that pays less about four times as readily as their choices suggest (2.3 per point),
+  which is why a trial has to measure this reaction before delegator pay can be judged.
+
 ## Pledge
 
 **L8. Under a `flat` delegator yield, pledge decides whether delegators are paid, not how
@@ -325,6 +361,69 @@ delegator pay to all pay in R3.*
   its delegators' pot), so the less pledge pays (`pledge_response`). Below 1× the split is
   the same as at 1×: pledge is part of voting power, so at L = 1 every DRep is already
   paid by its pledge alone.
+
+**L42. Making pledge wait before it counts lowers net benefit wherever pay depends on
+pledge, the more the longer the wait; it pays fewer DReps more each, but no fewer
+delegators, and backing falls.** *Holds (R10); rests on the reactions that bring new
+pledge, so it costs most where they are strong.*
+- Evidence (R10, holdout seeds, paired against the same design with no wait, waits of 1 /
+  3 / 18 / 36 epochs, M ADA a year): `skip_top30_min_pledge_flat_1x_not_top50` −0.38 ±
+  0.20 / −0.82 ± 0.21 / −5.32 ± 0.23 / −10.57 ± 0.27 (at 36: `low` −1.54, `central`
+  −9.57, `high` −20.59); by counted power −0.35 / −0.85 / −3.46 / −6.90; the 2× soft cap
+  `skip_top20_delegators` −0.11 / −0.29 / −2.00 / −3.46; `pledge_contest_delegators_skip20`
+  −0.01 / −0.36 / −4.27 / −8.09; `pledge_contest_rate5` −0.05 / −0.14 / −2.51 / −6.00, all
+  in `high`. A minimum pledge alone that pays the 100 largest
+  (`top100_delegators_not_top20_min_pledge`): no change at any wait (within ±0.06M).
+- Without the minimum pledge, with pots by counted power (L44, ad hoc), a 36-epoch wait
+  costs nothing measurable in `low` and `central` (−0.24M ± 0.33M, −0.15M ± 0.47M) and
+  −7.27M ± 0.54M in `high`. The ranking's mean over the three scenarios is mostly `high`:
+  in R10, 78% of the top ten's score.
+- Ad hoc (seeds 0–19, 72 epochs with twice the budget, the same pay a year): the flat
+  leader loses −1.4M a year to an 18-epoch wait and −5.4M to a 36-epoch one, against −4.8M
+  and −10.2M over 36 epochs. Most of the cost over six months is that waiting pledge counts
+  only near the end.
+- What it does (`central`, the flat leader, no wait / 1 / 3 / 18 / 36): DReps paid a round
+  59 / 58 / 55 / 39 / 30, each paid DRep's own part 470 / 481 / 502 / 711 / 940 ADA a
+  round; delegating accounts paid 39k / 41k / 41k / 43k / 41k; DReps holding two thirds
+  +12.9 / +12.7 / +12.4 / +9.6 / +7.0; backing +0.18 / +0.17 / +0.12 / −0.08 / −0.19
+  points, below paying nothing at 18 and 36.
+- Exception: `pledge_contest_rate5` pays 5% a year on pledge, the central DReps' hurdle,
+  so any wait at all stops every top-up: participation +1.74 → +0.49 points, the pot
+  spent 0.67M → 0.25M over the programme. (A rate at the hurdle is a knife edge, not a
+  trend.)
+- The search (R10) chose a wait in 82 of the 320 candidates that read pledge and 25 of
+  195 finalists; the best, `g7_19` (+15.1M, 10th), has a 36-epoch wait and no minimum
+  pledge (L44).
+- Why: what waits is pledge added during the programme, by DReps topping up and by new
+  DReps' own ADA; pledge in place at the start counts at once (`METHODS.md`, "Pledge").
+  New DReps with 10,000 ADA of their own, registering at the usual rate (under a minimum,
+  the registration response hardly moves: a newcomer of typical size is below it), are
+  much of what the leaders pay, and the smaller DReps delegators move to; with a wait, fewer of them are paid during the
+  programme, the same pot goes to fewer DReps, mostly those pledged before it began, and
+  top-ups pay later, so fewer are made. Where few react (`low`), little would have been
+  added anyway. Nothing in the model makes pledge held longer worth more than new pledge,
+  so the wait has nothing to gain on the ranked axes.
+
+**L44. With delegator pots by counted power, a minimum pledge protects against nothing and
+costs where reactions are weak.** *Holds (ad hoc, R10); not yet a named design.*
+- Evidence (ad hoc, seeds 0–99, mean of `low`, `central`, `high`): leaving the 10,000 ADA
+  minimum out of `skip_top30_min_pledge_by_power_1x_not_top50` adds +1.65M ± 0.26M a year
+  (`low` +3.22 ± 0.43, `central` +1.58 ± 0.46, `high` +0.15 ± 0.38), and +0.71M ± 0.34M
+  over the flat leader (`low` +3.43, `central` +1.22, `high` −2.52). DReps paid a round:
+  96 against 62 in `central`, 88 against 31 in `low`; DReps holding two thirds in `low`
+  +7.1 against +4.8. Sybil gain 0.1% against 2.3%. With a flat yield, leaving it out
+  loses −3.75M ± 0.34M and the Sybil gain is 54% (L3).
+- With an 18-epoch wait (L42, L43) it is level with the flat leader (+0.33M ± 0.36M;
+  `low` +3.28, `central` +1.74, `high` −4.02), at −0.38M ± 0.26M against no wait. The
+  splitting newcomer takes 16.0% of the pay and holds 7.8% of voting power (as far split
+  as it may from the start), against 23.0% and 14.0% under the flat leader. With a 36-epoch
+  wait: +15.0M (−2.55M ± 0.25M against no wait, nearly all in `high`) and nothing for the
+  newcomer in the programme. The search's `g7_19` is this design with that wait.
+- Why: since R8 a design that skips 30 pays at least 30 (L39). With the minimum, about 31
+  are paid with weak reactions, so the floor brings back the largest that qualify;
+  without it, every DRep with any pledge qualifies, and pots by counted power keep each
+  DRep's pay in proportion to its pledge, so splitting gains nothing. Under a flat yield
+  the minimum is what makes splitting cost pledge (L3, L8).
 
 ## The pledge contest
 
@@ -604,6 +703,7 @@ tracked beside the ranking, not in it.*
   `skip_top50_min_pledge_flat_1x_not_top70` (+16.6M, 9.5%), then as in R8 from 88% of power.
   Skipping 50 drops off, beaten on net with the same bloc. The front with weak reactions
   starts with the same two (9.4% and 5.4%).
+- R10: pledge that must wait 18 or 36 epochs adds points at the bottom of the front (L43).
 
 **L36. With weak reactions a splitting newcomer takes more of the pay under almost every
 design, and where many are skipped with a flat yield it gathers more voting power.**
@@ -675,6 +775,40 @@ does no better.*
   the share bought in R7, pay still going to the smaller DReps as the largest shrink, the
   floor now gives back to the largest that qualify (L39).
 
+**L43. In a six-month pilot, a wait before pledge counts cuts what a splitting newcomer
+takes and the bloc it holds, mostly by leaving too little of the pilot to be paid in;
+after the wait it is paid as before.** *Holds (R10); the pipeline understates the newcomer
+under pots by counted power, see the ad hoc check.*
+- Evidence (R10, `central_whale_split`, no wait / 1 / 3 / 18 / 36): the flat leader, its
+  share of the pay 22.6 / 21.8 / 21.1 / 11.5 / 0% and of voting power 12.2 / 12.1 / 11.0 /
+  4.7 / 0%; by counted power 22.4 / 21.7 / 19.5 / 2.7 / 0% and 21.8 / 21.2 / 16.4 / 2.4 /
+  0%; `pledge_contest_delegators_skip20` 45.6 / 43.6 / 40.1 / 22.7 / 0%;
+  `top100_delegators_not_top20_min_pledge` 11.0 / 9.8 / 7.6 / 1.1 / 0%. `low_whale_split`
+  runs the same way. Under `pledge_contest_rate5` it takes more with a wait (78% → 90% at
+  1), as the DReps' top-ups stop (L42).
+- Evidence (ad hoc, 30 seeds, the newcomer as far split as it may, 20 DReps, from the
+  start): at an 18-epoch wait, by counted power 16.4% of the pay and 8.7% of voting power
+  (3.1% and 2.5% as it chooses), the flat leader 12.6% and 6.1% (11.6% and 4.7%); with no
+  wait 23.8% and 22.1%, 23.0% and 14.0%. At 36, nothing either way.
+- A newcomer expecting a year more of pay (`central_whale_stays`) still comes: at 18 it
+  takes 11.3% (flat) and 7.4% (by counted power) of the pay; at 36 it is paid nothing in
+  the programme yet self-delegates 78M and 39M ADA, 1.8% and 0.9% of voting power: with no
+  pay, nobody delegates to it.
+- Front (L34, R10): by counted power with an 18-epoch wait (+12.5M, 2.4%) and with 36
+  (+9.0M, 0%) join it below `skip_share88_min_pledge_flat_1x` (+15.0M, 8.8%), replacing
+  everything there. As far split as it may, the 18-epoch point is at 8.7% and no better
+  than `skip_share88`; the 36-epoch point stays at 0%, far above the old zero-bloc design
+  (`exclude_k_pay_n`, +0.3M).
+- Why: in a 36-epoch programme a wait of N leaves at most 36 − N rounds in which the
+  newcomer's pledge counts, and none at 36; its 1% hurdle on ADA it holds makes waiting
+  cheap, so a wait removes pay inside the pilot, not the reason to come. After the wait it
+  is paid as before, so in a scheme that runs on, the protection lasts only as long as the
+  wait. Waits of 1 and 3 epochs leave nearly all of it. The model's newcomer picks how many
+  DReps to run without foreseeing the delegators its pay draws: with no wait it re-splits
+  every six epochs, with one re-splitting restarts the wait, so it can be caught with too
+  few DReps among the largest that are skipped, which is why the ad hoc check splits it
+  fully from the start.
+
 ## Cost and ranking
 
 **L11. With weak reactions to rewards, no design that costs millions a year is worth its
@@ -699,6 +833,17 @@ exception (L40).*
 - R9: with delegators paid through at least as many DReps as have theirs left out, `g10_16`
   of R8 is −0.6M in `low` (ad hoc), and no design costing millions is positive there; only
   `exclude_k_pay_n` and `pledge_contest_rate2`, within their intervals of zero.
+- R10: `g7_19` (pots by counted power, no minimum pledge, a 36-epoch wait) is +2.0M in
+  `low`, and the same design with no wait +2.1M (ad hoc, L44).
+- Ad hoc (R10 model, seeds 0–19, 72 epochs with twice the budget, so the same pay a year):
+  in `low` the flat leader `skip_top30_min_pledge_flat_1x_not_top50` is +1.3M against
+  −1.4M over 36 epochs, by counted power +3.6M against −1.0M, and without the minimum
+  +8.2M against +2.1M. Part of this lesson is the length of the programme: the gains are
+  still growing when it ends (DReps holding two thirds +4.3 after 36 epochs, +5.5 after
+  72), the cost is not.
+- R11 (yield chasing from stake pools): no design costing millions is positive in `low`
+  beyond its interval; the floor of 25% of cost leaves 6 that need only CIP-159, all within
+  0.1M of zero there (L47).
 - Why: gains scale with the assumed reactions, cost does not.
 
 **L12. Which design leads depends on what an improvement is worth: cheaper designs lead at
@@ -738,6 +883,9 @@ minimum pledge.** *Holds with exceptions; claim widened in R2.*
   +5.75M) and first of all designs, never more than 5.0M behind the best in any scenario.
   Where the pot moves many delegators (L41), the step from 5M to 10M still buys more than it
   costs at the `central` reactions.
+- R11: with yield chasing from stake pools, the 10M `g7_14` loses over six months (−2.08M)
+  and is first over a year (+4.27M ± 0.51M): the counter-example now holds only for a
+  longer programme (L46).
 
 **L28. The leading design does not depend on what DReps can afford to pledge; the contest
 does.** *Holds.*
@@ -758,3 +906,28 @@ but only if reactions are not weak.** *Holds (one design).*
   the highest score, but it is −4.0M a year in `low` against −1.4M.
 - Why: the Sybil loss is a fixed share of cost; the decentralisation gain scales with the
   reactions. Choosing between them is a question of how sure one is of the reactions.
+
+**L46. Which designs lead depends on how long the programme runs: DRep pay for voting leads
+over six months, delegator pay over a year.** *Holds (R11).*
+- Evidence (R11, `central`, six months against 72 epochs, ADA a year): `g1_1` (a pledge
+  contest, half the pot equal, at most 10% of pledge a year) +1.10M ± 0.24M against +0.27M
+  ± 0.31M, first over six months and 39th over a year; `g19_13` +0.66M against +0.87M;
+  the delegator-paying designs of L45 from −0.3M to −2.1M against +2.1M to +4.3M.
+- Why: voting reacts to pay within a few epochs and stays where it is; delegators move a
+  few at a time and the moves accumulate (L45). A pilot of six months reads the first and
+  not the second.
+
+**L47. Inside the floor, only designs that pay DReps for voting are left, they are robust to
+the rules of behaviour, and they buy little.** *Holds (R11); rests on the voting reaction.*
+- Evidence (R11): 16 of 309 ranked designs (6 of 207 that need only CIP-159; most of the
+  rest are funded by proposer fees) lose less than 25% of their cost in `low`; none pays
+  delegators. On fresh seeds `g1_1` is first in
+  `central` (+1.26M) and under every change of the rules of behaviour, but worst rank 5 in
+  `low` (−0.05M); with each reaction alone it gains only with voting (+0.71M), and a vote
+  costing 200 ADA of effort takes it to +0.09M. `g19_13`: +0.75M, +1.05M with voting
+  alone, −0.17M at 200 ADA a vote. `exclude_k_pay_n` (+0.30M, about 0.14M a year) is
+  cheap enough to stay within 0.1M of zero in every check.
+- Why: with yield chasing at the stake-pool estimate, voting is the one reaction that pays
+  within six months at these values; how much effort a considered vote costs decides
+  whether it covers the pay, so a trial must measure turnout against pay.
+

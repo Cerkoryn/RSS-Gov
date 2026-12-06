@@ -1,68 +1,128 @@
 [
  {
   "generation": 0,
-  "evaluated": 185,
-  "front": 33,
-  "hypervolume": 0.10069076985743024
+  "evaluated": 213,
+  "front": 29,
+  "hypervolume": 0.02695882555406484
  },
  {
   "generation": 1,
-  "evaluated": 206,
-  "front": 36,
-  "hypervolume": 0.10363808586794393
+  "evaluated": 230,
+  "front": 31,
+  "hypervolume": 0.027124697912340807
  },
  {
   "generation": 2,
-  "evaluated": 224,
-  "front": 38,
-  "hypervolume": 0.10370659492579312
+  "evaluated": 248,
+  "front": 34,
+  "hypervolume": 0.02815549195793821
  },
  {
   "generation": 3,
-  "evaluated": 240,
-  "front": 41,
-  "hypervolume": 0.1040885422792862
+  "evaluated": 264,
+  "front": 40,
+  "hypervolume": 0.028518869726501455
  },
  {
   "generation": 4,
-  "evaluated": 258,
-  "front": 42,
-  "hypervolume": 0.10467374858475931
+  "evaluated": 280,
+  "front": 41,
+  "hypervolume": 0.028498527903949335
  },
  {
   "generation": 5,
-  "evaluated": 275,
-  "front": 45,
-  "hypervolume": 0.10585027683554146
+  "evaluated": 300,
+  "front": 38,
+  "hypervolume": 0.028484382938787862
  },
  {
   "generation": 6,
-  "evaluated": 294,
-  "front": 48,
-  "hypervolume": 0.10654721046236154
+  "evaluated": 319,
+  "front": 38,
+  "hypervolume": 0.028290007745756747
  },
  {
   "generation": 7,
-  "evaluated": 311,
-  "front": 49,
-  "hypervolume": 0.10965141643914549
+  "evaluated": 333,
+  "front": 38,
+  "hypervolume": 0.03158739547339468
  },
  {
   "generation": 8,
-  "evaluated": 327,
-  "front": 50,
-  "hypervolume": 0.10983997949802098
+  "evaluated": 348,
+  "front": 39,
+  "hypervolume": 0.03158739547339468
  },
  {
   "generation": 9,
-  "evaluated": 344,
-  "front": 51,
-  "hypervolume": 0.11160561200410124
+  "evaluated": 364,
+  "front": 41,
+  "hypervolume": 0.0317213662040529
  },
  {
   "generation": 10,
-  "evaluated": 363,
-  "front": 54,
-  "hypervolume": 0.11343573496256627
+  "evaluated": 382,
+  "front": 38,
+  "hypervolume": 0.03201462904993912
+ },
+ {
+  "generation": 11,
+  "evaluated": 400,
+  "front": 38,
+  "hypervolume": 0.03197589223359085
+ },
+ {
+  "generation": 12,
+  "evaluated": 420,
+  "front": 38,
+  "hypervolume": 0.032070417240373204
+ },
+ {
+  "generation": 13,
+  "evaluated": 437,
+  "front": 40,
+  "hypervolume": 0.032211464074586464
+ },
+ {
+  "generation": 14,
+  "evaluated": 452,
+  "front": 41,
+  "hypervolume": 0.032062049017828435
+ },
+ {
+  "generation": 15,
+  "evaluated": 466,
+  "front": 41,
+  "hypervolume": 0.0321203626485907
+ },
+ {
+  "generation": 16,
+  "evaluated": 484,
+  "front": 40,
+  "hypervolume": 0.03211557540713415
+ },
+ {
+  "generation": 17,
+  "evaluated": 498,
+  "front": 41,
+  "hypervolume": 0.032372201530231785
+ },
+ {
+  "generation": 18,
+  "evaluated": 512,
+  "front": 41,
+  "hypervolume": 0.03237220265747407
+ },
+ {
+  "generation": 19,
+  "evaluated": 529,
+  "front": 41,
+  "hypervolume": 0.03237291830420628
+ },
+ {
+  "generation": 20,
+  "evaluated": 543,
+  "front": 40,
+  "hypervolume": 0.03237379144611232
  }
 ]

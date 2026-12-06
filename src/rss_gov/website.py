@@ -204,6 +204,9 @@ def _features(s):
         out.append(f"{int(s['min_delegators'])}+ delegators")
     if s["min_pledge_ada"]:
         out.append(f"pledge ≥{proposals.amount(s['min_pledge_ada'])}")
+    reads_pledge = s["pledge_leverage"] or s["min_pledge_ada"] or s["pledge_rate"]
+    if s.get("pledge_hold_epochs") and reads_pledge:
+        out.append(f"pledge held {int(s['pledge_hold_epochs'])} epochs")
     if cap is not None and np.isfinite(cap) and not small_cap:
         out.append(f"{proposals.amount(cap)} cap")
     return out
@@ -476,16 +479,27 @@ def build(study):
         value, loss = scoring.values(config)
         extra = [scoring.stored(study, holdout), *[runs for _, _, runs in community.values()]]
         inputs = scoring.inputs(pd.concat([holdout, *extra]), ranking)
+        score = config["ranking"]["score"]
+        long = scoring.inputs(scoring.stored(study, holdout, long=True), [score])
         upper = np.triu_indices(len(ranking) * len(scoring.COLUMNS))
+        one = np.triu_indices(len(scoring.COLUMNS))
+
+        def design(n, d):
+            out = dict(m=d["mean"].tolist(), c=d["cov"][upper].tolist(), s=d["split"])
+            if n in long:
+                out.update(l=long[n]["mean"][0].tolist(), lc=long[n]["cov"][one].tolist())
+            return out
+
         net = dict(
             gains=list(scoring.GAINS),
             value=value,  # ADA a year per unit of each gain, in the axis's own units
             sybil_loss=loss,
             shake=scoring.SHAKE,
-            designs={
-                n: dict(m=d["mean"].tolist(), c=d["cov"][upper].tolist(), s=d["split"])
-                for n, d in inputs.items()
-            },
+            rule=scoring.rule(config, ranking),
+            floor=config["ranking"]["floor"],
+            score_scenario=score,
+            long_epochs=scoring.long_epochs(config),
+            designs={n: design(n, d) for n, d in inputs.items()},
         )
         search_note = dict(
             evaluated=found["history"][-1]["evaluated"],

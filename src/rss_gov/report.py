@@ -141,6 +141,8 @@ def _stress(study, summary, axes, middle, skip=(), rows=25):
             split = (
                 f", over as many as {sc.whale_identities} DReps" if sc.whale_identities > 1 else ""
             )
+            if sc.whale_stays:
+                split += f", expecting {sc.whale_stays} more epochs of pay after the programme"
             paid = int((views[s].spent_ada > 0).sum())
             hit = int((views[s].whale_take >= 0.01).sum())
             return (
@@ -484,9 +486,14 @@ def _ranking(study, out, front):
     """Every design on the holdout seeds ranked by net benefit at the values in config.yaml."""
     scenarios = study.ranking_scenarios
     value, loss = ranking.values(study.config)
+    rule = ranking.rule(study.config, scenarios)
+    score = study.config["ranking"]["score"]
+    floor = study.config["ranking"]["floor"]
+    year = ranking.long_epochs(study.config)
     holdout = pd.read_parquet(out / "search_holdout_runs.parquet")
     runs = pd.concat([holdout, ranking.stored(study, holdout)], ignore_index=True)
     designs = ranking.inputs(runs, scenarios)
+    long = ranking.inputs(ranking.stored(study, holdout, long=True), [score])
     # the finalists were judged on the holdout; the rest of the experiment's designs on its seeds
     info = front.set_index("scheme")[["rule", "pilot_testable", "breaks"]]
     summary = pd.read_csv(out / "experiment_summary.csv").set_index(["scheme", "scenario"])
@@ -509,8 +516,9 @@ def _ranking(study, out, front):
     fork = {n for n in designs if not info.pilot_testable.get(n, True)}
     # designs that need another hard fork are ranked apart, as on the site's default view
     pilot = ranking.table(
-        {n: d for n, d in designs.items() if n not in fork}, value, loss, scenarios
+        {n: d for n, d in designs.items() if n not in fork}, value, loss, scenarios, rule, long
     )
+    pilot["long_rank"] = pilot.long.rank(ascending=False, method="min")
     money = lambda v: f"{v / 1e6:+.1f}M"  # noqa: E731
     rows = pd.concat([pilot.head(15), pilot[pilot.scheme == BASELINE]]).drop_duplicates("scheme")
     shown = pd.DataFrame(
@@ -518,8 +526,15 @@ def _ranking(study, out, front):
             "rank": rows.index + 1,
             "scheme": ["paying nothing" if n == BASELINE else n for n in rows.scheme],
             "rule": [info.rule.get(n, "") for n in rows.scheme],
-            "net benefit": [f"{money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)],
-            **{s: [money(v) for v in rows[s]] for s in scenarios},
+            f"net benefit, `{score}`": [
+                f"{money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)
+            ],
+            **{f"`{s}`": [money(v) for v in rows[s]] for s in scenarios if s != score},
+            f"over {year} epochs": [
+                "" if np.isnan(v) else f"{money(v)} ± {h / 1e6:.1f}M"
+                for v, h in zip(rows.long, rows.long_ci)
+            ],
+            f"rank over {year}": ["" if np.isnan(v) else f"{v:.0f}" for v in rows.long_rank],
             "behind the best": [f"{v / 1e6:.1f}M" for v in rows.behind],
             "pays off from": [
                 "" if np.isnan(v) else "never" if np.isinf(v) else f"{v:.2f}×"
@@ -530,44 +545,164 @@ def _ranking(study, out, front):
         }
     )
     worth = study.config["ranking"]["value"]
+    inside = int(pilot.floor.sum()) - 1
     text = [
         "## Ranking by net benefit",
         "",
         "One score per design: what its gains are worth at the values in `config.yaml` "
         "(`ranking`), minus its cost and what one actor could take by splitting into many "
-        "DReps, in ADA a year, averaged over "
-        + ", ".join(f"`{s}`" for s in scenarios)
-        + ". The values are judgements, not measurements: "
+        f"DReps, in ADA a year, with the `{score}` reactions. An average over the reactions "
+        "would mostly be what the strongest give. With the weakest reactions "
+        f"(`{floor['scenario']}`) a design may lose at most {floor['cost_share']:.0%} of its "
+        "yearly cost; designs that lose more are ranked after all that do not. The values are "
+        "judgements, not measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
         f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding two thirds of the power, "
         f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing; ADA lost to "
         f"splitting counts {loss:g}× on top of the cost. Paying nothing scores 0. Every design "
         "is scored on the same holdout seeds; ± is the 95% interval.",
         "",
-        "*Behind the best*: the most it falls short of the best design in any one scenario. "
-        "*Pays off from*: the share of these values at which its gains cover its cost. "
-        f"*First*: how often it ranks first when every value moves by up to "
-        f"{ranking.SHAKE:.0%} either way. *Gives up*: the guardrail it crosses.",
+        f"*Over {year} epochs*: the same design run for a year with the `{score}` reactions, "
+        "paying at the same rate: what a lasting scheme would do, where the programme shows "
+        "six months. *Behind the best*: the most it falls short of the best design in any one "
+        "scenario. *Pays off from*: the share of these values at which its gains cover its cost "
+        f"with the `{score}` reactions. *First*: how often it ranks first when every value moves "
+        f"by up to {ranking.SHAKE:.0%} either way. *Gives up*: the guardrail it crosses.",
         "",
         f"Designs that need only CIP-159 ({len(pilot) - 1} designs: the experiment's and the "
-        "search's finalists), the top 15:",
+        f"search's finalists; {inside} inside the floor), the top 15:",
         "",
         _table(shown),
         "",
     ]
-    least = pilot.loc[pilot.behind.idxmin()]
+    least = pilot[pilot.floor].loc[lambda f: f.behind.idxmin()]
     text.append(
-        f"- Smallest shortfall in any scenario: `{least.scheme}`, never more than "
-        f"{least.behind / 1e6:.1f}M ADA a year behind the best."
+        f"- Smallest shortfall in any scenario, inside the floor: `{least.scheme}`, never more "
+        f"than {least.behind / 1e6:.1f}M ADA a year behind the best."
     )
+    ran = pilot[(pilot.scheme != BASELINE) & pilot.long.notna()]
+    if len(ran):
+        best_long = ran.sort_values("long", ascending=False).iloc[0]
+        text.append(
+            f"- Best over {year} epochs: `{best_long.scheme}`, {money(best_long.long)} ADA a "
+            f"year (rank {pilot.index[pilot.scheme == best_long.scheme][0] + 1} over the "
+            "programme)."
+        )
     if fork:
-        others = ranking.table({n: designs[n] for n in fork}, value, loss, scenarios)
+        others = ranking.table({n: designs[n] for n in fork}, value, loss, scenarios, rule)
         best = others[others.scheme != BASELINE].iloc[0]
         text.append(
             f"- Best design that needs another hard fork: `{best.scheme}`, "
             f"{money(best.score)} ADA a year."
         )
     return [*text, ""]
+
+
+def _shortlist(study, out):
+    """The leading designs again on fresh seeds and under other assumptions."""
+    from rss_gov import shortlist
+
+    table = shortlist.stored(study)
+    if table is None:
+        return []
+    config = study.config["shortlist"]
+    money = lambda v: f"{v / 1e6:+.1f}M"  # noqa: E731
+    robust = shortlist.robust(table, study.config)
+    wide = table.pivot(index="scheme", columns="check", values="net")
+    rank = table.pivot(index="scheme", columns="check", values="rank")
+    alone = [c for c in config["scenarios"] if c.endswith("_only")]
+    whole = [c for c in wide.columns if c not in alone]
+    order = [c[0] for c in shortlist.checks(study.config) if c[0] in whole]
+    names = [n for n in robust.index if n != BASELINE]
+    shown = pd.DataFrame(
+        {
+            "scheme": names,
+            **{
+                f"`{c}`": [f"{money(wide.loc[n, c])} ({rank.loc[n, c]:.0f})" for n in names]
+                for c in order
+            },
+            "worst rank": [f"{robust.loc[n, 'worst_rank']:.0f}" for n in names],
+        }
+    )
+    parts = pd.DataFrame(
+        {"scheme": names, **{f"`{c}`": [money(wide.loc[n, c]) for n in names] for c in alone}}
+    )
+    variants = ", ".join(
+        f"`{v}` ({', '.join(f'{k} {x:g}' for k, x in {**over, **over.get('scenario', {})}.items() if k != 'scenario')})"
+        for v, over in config["variants"].items()
+    )
+    return [
+        "## The leading designs, checked again",
+        "",
+        f"The {len(names)} best designs inside the floor that need only CIP-159, simulated "
+        f"again on {config['seeds']} seeds no earlier step used: with each reaction strength, "
+        f"with the `central` reactions under other assumptions about behaviour ({variants}), "
+        f"and for a year (`central@year`). Net benefit in ADA a year at the ranking's values, "
+        "with the design's rank among these and paying nothing in brackets; *worst rank* is "
+        "its lowest rank in any of these checks. A design that leads only in the model the "
+        "search was tuned in falls here.",
+        "",
+        _table(shown),
+        "",
+        "What the gains rest on: net benefit with only one reaction switched on at its central "
+        "strength (voting, delegators chasing yield, DReps turning pay into reach, DReps adding "
+        "pledge). A design whose gains rest on one reaction is only as sure as that reaction.",
+        "",
+        _table(parts),
+        "",
+    ]
+
+
+def _chasing(study, out):
+    """The stake-pool estimate of how much delegators chase yield, beside the scenarios."""
+    path = out / "yield_chasing.json"
+    if not path.exists():
+        return []
+    r = json.loads(path.read_text())
+    used = {n: study.scenarios[n].delegator_response for n in study.ranking_scenarios}
+    rows = []
+    for key, v in r["choice"].items():
+        lo, hi = v["per_point_ci"]
+        rows.append(
+            {
+                "measure": f"choice of pool ({key.replace('_', ', ')})",
+                "moves or account-epochs": f"{v['moves']:,}",
+                "per point of yield a year": f"{v['per_point']:.2f} ({lo:.2f} to {hi:.2f})",
+            }
+        )
+    for key, v in r["leaving"].items():
+        lo, hi = v["per_point_ci"]
+        rows.append(
+            {
+                "measure": f"leaving a pool ({key})",
+                "moves or account-epochs": f"{v['account_epochs']:,}",
+                "per point of yield a year": f"{v['per_point']:.2f} ({lo:.2f} to {hi:.2f})",
+            }
+        )
+    spread = r["spread"]
+    return [
+        "## How much delegators chase yield: stake pools",
+        "",
+        f"The same accounts choose stake pools, which have paid a yield for years. A sample of "
+        f"{r['accounts']:,} accounts that delegate to DReps (or abstain), followed from epoch "
+        f"{r['first_epoch']} to {r['tip_epoch']}: {r['moves']:,} moves between pools. *Choice*: "
+        "a conditional logit of the pool chosen on its expected yield to delegators and its "
+        "stake (log-weight per point a year, the model's unit); *competitive* keeps only pools "
+        "paying at least a point, *realised* uses the last 18 epochs' actual return. *Leaving*: "
+        "how much faster an account leaves a pool per point it pays below the average. 95% "
+        "intervals resample whole accounts.",
+        "",
+        _table(pd.DataFrame(rows)),
+        "",
+        f"The scenarios assume {', '.join(f'{v:g} (`{n}`)' for n, v in used.items())} for both. "
+        f"The pools chosen paid {spread['p10']:.1f} to {spread['p90']:.1f} points a year "
+        "(10th to 90th percentile): the estimate holds within that range. Pool delegation is "
+        "chosen for yield, DRep delegation mostly for other reasons, so for DReps these are "
+        "likely upper bounds. The scenarios follow the choice of pool (`high` at it, `central` "
+        "half, `low` a quarter; METHODS.md); the leading designs are also checked with yield "
+        "chased as readily as delegators leave a pool (`central@leaving_2`).",
+        "",
+    ]
 
 
 RECENT_EPOCHS = 12  # window for today's observed participation
@@ -711,6 +846,7 @@ def write(study):
     if bands_path.exists():
         figure_validation(pd.read_csv(bands_path, index_col=0), figures / "validation.png")
         text += ["![validation](figures/validation.png)", ""]
+    text += _chasing(study, out)
 
     static_path = out / "static.csv"
     if static_path.exists():
@@ -937,6 +1073,7 @@ def write(study):
         figure_front(front, figures / "front.png", search_module.named(study))
         text += ["![front](figures/front.png)", ""]
         text += _ranking(study, out, front)
+        text += _shortlist(study, out)
 
     text += [
         "## How to read this",

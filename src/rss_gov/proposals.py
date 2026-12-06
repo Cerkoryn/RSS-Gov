@@ -330,6 +330,22 @@ FIELDS = [
         "does not pay stays unspent. Needs DReps to declare their accounts.",
     ),
     dict(
+        name="pledge_hold_epochs",
+        short="Pledge held for",
+        tag="pledge held {} epochs",
+        tags={"0": "pledge counts at once"},
+        group="Pledge",
+        kind="int",
+        min=0,
+        max=73,
+        step=1,
+        label="Pledge counts only once held this many epochs (0: from the next epoch)",
+        help="The pledge rules above count only the pledge the DRep held at every epoch "
+        "boundary over this many epochs: ADA added waits this long, ADA taken out stops "
+        "counting at once. Pledge already in place when the programme starts counts. Without "
+        "a pledge rule above, it changes nothing.",
+    ),
+    dict(
         name="hard_cap",
         short="Pledge hard cap",
         tag="pledge hard cap",

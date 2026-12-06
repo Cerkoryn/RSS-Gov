@@ -2,22 +2,33 @@
 // improvement is worth: a line-by-line port of ranking.py. tests/test_ranking.py runs both
 // on the same numbers and requires the same answers, so change the two together.
 // A design d is { m: mean change per scenario [gains..., cost], c: covariance of those
-// means (upper triangle, row by row), s: share of the budget one actor gains by splitting }.
+// means (upper triangle, row by row), s: share of the budget one actor gains by splitting,
+// and, where it was run over the longer programme, l and lc: the same for that run }.
+// rule: { score: scenario the score is read in, floor: scenario of the floor, share: the most
+// of its cost a design may lose there }.
 const Ranking = (() => {
   // what one unit of each column is worth: the gains at k times their value, then cost
   const weights = (d, value, loss, k = 1) => [...value.map((v) => k * v), -(1 + loss * d.s)];
 
-  function score(d, value, loss, k = 1) {
-    const g = weights(d, value, loss, k), S = d.m.length;
-    const by = d.m.map((row) => row.reduce((t, x, j) => t + x * g[j], 0));
-    const flat = [];
-    for (let s = 0; s < S; s++) for (const x of g) flat.push(x / S);
-    let v = 0, at = 0;
-    for (let i = 0; i < flat.length; i++) {
-      for (let j = i; j < flat.length; j++) v += (i === j ? 1 : 2) * flat[i] * flat[j] * d.c[at++];
-    }
-    return { by, score: by.reduce((a, b) => a + b, 0) / S, ci: 1.96 * Math.sqrt(Math.max(v, 0)) };
+  // element (i, j) of a symmetric n x n matrix stored as its upper triangle, row by row
+  const at = (c, n, i, j) => {
+    if (i > j) [i, j] = [j, i];
+    return c[i * n - (i * (i - 1)) / 2 + (j - i)];
+  };
+
+  // net benefit in each scenario, and the 95% half-interval of each
+  function score(d, value, loss, k = 1, m = d.m, c = d.c) {
+    const g = weights(d, value, loss, k), S = m.length, n = g.length;
+    const by = m.map((row) => row.reduce((t, x, j) => t + x * g[j], 0));
+    const half = by.map((_, s) => {
+      let v = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) v += g[i] * g[j] * at(c, S * n, s * n + i, s * n + j);
+      return 1.96 * Math.sqrt(Math.max(v, 0));
+    });
+    return { by, half };
   }
+
+  const inside = (by, cost, rule) => by[rule.floor] >= -rule.share * cost[rule.floor];
 
   // the same random draws every time, so the shares do not flicker as the page redraws
   function draws(n, shake, seed = 1) {
@@ -32,34 +43,46 @@ const Ranking = (() => {
     return Array.from({ length: n }, () => [0, 0, 0, 0].map(() => 1 - shake + 2 * shake * next()));
   }
 
-  // Every design ranked by net benefit, paying nothing (name null) as a row at zero.
+  // Every design ranked, paying nothing (name null) as a row at zero: first those inside the
+  // floor, by net benefit in the score's scenario, then those outside it.
+  // floor: inside the floor. long, longCi: net benefit over the longer programme, if run.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
-  function table(designs, value, loss, shake, n = 2000) {
+  function table(designs, value, loss, shake, rule, n = 2000) {
     const names = Object.keys(designs);
-    const rows = names.map((name) => ({ name, ...score(designs[name], value, loss) }));
-    const S = rows.length ? rows[0].by.length : 3;
-    rows.push({ name: null, by: new Array(S).fill(0), score: 0, ci: 0 });
+    const rows = names.map((name) => {
+      const d = designs[name], { by, half } = score(d, value, loss);
+      const row = { name, by, score: by[rule.score], ci: half[rule.score], long: null, longCi: null };
+      row.floor = inside(by, d.m.map((r) => r[3]), rule);
+      if (d.l) {
+        const l = score(d, value, loss, 1, [d.l], d.lc);
+        row.long = l.by[0];
+        row.longCi = l.half[0];
+      }
+      return row;
+    });
+    const S = names.length ? designs[names[0]].m.length : 3;
+    rows.push({ name: null, by: new Array(S).fill(0), score: 0, ci: 0, floor: true, long: 0, longCi: 0 });
     const best = [...Array(S).keys()].map((s) => Math.max(...rows.map((r) => r.by[s])));
-    const avg = [...names.map((nm) => designs[nm].m[0].map((_, j) => designs[nm].m.reduce((t, row) => t + row[j], 0) / S)), [0, 0, 0, 0]];
+    const means = [...names.map((nm) => designs[nm].m), [...Array(S)].map(() => [0, 0, 0, 0])];
     const split = [...names.map((nm) => designs[nm].s), 0];
     const first = new Array(rows.length).fill(0);
     for (const f of draws(n, shake)) {
       let top = 0, topScore = -Infinity;
-      avg.forEach((a, i) => {
-        const v = a[0] * value[0] * f[0] + a[1] * value[1] * f[1] + a[2] * value[2] * f[2] - a[3] * (1 + loss * split[i] * f[3]);
-        if (v > topScore) { topScore = v; top = i; }
+      means.forEach((m, i) => {
+        const by = m.map((a) => a[0] * value[0] * f[0] + a[1] * value[1] * f[1] + a[2] * value[2] * f[2] - a[3] * (1 + loss * split[i] * f[3]));
+        if (inside(by, m.map((a) => a[3]), rule) && by[rule.score] > topScore) { topScore = by[rule.score]; top = i; }
       });
       first[top]++;
     }
     rows.forEach((r, i) => {
-      const a = avg[i], gains = a[0] * value[0] + a[1] * value[1] + a[2] * value[2];
+      const a = means[i][rule.score], gains = a[0] * value[0] + a[1] * value[1] + a[2] * value[2];
       r.behind = Math.max(...r.by.map((v, s) => best[s] - v));
       r.worthFrom = r.name === null ? null : gains > 0 ? (a[3] * (1 + loss * split[i])) / gains : Infinity;
       r.first = first[i] / n;
     });
-    return rows.sort((p, q) => q.score - p.score);
+    return rows.sort((p, q) => (q.floor - p.floor) || (q.score - p.score));
   }
 
   return { score, table };

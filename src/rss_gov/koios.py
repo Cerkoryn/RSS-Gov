@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 BASE = "https://api.koios.rest/api/v1"
@@ -382,3 +383,102 @@ def own_accounts(k, drep_ids, updates, log=print):
     return pd.DataFrame(
         rows, columns=["drep_id", "stake_address", "source", "balance", "delegated_drep"]
     )
+
+
+POOL_WINDOW = 200  # epochs of stake-pool history before the governance tip
+POOL_LEAD = 20  # epochs more, so every pool has a trailing return at the window's start
+POOL_SAMPLE = {"large": 4000, "small": 8000}  # accounts whose pool history is fetched
+
+
+def pull_pools(out, governance, key=None, log=print):
+    """Stake-pool history, and the pool history of a sample of DRep-delegating accounts.
+
+    The same accounts choose stake pools and DReps, and stake pools have paid a yield for
+    years: their moves show how much delegators chase it (`rss-gov chasing`). The pull is
+    pinned to the governance pull in `governance`, so both describe the same chain, and it
+    resumes from its cache. Accounts are sampled from that pull's account table, large
+    (at least 100,000 ADA) and small (at least 100 ADA) apart; `weight` is how many accounts
+    of the table each one stands for.
+    """
+    out, governance = Path(out), Path(governance)
+    tip = json.loads((governance / "tip.json").read_text())
+    epoch = tip["epoch_no"]
+    first = epoch - POOL_WINDOW - POOL_LEAD
+    k = Koios(out / "raw", key, log=log)
+    log(f"pinned to the governance pull's tip, epoch {epoch}; pool history from epoch {first}")
+
+    pools = pd.DataFrame(
+        k.all(
+            "pool_list",
+            {"select": "pool_id_bech32,active_epoch_no,retiring_epoch"},
+            order="pool_id_bech32.asc",
+        )
+    )
+    alive = pools[
+        (pools.active_epoch_no <= epoch)
+        & (pools.retiring_epoch.isna() | (pools.retiring_epoch >= first))
+    ]
+    select = (
+        "epoch_no,active_stake,saturation_pct,block_cnt,delegator_cnt,margin,fixed_cost,"
+        "pool_fees,deleg_rewards,member_rewards,epoch_ros"
+    )
+    rows = []
+    for n, pool in enumerate(alive.pool_id_bech32):
+        params = {"_pool_bech32": pool, "select": select, "epoch_no": f"gte.{first}"}
+        for r in k.all("pool_history", params, order="epoch_no.asc"):
+            if r["epoch_no"] <= epoch:
+                rows.append(r | {"pool_id": pool})
+        if n % 250 == 0:
+            log(f"pool history: {n}/{len(alive)} pools, {len(rows)} rows")
+    history = pd.DataFrame(rows)
+    for column in ("active_stake", "fixed_cost", "pool_fees", "deleg_rewards", "member_rewards"):
+        history[column] = history[column].fillna(0).astype("int64")
+
+    table = pd.read_parquet(governance / "tables" / "delegators.parquet")
+    table = table.groupby("stake_address", as_index=False).agg(
+        amount=("amount", "sum"), weight=("weight", "max")
+    )
+    table = table[table.amount >= 100 * 10**6]
+    large = table.amount >= 100_000 * 10**6
+    rng = np.random.default_rng(0)
+    picks = []
+    for stratum, part in (("large", table[large]), ("small", table[~large])):
+        n = min(POOL_SAMPLE[stratum], len(part))
+        chosen = part.iloc[np.sort(rng.choice(len(part), n, replace=False))]
+        share = part.weight.sum() / chosen.weight.sum()
+        picks.append(chosen.assign(stratum=stratum, weight=chosen.weight * share))
+    sample = pd.concat(picks, ignore_index=True)
+    rows = []
+    addresses = list(sample.stake_address)
+    for i in range(0, len(addresses), 50):
+        for account in k.page("account_history", None, {"_stake_addresses": addresses[i : i + 50]}):
+            for r in account.get("history") or []:
+                if first <= r["epoch_no"] <= epoch and r.get("pool_id"):
+                    rows.append(
+                        (
+                            account["stake_address"],
+                            r["epoch_no"],
+                            r["pool_id"],
+                            int(r.get("active_stake") or 0),
+                        )
+                    )
+        if i % 2000 == 0:
+            log(f"account history: {i}/{len(addresses)} accounts, {len(rows)} rows")
+    accounts = pd.DataFrame(rows, columns=["stake_address", "epoch_no", "pool_id", "active_stake"])
+    accounts = accounts.drop_duplicates(["stake_address", "epoch_no"]).merge(
+        sample[["stake_address", "stratum", "weight"]], on="stake_address"
+    )
+
+    tables = {"pool_history": history, "account_pools": accounts, "sample": sample}
+    processed = out / "tables"
+    processed.mkdir(parents=True, exist_ok=True)
+    manifest = dict(tip=tip, first_epoch=first, requests=k.requests, tables={})
+    for name, frame in tables.items():
+        path = processed / f"{name}.parquet"
+        frame.to_parquet(path, index=False)
+        manifest["tables"][name] = dict(
+            rows=len(frame), sha256=hashlib.sha256(path.read_bytes()).hexdigest()
+        )
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    log(f"wrote {len(tables)} tables to {processed} ({k.requests} new requests)")
+    return manifest

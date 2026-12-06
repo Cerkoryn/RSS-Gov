@@ -28,29 +28,30 @@
   "delegator_yield_cap": 0.0,
   "pledge_leverage": 0.0,
   "hard_cap": false,
-  "pledge_rate": 0.0
+  "pledge_rate": 0.0,
+  "pledge_hold_epochs": 0
  },
  "rule": "linear, gate 50%; 2.5M ADA",
  "source": "cli",
  "holdout": 1000000,
  "rerun": true,
  "accepted": false,
- "hypervolume_gain": 3.291956256672168e-05,
+ "hypervolume_gain": 2.2891470350741572e-05,
  "hypervolume_gain_ci": [
-  2.426315587750298e-05,
-  3.965701037833211e-05
+  2.0758081914577785e-05,
+  2.5520031171847103e-05
  ],
  "reason": "matched or beaten by a design already on the front",
  "change_from_unpaid": {
-  "participation": 0.039769907975147456,
-  "tau67": -2.1362962962962975,
-  "backing": -6.243143886965324e-05,
-  "annual_cost_ada": 5069445.48968278,
+  "participation": 0.03973653560623008,
+  "tau67": -2.038518518518522,
+  "backing": -6.911528078288459e-05,
+  "annual_cost_ada": 5069445.491778151,
   "split_gain": 1.3877787807814457e-17
  },
  "pilot_testable": true,
  "hypothesis": "Half the budget buys most of the participation of the full one.",
  "author": "",
- "evaluated": "2026-11-29T15:43:07Z",
- "calibration": "4a6c2a9aafd4970d"
+ "evaluated": "2026-11-30T08:22:10Z",
+ "calibration": "f8e701e2c8b662be"
 }

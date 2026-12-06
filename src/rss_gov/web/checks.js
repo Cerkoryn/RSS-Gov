@@ -239,7 +239,9 @@ const Checks = (() => {
     if (s.rationale_bonus > 0) out.push("An anchor proves a rationale exists, not that it is good.");
     if (s.basis === "delegators") out.push("Accounts are cheap to create: paying by their number invites fake ones.");
     if (s.delegator_share > 0) out.push("Pays every delegating account, however little: one CIP-159 direct deposit each.");
-    if (s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0) out.push("Pledge is not a ledger concept: DReps must declare their accounts.");
+    const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
+    if (readsPledge) out.push("Pledge is not a ledger concept: DReps must declare their accounts.");
+    if (readsPledge && s.pledge_hold_epochs > 0) out.push("Pledge counts once held for a time: each declared account's balance and delegation at every epoch boundary, which the chain keeps.");
     if (s.hard_cap) out.push("Capping voting power changes ratification rules: needs a hard fork.");
     if (s.fee_ada > 0) out.push("Today every governance action deposit is returned: keeping part of it as a fee changes the ledger's rules and needs a hard fork.");
     return out;

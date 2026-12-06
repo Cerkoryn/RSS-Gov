@@ -22,7 +22,9 @@ class Round:
     activity: np.ndarray  # share of recently closed actions the DRep voted on, 0..1
     rationale: np.ndarray  # share of those votes that carried a rationale anchor, 0..1
     delegators: np.ndarray  # delegating accounts holding at least the counting minimum
-    pledge: np.ndarray  # the DRep's own ADA behind its votes (zero when no pledge programme exists)
+    # The DRep's own ADA behind its votes, as far as it counts: with pledge_hold_epochs, only
+    # what it has held long enough (the model keeps the history).
+    pledge: np.ndarray
     actions: float = 1.0  # actions closing per round on average: a full vote rate in votes
 
 
@@ -71,6 +73,10 @@ class Scheme:
     # A pot that grows with pledge (0 = off): each round pays at most this yearly rate on the
     # pledge behind paid votes; the rest of the budget stays unspent.
     pledge_rate: float = 0.0
+    # Pledge counts for pay only as far as the DRep held it through the last N epochs: the
+    # least it held at any of them (0: from the next round). ADA taken out stops counting at
+    # once; ADA added waits N epochs. Pledge in place when the programme starts counts.
+    pledge_hold_epochs: int = 0
 
     def __post_init__(self):
         if self.delegator_mode not in {"passthrough", "flat", "per_drep"}:
@@ -107,6 +113,8 @@ class Scheme:
             raise ValueError("delegator_k_exclude must be non-negative")
         if self.min_paid < 0:
             raise ValueError("min_paid must be non-negative")
+        if self.pledge_hold_epochs < 0:
+            raise ValueError("pledge_hold_epochs must be non-negative")
         if not 0 <= self.skip_share < 1:
             raise ValueError("skip_share is a share of voting power below 1")
         if self.skip_share and self.k_exclude:
@@ -117,6 +125,15 @@ class Scheme:
     @property
     def paid(self):
         return self.budget_ada > 0 or self.fee_ada > 0
+
+    @property
+    def reads_pledge(self):
+        return self.pledge_leverage > 0 or self.min_pledge_ada > 0 or self.pledge_rate > 0
+
+    @property
+    def pledge_wait(self):
+        """Epochs added pledge waits before it counts: none where nothing reads pledge."""
+        return self.pledge_hold_epochs if self.reads_pledge else 0
 
     def income(self, epochs, actions):
         """ADA added to the pot in an epoch in which `actions` governance actions close."""
@@ -137,9 +154,14 @@ class Scheme:
             notes.append(
                 "Pays every delegating account, however little: one CIP-159 direct deposit each."
             )
-        if self.pledge_leverage > 0 or self.min_pledge_ada > 0 or self.pledge_rate > 0:
+        if self.reads_pledge:
             inputs.append("DRep pledge accounts (signed declaration, checked on chain)")
             notes.append("Pledge is not a ledger concept: DReps must declare their accounts.")
+        if self.pledge_wait:
+            notes.append(
+                "Pledge counts once held for a time: each declared account's balance and "
+                "delegation at every epoch boundary, which the chain keeps."
+            )
         if self.hard_cap:
             notes.append("Capping voting power changes ratification rules: needs a hard fork.")
         if self.fee_ada > 0:
@@ -212,6 +234,8 @@ class Scheme:
             parts.append(f"pledge {kind} cap {self.pledge_leverage:g}x")
         if self.pledge_rate:
             parts.append(f"pot at most {self.pledge_rate:.0%} of pledge a year")
+        if self.pledge_wait:
+            parts.append(f"pledge held {self.pledge_wait} epochs")
         money = [f"{_ada(self.budget_ada)} ADA"] if self.budget_ada else []
         if self.fee_ada:
             money.append(f"{_ada(self.fee_ada)} ADA proposer fee")

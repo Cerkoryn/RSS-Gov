@@ -24,6 +24,8 @@
     "vote_cost_ada": 50,
     "rationale_cost_ada": 100,
     "max_yield_pp": 50,
+    "entry_cap": 8,
+    "hazard_cap": 10,
     "payout_fee_ada": 0.002
   },
   "detail": {
@@ -202,6 +204,8 @@
       "vote_cost_ada": 50,
       "rationale_cost_ada": 100,
       "max_yield_pp": 50,
+      "entry_cap": 8,
+      "hazard_cap": 10,
       "payout_fee_ada": 0.002
     },
     "detail": {

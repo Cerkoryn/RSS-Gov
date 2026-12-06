@@ -2,6 +2,7 @@
 # the data pull it points at, and the code.
 
 data: data/pull
+pools: data/pools     # stake-pool history for the yield-chasing estimate (`rss-gov data pools`)
 results: results
 
 programme:
@@ -40,6 +41,8 @@ assumptions:
   vote_cost_ada: 50         # effort of one considered vote; also the unit for a DRep's upkeep
   rationale_cost_ada: 100   # extra effort of publishing a rationale
   max_yield_pp: 50          # delegators ignore yield beyond this many points a year
+  hazard_cap: 10            # pay raises an account's re-delegation rate at most this many times
+  entry_cap: 8              # and the rate of DRep registrations likewise
   # Payments are CIP-159 direct deposits into reward accounts, scripted in batches: no
   # minimum amount and no claiming. One deposit adds about 40 bytes to a transaction
   # (44 lovelace a byte) plus a share of its 0.155 ADA base fee.
@@ -49,7 +52,9 @@ assumptions:
 # traced to the assumption it rests on. With every channel at zero, paying changes nothing.
 #   drep_response      DReps vote more: logit shift in vote probability per
 #                      log(1 + reward per vote / vote cost).
-#   delegator_response Delegators chase yield: log-weight per point of annual yield.
+#   delegator_response Delegators chase yield: log-weight per point of annual yield. Set
+#                      from stake pools (`rss-gov chasing`, METHODS.md): `high` at what pool
+#                      delegators show when choosing a pool, `central` half, `low` a quarter.
 #   reinvest_response  Awards buy reach: a DRep's pull on movers is multiplied by
 #                      (1 + award / upkeep) ^ this. Under a power-proportional rule this adds
 #                      about this much to the exponent with which movers favour large DReps.
@@ -69,14 +74,14 @@ assumptions:
 # its central value and are used to attribute effects, not to rank schemes.
 # With every channel off, paying changes nothing (the tests check this), so that case is not run.
 scenarios:
-  low: {drep_response: 0.25, delegator_response: 0.5, reinvest_response: 0.1, pledge_response: 0.1,
+  low: {drep_response: 0.25, delegator_response: 0.14, reinvest_response: 0.1, pledge_response: 0.1,
         pledge_min_return: 0.10, pledge_wealth_multiple: 2, untraced_wealth_share: 0}
-  central: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2, pledge_response: 0.25,
+  central: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2, pledge_response: 0.25,
             pledge_min_return: 0.05, pledge_wealth_multiple: 5, untraced_wealth_share: 0.001}
-  high: {drep_response: 1.0, delegator_response: 2.0, reinvest_response: 0.4, pledge_response: 0.5,
+  high: {drep_response: 1.0, delegator_response: 0.56, reinvest_response: 0.4, pledge_response: 0.5,
          pledge_min_return: 0.02, pledge_wealth_multiple: 7, untraced_wealth_share: 0.01}
   voting_only: {drep_response: 0.5}
-  yield_only: {delegator_response: 1.0}
+  yield_only: {delegator_response: 0.28}
   reinvest_only: {reinvest_response: 0.2}
   pledge_only: {pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                 untraced_wealth_share: 0.001}
@@ -84,29 +89,35 @@ scenarios:
   # that self-delegates whatever earns it more than 5% a year; the same newcomer wanting
   # only 1% (ADA it already holds), as one DRep or as many as 20; and what DReps can afford
   # to add as pledge, as at low (only traced wealth, 2x) and as at high (1% of power, 7x).
-  central_whale: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2,
+  central_whale: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                   pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                   untraced_wealth_share: 0.001, whale_ada: 100000000}
-  central_whale_idle: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2,
+  central_whale_idle: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                        pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                        untraced_wealth_share: 0.001, whale_ada: 100000000, whale_min_return: 0.01}
-  central_whale_split: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2,
+  central_whale_split: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                         pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                         untraced_wealth_share: 0.001, whale_ada: 100000000, whale_min_return: 0.01,
                         whale_identities: 20}
-  central_poor: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2,
+  # The splitting newcomer expecting to go on being paid for a year after the programme: where
+  # pledge must be held a while before it counts, it waits for longer (LESSONS.md, L42).
+  central_whale_stays: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
+                        pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
+                        untraced_wealth_share: 0.001, whale_ada: 100000000, whale_min_return: 0.01,
+                        whale_identities: 20, whale_stays: 73}
+  central_poor: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                  pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 2,
                  untraced_wealth_share: 0}
-  central_rich: {drep_response: 0.5, delegator_response: 1.0, reinvest_response: 0.2,
+  central_rich: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                  pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 7,
                  untraced_wealth_share: 0.01}
   # The splitting newcomer with the low reactions (LESSONS.md, L36): where few DReps vote
   # enough to be paid, the pay may go to a handful of them, and it can be one of them.
-  low_whale_split: {drep_response: 0.25, delegator_response: 0.5, reinvest_response: 0.1,
+  low_whale_split: {drep_response: 0.25, delegator_response: 0.14, reinvest_response: 0.1,
                     pledge_response: 0.1, pledge_min_return: 0.10, pledge_wealth_multiple: 2,
                     untraced_wealth_share: 0, whale_ada: 100000000, whale_min_return: 0.01,
                     whale_identities: 20}
-ranking_scenarios: [low, central, high]   # a scheme's score is its mean over these
+ranking_scenarios: [low, central, high]   # every ranked design is run in these (`ranking` below)
 
 # The axes schemes are compared on: one per objective family. Every axis is reported on
 # its own; `ranking` below also folds them into one score, with values that are stated
@@ -155,8 +166,11 @@ sybil:
 guardrails:
   no_axis_worse_than_unpaid: true # cost and Sybil risk excepted: they are exact trade-offs
 
-# One score to rank designs by: net benefit in ADA a year, averaged over
-# `ranking_scenarios`. What an improvement is worth is a judgement, not a measurement: these
+# One score to rank designs by: net benefit in ADA a year with the central reactions
+# (`score`). An average over the reactions would mostly be what the strongest give. With the
+# weakest reactions (`floor`) a design may lose at most `cost_share` of its yearly cost;
+# designs that lose more rank after all that do not. `long`: every ranked design is also run
+# for this many epochs (a year), paying at the same rate, with the central reactions. What an improvement is worth is a judgement, not a measurement: these
 # are starting values, and the site lets anyone change them. They give each axis's whole
 # `scale` range the worth of the whole cost range (25M ADA a year), so no axis counts for
 # more than another to begin with. Cost counts as itself. The ADA one actor could take by
@@ -168,6 +182,9 @@ ranking:
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold 2/3 of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of the power backed by pledge
   sybil_loss: 1.0
+  score: central
+  floor: {scenario: low, cost_share: 0.25}
+  long: {epochs: 72}
 
 experiment:
   seeds: 100
@@ -372,6 +389,40 @@ experiment:
     - {name: skip_top30_min_pledge_flat_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
     - {name: skip_top30_min_pledge_by_power_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
     - {name: skip_top50_min_pledge_flat_1x_not_top70, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 50, delegator_k_exclude: 70}
+    # Pledge that counts only once held a while (R10, LESSONS.md L42): 1, 3, 18 and 36 epochs (36
+    # is the whole programme), on a design for each way pledge enters pay: a minimum with a 1x
+    # soft cap and a flat delegator yield or pots by counted power, a 2x soft cap alone, a
+    # minimum alone, a pledge contest, and a pot that grows with pledge.
+    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold1, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 1}
+    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold3, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 3}
+    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold18, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 18}
+    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold36, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 36}
+    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold1, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 1}
+    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold3, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 3}
+    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold18, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 18}
+    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold36, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 36}
+    - {name: skip_top20_delegators_hold1, preset: skip_top20_delegators, pledge_hold_epochs: 1}
+    - {name: skip_top20_delegators_hold3, preset: skip_top20_delegators, pledge_hold_epochs: 3}
+    - {name: skip_top20_delegators_hold18, preset: skip_top20_delegators, pledge_hold_epochs: 18}
+    - {name: skip_top20_delegators_hold36, preset: skip_top20_delegators, pledge_hold_epochs: 36}
+    - {name: top100_delegators_not_top20_min_pledge_hold1, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 1}
+    - {name: top100_delegators_not_top20_min_pledge_hold3, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 3}
+    - {name: top100_delegators_not_top20_min_pledge_hold18, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 18}
+    - {name: top100_delegators_not_top20_min_pledge_hold36, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 36}
+    - {name: pledge_contest_delegators_skip20_hold1, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 1}
+    - {name: pledge_contest_delegators_skip20_hold3, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 3}
+    - {name: pledge_contest_delegators_skip20_hold18, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 18}
+    - {name: pledge_contest_delegators_skip20_hold36, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 36}
+    - {name: pledge_contest_rate5_hold1, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 1}
+    - {name: pledge_contest_rate5_hold3, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 3}
+    - {name: pledge_contest_rate5_hold18, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 18}
+    - {name: pledge_contest_rate5_hold36, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 36}
+    # The leader with pots by counted power, without its 10,000 ADA minimum (R10, LESSONS.md L44:
+    # there the minimum protected nothing and cost with weak reactions), and with a wait.
+    - {name: skip_top30_by_power_1x_not_top50, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
+    - {name: skip_top30_by_power_1x_not_top50_hold3, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 3}
+    - {name: skip_top30_by_power_1x_not_top50_hold18, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 18}
+    - {name: skip_top30_by_power_1x_not_top50_hold36, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 36}
     # How much goes to delegators: a fifth or four fifths instead of half.
     - {name: proportional_delegators_by_power_20, preset: proportional, delegator_share: 0.2, delegator_mode: per_drep}
     - {name: proportional_delegators_by_power_80, preset: proportional, delegator_share: 0.8, delegator_mode: per_drep}
@@ -385,6 +436,22 @@ experiment:
   # deposit, to compare paying from a budget with paying from fees.
   fees_ada: [100000, 50000, 10000]
 
+# The last check of the leading designs (`rss-gov shortlist`): the `size` best inside the
+# ranking's floor that need no other hard fork, on `seeds` fresh seeds from `seed_offset`,
+# in each scenario below, at central strength under each variant of the assumptions (rules
+# of behaviour no history can fit), and over the ranking's longer programme.
+shortlist:
+  size: 12
+  seeds: 100
+  seed_offset: 2000000
+  scenarios: [low, central, high, voting_only, yield_only, reinvest_only, pledge_only]
+  variants:
+    hazard_cap_3: {hazard_cap: 3}         # pay at most triples how often an account moves
+    max_yield_10: {max_yield_pp: 10}      # delegators ignore yield beyond 10 points a year
+    entry_cap_2: {entry_cap: 2}           # pay at most doubles registrations
+    vote_cost_200: {vote_cost_ada: 200}   # a considered vote costs four times the effort
+    leaving_2: {scenario: {delegator_response: 2.0}}  # as readily as pool delegators leave
+
 # The results site (`rss-gov site`), published on GitHub Pages.
 site:
   repository: https://github.com/Cerkoryn/RSS-Gov  # proposals open as issues here
@@ -393,7 +460,8 @@ site:
 
 search:
   seeds: 16
-  generations: 10
+  generations: 20
+  scenarios: [central]      # the front the search climbs: what the ranking scores
   population: 24
   holdout_seeds: 100
   budgets_ada: [1000000, 2500000, 5000000, 10000000]

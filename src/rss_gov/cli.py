@@ -1,4 +1,4 @@
-"""Command line: rss-gov data|calibrate|static|experiment|search|try|submit|report|site|all.
+"""Command line: rss-gov data|calibrate|chasing|static|experiment|search|try|rank|shortlist|submit|report|site|all.
 
 `rss-gov research` runs the AI research agent. It is separate on purpose: nothing else
 starts it.
@@ -26,6 +26,9 @@ def cmd_data(args):
     config = experiment.load_config(args.config)
     if args.action == "verify":
         return _verify(Path(args.out or config["data"]), Path(config["results"]))
+    if args.action == "pools":
+        koios.pull_pools(args.out or config["pools"], config["data"], koios.api_key(), _say)
+        return
     if args.action == "pull":
         folder = args.out or config["data"]
         try:
@@ -93,6 +96,14 @@ def _study(args):
     if not study.validation_passed:
         _say("warning: the model failed part of its validation; see results/calibration.json")
     return study
+
+
+def cmd_chasing(args):
+    from rss_gov import chasing, experiment
+
+    config = experiment.load_config(args.config)
+    study = type("Paths", (), dict(config=config, results=Path(config["results"])))
+    chasing.run(study, _say)
 
 
 def cmd_static(args):
@@ -170,6 +181,12 @@ def cmd_rank(args):
     ranking.fill(_study(args), _say, args.processes)
 
 
+def cmd_shortlist(args):
+    from rss_gov import shortlist
+
+    shortlist.run(_study(args), _say, args.processes)
+
+
 def cmd_research(args):
     from rss_gov import research
 
@@ -220,11 +237,13 @@ def cmd_all(args):
 ALL = (
     cmd_data,
     cmd_calibrate,
+    cmd_chasing,
     cmd_static,
     cmd_experiment,
     cmd_search,
     cmd_try,
     cmd_rank,
+    cmd_shortlist,
     cmd_report,
 )
 
@@ -235,8 +254,10 @@ def main(argv=None):
     parser.add_argument("--processes", type=int, default=None, help="worker processes")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("data", help="download or summarise the chain data")
-    p.add_argument("action", choices=["pull", "summary", "verify"])
+    p = sub.add_parser(
+        "data", help="download or summarise the chain data; `pools`: the stake-pool history"
+    )
+    p.add_argument("action", choices=["pull", "pools", "summary", "verify"])
     p.add_argument("--out", help="data folder (default: `data` in the config)")
     p.add_argument("--no-delegators", action="store_true", help="skip the account table")
     p.add_argument(
@@ -246,6 +267,11 @@ def main(argv=None):
 
     p = sub.add_parser("calibrate", help="fit the unpaid model and validate it on held-out epochs")
     p.set_defaults(run=cmd_calibrate)
+
+    p = sub.add_parser(
+        "chasing", help="estimate from stake-pool moves how much delegators chase yield"
+    )
+    p.set_defaults(run=cmd_chasing)
 
     p = sub.add_parser("static", help="apply schemes to today's real DReps, no behaviour")
     p.add_argument("--schemes", help="YAML list of schemes (default: the config's list)")
@@ -296,8 +322,13 @@ def main(argv=None):
     p.set_defaults(run=cmd_rank)
 
     p = sub.add_parser(
+        "shortlist", help="check the leading designs on fresh seeds and other model variants"
+    )
+    p.set_defaults(run=cmd_shortlist)
+
+    p = sub.add_parser(
         "all",
-        help="calibrate, analyse, experiment, search, re-try stored proposals, rank and report",
+        help="calibrate, analyse, experiment, search, re-try stored proposals, rank, check, report",
     )
     p.set_defaults(run=cmd_all)
 

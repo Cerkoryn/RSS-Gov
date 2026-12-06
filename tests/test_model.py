@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import numpy as np
 
@@ -256,6 +258,60 @@ def test_a_newcomer_has_its_own_hurdle_and_may_split_into_several_dreps(world, p
         go(whale_identities=0)
 
 
+def test_a_pledge_holding_period_changes_nothing_where_no_rule_reads_pledge(world, params):
+    plain = mechanisms.Scheme(name="plain", budget_ada=5e6, alpha=1.0, delegator_share=0.5)
+    scenario = model.Scenario(
+        "w", 0.5, 1.0, 0.2, 0.5, 0.05, whale_ada=5e7, whale_min_return=0.01, whale_identities=5
+    )
+    held = replace(plain, pledge_hold_epochs=6)
+    assert model.run(world, params, held, scenario, 12, 3) == model.run(
+        world, params, plain, scenario, 12, 3
+    )
+
+
+def test_pledge_added_waits_before_it_counts(world, params):
+    """Pledge added during the programme pays only after the wait: a wait as long as the
+    programme leaves DReps nothing to add for, and pledge they hold from the start counts."""
+    soft = mechanisms.Scheme(name="soft", budget_ada=200_000.0, pledge_leverage=5)
+    scenario = model.Scenario("s", pledge_response=0.5)
+
+    def backing(hold):
+        scheme = replace(soft, pledge_hold_epochs=hold)
+        return model.run(world, params, scheme, scenario, epochs=12, seed=3)["backing"]
+
+    base = run(world, params, "unpaid")["backing"]
+    assert backing(0) > backing(6) > base
+    assert backing(11) == base  # added now, it would first count after the last round
+    # with no reactions, pledge held from the start is paid for as before
+    quiet = model.Scenario("q")
+    minimum = mechanisms.Scheme(name="min", budget_ada=200_000.0, min_pledge_ada=1.0)
+    paid = model.run(world, params, minimum, quiet, 12, 3)
+    waited = model.run(world, params, replace(minimum, pledge_hold_epochs=11), quiet, 12, 3)
+    assert waited["spent_ada"] == pytest.approx(paid["spent_ada"])
+
+
+def test_a_newcomer_waits_out_the_holding_period_only_if_it_stays_long_enough(world, params):
+    contest = mechanisms.Scheme(
+        name="contest", budget_ada=5e6, alpha=1.0, pledge_leverage=1.0, n_pay=100
+    )
+    scenario = model.Scenario(
+        "w", pledge_min_return=0.05, whale_ada=5e7, whale_min_return=0.01, whale_identities=5
+    )
+
+    def go(hold, stays=0):
+        scheme = replace(contest, pledge_hold_epochs=hold)
+        return model.run(world, params, scheme, replace(scenario, whale_stays=stays), 12, 3)
+
+    takes = [go(hold)["whale_take"] for hold in (0, 3, 9)]
+    assert takes[0] > takes[1] > takes[2] > 0  # it comes, but is paid for fewer rounds
+    assert go(0, stays=73) == go(0)  # without a wait, how long it stays changes nothing
+    # here for the programme only, it cannot wait 11 rounds out of 11
+    assert go(11)["whale_pledge"] == 0 and go(11)["whale_take"] == 0
+    # expecting to stay on, it self-delegates anyway: no pay yet, but its voting power
+    long = go(11, stays=73)
+    assert long["whale_take"] == 0 and long["whale_pledge"] > 0 and long["whale_power"] > 0
+
+
 def test_a_drep_takes_back_added_pledge_once_it_stops_paying(world, params, monkeypatch):
     soft = mechanisms.Scheme(name="soft", budget_ada=2e5, alpha=1.0, pledge_leverage=1.0)
     hard = mechanisms.scheme(**{**soft.to_dict(), "hard_cap": True})
@@ -277,3 +333,28 @@ def test_a_drep_takes_back_added_pledge_once_it_stops_paying(world, params, monk
     unpaid = run(world, params, "unpaid")["backing"]
     assert soft_backing.max() > soft_backing[-1] > unpaid * 0.99  # some taken back, not more
     assert hard_backing[-1] >= hard_backing.max() * 0.99  # kept under a hard cap
+
+
+def test_each_candidate_weighs_registering_by_its_own_pay(world, params):
+    """Under a minimum pledge only would-be DReps holding it are drawn in by pay; the
+    median newcomer holds too little, so judging all by it drew none."""
+
+    def entrants(min_pledge, response):
+        scheme = mechanisms.Scheme(name="m", budget_ada=2e6, min_pledge_ada=min_pledge)
+        scenario = model.Scenario("s", drep_response=response)
+        return sum(
+            model.run(world, params, scheme, scenario, 12, seed)["entrants"] for seed in range(6)
+        )
+
+    unpaid = entrants(0, 0.0)
+    assert entrants(10_000, 1.0) > unpaid  # the candidates with 20,000 ADA of their own
+    assert entrants(50_000, 1.0) == unpaid  # nobody holds enough: nobody is drawn in
+    assert entrants(0, 1.0) > entrants(10_000, 1.0)
+
+
+def test_the_caps_on_reactions_are_assumptions(world, params):
+    scheme = mechanisms.Scheme(name="m", budget_ada=2e6)
+    scenario = model.Scenario("s", drep_response=2.0)
+    wide = model.run(world, params, scheme, scenario, 12, 1)["entrants"]
+    tight = model.run(world, replace(params, entry_cap=1.0), scheme, scenario, 12, 1)["entrants"]
+    assert tight <= wide

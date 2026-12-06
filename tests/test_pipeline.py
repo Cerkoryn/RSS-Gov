@@ -30,6 +30,8 @@ def study(pull, monkeypatch):
     config["programme"]["epochs"] = 6
     config["experiment"].update(seeds=3, fees_ada=[50_000])
     config["search"].update(seeds=2, generations=1, population=4, holdout_seeds=3)
+    config["ranking"]["long"]["epochs"] = 12
+    config["shortlist"].update(size=2, seeds=2)
     data = dataset.load(pull)
     params = make_params()
     world = calibrate.build_world(data, data.tip_epoch, params)
@@ -251,7 +253,40 @@ def test_rank_simulates_every_design_on_the_holdout_seeds_once(study):
     ranking.fill(study, said.append, processes=1)
     assert said[-1].endswith(" 0 to simulate") and path.stat().st_mtime_ns == before
     assert ranking.stored(study, holdout.assign(seed=holdout.seed + 1)).empty
+    # every ranked design, unpaid too, over the longer programme with the central reactions
+    long = ranking.stored(study, holdout, long=True)
+    assert paid <= set(long.scheme) and set(long.scenario) == {"central"}
+    assert all("l" in designs[n] for n in paid)
+
+
+def test_the_shortlist_checks_the_leaders_on_fresh_seeds(study):
+    from rss_gov import ranking, report, shortlist
+
+    ranking.fill(study, QUIET, processes=1)
+    table = shortlist.run(study, QUIET, processes=1)
+    runs = pd.read_parquet(study.results / shortlist.RUNS)
+    assert runs.seed.min() == study.config["shortlist"]["seed_offset"]
+    names = [c[0] for c in shortlist.checks(study.config)]
+    assert set(table.check) == set(names) and "central@year" in names
+    assert len(set(table.scheme)) == study.config["shortlist"]["size"] + 1  # and paying nothing
+    assert "## The leading designs, checked again" in "\n".join(
+        report._shortlist(study, study.results)
+    )
+
+
+def test_a_longer_programme_pays_at_the_same_rate(study):
+    scheme = study.schemes(["capped"])[0]
+    short = experiment.evaluate(study, [scheme], ["central"], [0], processes=1)
+    long = experiment.evaluate(study, [scheme], ["central"], [0], processes=1, epochs=12)
+    rate = lambda r: r.spent_ada.iloc[0] / r.annual_cost_ada.iloc[0]  # noqa: E731
+    assert long.spent_ada.iloc[0] > short.spent_ada.iloc[0]
+    assert rate(long) == pytest.approx(2 * rate(short), rel=0.05)
 
 
 def test_all_ranks_after_the_proposals_and_before_the_report():
     assert cli.ALL.index(cli.cmd_try) < cli.ALL.index(cli.cmd_rank) < cli.ALL.index(cli.cmd_report)
+    assert (
+        cli.ALL.index(cli.cmd_rank)
+        < cli.ALL.index(cli.cmd_shortlist)
+        < cli.ALL.index(cli.cmd_report)
+    )

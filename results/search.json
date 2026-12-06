@@ -2,161 +2,198 @@
   "history": [
     {
       "generation": 0,
-      "evaluated": 185,
-      "front": 33,
-      "hypervolume": 0.10069076985743024
+      "evaluated": 213,
+      "front": 29,
+      "hypervolume": 0.02695882555406484
     },
     {
       "generation": 1,
-      "evaluated": 206,
-      "front": 36,
-      "hypervolume": 0.10363808586794393
+      "evaluated": 230,
+      "front": 31,
+      "hypervolume": 0.027124697912340807
     },
     {
       "generation": 2,
-      "evaluated": 224,
-      "front": 38,
-      "hypervolume": 0.10370659492579312
+      "evaluated": 248,
+      "front": 34,
+      "hypervolume": 0.02815549195793821
     },
     {
       "generation": 3,
-      "evaluated": 240,
-      "front": 41,
-      "hypervolume": 0.1040885422792862
+      "evaluated": 264,
+      "front": 40,
+      "hypervolume": 0.028518869726501455
     },
     {
       "generation": 4,
-      "evaluated": 258,
-      "front": 42,
-      "hypervolume": 0.10467374858475931
+      "evaluated": 280,
+      "front": 41,
+      "hypervolume": 0.028498527903949335
     },
     {
       "generation": 5,
-      "evaluated": 275,
-      "front": 45,
-      "hypervolume": 0.10585027683554146
+      "evaluated": 300,
+      "front": 38,
+      "hypervolume": 0.028484382938787862
     },
     {
       "generation": 6,
-      "evaluated": 294,
-      "front": 48,
-      "hypervolume": 0.10654721046236154
+      "evaluated": 319,
+      "front": 38,
+      "hypervolume": 0.028290007745756747
     },
     {
       "generation": 7,
-      "evaluated": 311,
-      "front": 49,
-      "hypervolume": 0.10965141643914549
+      "evaluated": 333,
+      "front": 38,
+      "hypervolume": 0.03158739547339468
     },
     {
       "generation": 8,
-      "evaluated": 327,
-      "front": 50,
-      "hypervolume": 0.10983997949802098
+      "evaluated": 348,
+      "front": 39,
+      "hypervolume": 0.03158739547339468
     },
     {
       "generation": 9,
-      "evaluated": 344,
-      "front": 51,
-      "hypervolume": 0.11160561200410124
+      "evaluated": 364,
+      "front": 41,
+      "hypervolume": 0.0317213662040529
     },
     {
       "generation": 10,
-      "evaluated": 363,
-      "front": 54,
-      "hypervolume": 0.11343573496256627
+      "evaluated": 382,
+      "front": 38,
+      "hypervolume": 0.03201462904993912
+    },
+    {
+      "generation": 11,
+      "evaluated": 400,
+      "front": 38,
+      "hypervolume": 0.03197589223359085
+    },
+    {
+      "generation": 12,
+      "evaluated": 420,
+      "front": 38,
+      "hypervolume": 0.032070417240373204
+    },
+    {
+      "generation": 13,
+      "evaluated": 437,
+      "front": 40,
+      "hypervolume": 0.032211464074586464
+    },
+    {
+      "generation": 14,
+      "evaluated": 452,
+      "front": 41,
+      "hypervolume": 0.032062049017828435
+    },
+    {
+      "generation": 15,
+      "evaluated": 466,
+      "front": 41,
+      "hypervolume": 0.0321203626485907
+    },
+    {
+      "generation": 16,
+      "evaluated": 484,
+      "front": 40,
+      "hypervolume": 0.03211557540713415
+    },
+    {
+      "generation": 17,
+      "evaluated": 498,
+      "front": 41,
+      "hypervolume": 0.032372201530231785
+    },
+    {
+      "generation": 18,
+      "evaluated": 512,
+      "front": 41,
+      "hypervolume": 0.03237220265747407
+    },
+    {
+      "generation": 19,
+      "evaluated": 529,
+      "front": 41,
+      "hypervolume": 0.03237291830420628
+    },
+    {
+      "generation": 20,
+      "evaluated": 543,
+      "front": 40,
+      "hypervolume": 0.03237379144611232
     }
   ],
   "front": [
+    "activity_gate",
     "capped_1m",
     "capped_2m5",
     "pledge_backed_delegators_half",
-    "delegators_not_top20_2x_by_power",
+    "sqrt_delegators_by_power",
     "skip_top20_min_pledge_by_power_1x",
     "skip_top20_min_pledge_by_power_2m5",
     "skip_top20_min_pledge_by_power_10m",
     "pledge_contest_skip10",
     "pledge_contest_1m",
-    "pledge_contest_delegators_all",
-    "pledge_contest_delegators_2m5",
-    "pledge_contest_rate5",
+    "pledge_contest_delegators_10m",
+    "pledge_contest_rate2",
     "pledge_contest_rate10",
     "pledge_contest_all_rate5",
     "pledge_contest_10m_rate10",
     "skip_top20_min_pledge_by_power_1x_rate10",
-    "pledge_contest_delegators_all_20_not_top20",
+    "pledge_contest_delegators_skip20_rate5",
     "pledge_contest_delegators_skip20_rate10",
-    "skip_top20_min_pledge_flat_1x",
-    "skip_top30_min_pledge_flat_1x",
-    "skip_top50_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_1x_not_top50",
-    "skip_top30_min_pledge_flat_1x_not_top50",
-    "skip_top30_min_pledge_by_power_1x_not_top50",
-    "g5_7",
-    "g7_20",
-    "g10_16",
-    "g7_22",
-    "g9_6",
-    "g5_1",
-    "g2_20",
-    "g4_6",
-    "g8_13",
-    "g2_0",
-    "g5_6"
+    "skip_top30_min_pledge_flat_1x_not_top50_hold1",
+    "pledge_contest_rate5_hold3",
+    "pledge_contest_rate5_hold18",
+    "g2_22",
+    "g7_14",
+    "g17_19",
+    "g1_1",
+    "g7_0",
+    "g13_5",
+    "g19_13"
   ],
   "shortlist": [
-    "pledge_backed_delegators_half",
     "skip_top20_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_2m5",
     "skip_top20_min_pledge_by_power_10m",
-    "skip_top20_min_pledge_flat_1x",
-    "skip_top30_min_pledge_flat_1x",
-    "skip_top50_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_1x_not_top50",
-    "skip_top30_min_pledge_flat_1x_not_top50",
-    "skip_top30_min_pledge_by_power_1x_not_top50",
-    "g5_7",
-    "g7_20",
-    "g9_6",
-    "g5_1",
-    "g8_13",
-    "g5_6",
+    "skip_top30_min_pledge_flat_1x_not_top50_hold1",
+    "g7_14",
+    "g7_0",
     "capped_1m",
     "capped_2m5",
-    "delegators_not_top20_2x_by_power",
-    "g10_16",
+    "g19_13",
+    "pledge_backed_delegators_half",
+    "skip_top20_min_pledge_by_power_2m5",
     "pledge_contest_skip10",
     "skip_top20_min_pledge_by_power_1x_rate10",
+    "pledge_contest_delegators_skip20_rate5",
     "pledge_contest_delegators_skip20_rate10",
-    "g4_6",
-    "g2_0"
+    "g2_22",
+    "g13_5",
+    "pledge_contest_sqrt"
   ],
   "pilot_shortlist": [
-    "pledge_backed_delegators_half",
     "skip_top20_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_2m5",
     "skip_top20_min_pledge_by_power_10m",
-    "skip_top20_min_pledge_flat_1x",
-    "skip_top30_min_pledge_flat_1x",
-    "skip_top50_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_1x_not_top50",
-    "skip_top30_min_pledge_flat_1x_not_top50",
-    "skip_top30_min_pledge_by_power_1x_not_top50",
-    "g5_7",
-    "g7_20",
-    "g9_6",
-    "g5_1",
-    "g8_13",
-    "g5_6",
+    "skip_top30_min_pledge_flat_1x_not_top50_hold1",
+    "g7_14",
+    "g7_0",
     "capped_1m",
     "capped_2m5",
-    "delegators_not_top20_2x_by_power",
-    "g10_16",
+    "g19_13",
+    "pledge_backed_delegators_half",
+    "skip_top20_min_pledge_by_power_2m5",
     "pledge_contest_skip10",
     "skip_top20_min_pledge_by_power_1x_rate10",
+    "pledge_contest_delegators_skip20_rate5",
     "pledge_contest_delegators_skip20_rate10",
-    "g4_6",
-    "g2_0"
+    "g2_22",
+    "g13_5",
+    "pledge_contest_sqrt"
   ],
   "axes": [
     "participation",
@@ -177,16 +214,16 @@
     "annual_cost_ada": 0.0,
     "split_gain": 0.0
   },
-  "hypervolume": 0.11576971170809565,
+  "hypervolume": 0.06486035734470262,
   "hypervolume_ci": [
-    0.11432029793907016,
-    0.11762326452673519
+    0.06383960120657736,
+    0.06614380486911409
   ],
   "hypervolume_unpaid": 0.004545454545454546,
-  "search_gain": 0.011157122997105168,
+  "search_gain": 0.007951628863784435,
   "search_gain_ci": [
-    0.010502600723691878,
-    0.011736790910904342
+    0.007677087019601356,
+    0.008116557295458808
   ],
   "holdout_seeds": 100
 }

@@ -35,18 +35,21 @@ on it. Every scheme pays only for explicit votes (Yes, No and Abstain count alik
 | Step | Command | Evidence |
 |---|---|---|
 | Download governance history from Koios | `rss-gov data pull` | chain data |
+| Download stake-pool history and the pool moves of a sample of DRep delegators | `rss-gov data pools` | chain data |
 | Fit a model of unpaid behaviour and test it on held-out epochs | `rss-gov calibrate` | chain data |
+| Estimate from stake-pool moves how much delegators chase yield | `rss-gov chasing` | chain data |
 | Apply each rule to today's real DReps: who is paid, what splitting earns | `rss-gov static` | chain data |
 | Simulate each rule over many seeds and response scenarios | `rss-gov experiment` | chain data + assumed response |
 | Search the rule family; judge finalists on unseen seeds | `rss-gov search` | chain data + assumed response |
 | Test designs proposed by a person or an AI agent | `rss-gov try candidates.yaml` | same |
 | Let an AI agent propose and test designs (never run by `all`) | `rss-gov research --rounds N` | same |
-| Simulate every other design on the same unseen seeds, to rank all of them by net benefit | `rss-gov rank` | same |
+| Simulate every other design on the same unseen seeds, to rank all of them by net benefit, and every design for a year | `rss-gov rank` | same |
+| Check the leading designs on fresh seeds, each reaction alone, other behaviour rules and a year | `rss-gov shortlist` | same |
 | Write `results/report.md` with figures, and the results site in `results/site/` | `rss-gov report` | |
 | Check and store a proposal (YAML or a GitHub issue) | `rss-gov submit` | |
 
 `rss-gov all` runs everything after the download, stored proposals included. On an 8-core
-desktop the whole run takes about 50 minutes; one simulated six-month
+desktop the whole run takes several hours; one simulated six-month
 programme takes 0.1–0.25 seconds. `--processes` set to the number of physical cores is
 usually fastest: simulations gain little from a second thread per core.
 
@@ -54,6 +57,7 @@ usually fastest: simulations gain little from a second thread per core.
 
     uv sync --extra dev      # the versions in uv.lock; or: uv venv && uv pip install -e ".[dev]"
     rss-gov data pull        # about 30 minutes; KOIOS_API_KEY in the environment or .env is optional
+    rss-gov data pools       # about 30 minutes more: stake-pool history (optional)
     rss-gov all
     pytest -q
 

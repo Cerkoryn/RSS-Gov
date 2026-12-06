@@ -24,7 +24,10 @@ results/site/*.part
 !results/search_finalists.yaml
 !results/search_history.json
 !results/ledger.jsonl
+!results/yield_chasing.json
+!results/shortlist.csv
 # The runs a proposal is compared against, and each proposal's own runs: `rss-gov try`
 # and `rss-gov site` read them, including on GitHub's runners.
 !results/search_holdout_runs.parquet
 !results/ranking_runs.parquet
+!results/ranking_long_runs.parquet

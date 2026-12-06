@@ -132,26 +132,31 @@ def open_study(config_path="config.yaml"):
 
 
 def _run(task):
-    scheme, scenario, seed = task
-    out = model.run(_STUDY.world, _STUDY.params, scheme, scenario, _STUDY.epochs, seed)
+    scheme, scenario, seed, epochs = task
+    out = model.run(_STUDY.world, _STUDY.params, scheme, scenario, epochs, seed)
     return {"scheme": scheme.name, "scenario": scenario.name, "seed": seed, **out}
 
 
-def evaluate(study, schemes, scenario_names, seeds, processes=None):
+def evaluate(study, schemes, scenario_names, seeds, processes=None, epochs=None):
     """One row per (scheme, scenario, seed), with the scheme's exact static measures.
 
     Unpaid runs are shared across scenarios: nothing is paid, so no response can matter.
+    `epochs` runs a longer or shorter programme than the config's, with every budget
+    scaled to pay at the same rate per epoch.
     """
     global _STUDY
     names = [s.name for s in schemes]
     if len(set(names)) != len(names):
         raise ValueError("scheme names must be unique")
+    epochs = epochs or study.epochs
+    stretch = epochs / study.epochs
     tasks = []
     for scheme in schemes:
+        ran = replace(scheme, budget_ada=scheme.budget_ada * stretch) if stretch != 1 else scheme
         for name in scenario_names:
             if not scheme.paid and not scheme.hard_cap and name != scenario_names[0]:
                 continue
-            tasks += [(scheme, study.scenarios[name], seed) for seed in seeds]
+            tasks += [(ran, study.scenarios[name], seed, epochs) for seed in seeds]
     _STUDY = study
     processes = processes or max(1, (os.cpu_count() or 2) - 1)
     if processes == 1 or len(tasks) < 8:
