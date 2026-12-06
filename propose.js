@@ -104,6 +104,7 @@ function payload() {
     out[f.name] = v;
   }
   if (!out.pledge_leverage) out.hard_cap = false;
+  if (!(out.pledge_leverage || out.min_pledge_ada || out.pledge_rate)) out.pledge_hold_epochs = 0;
   if (!out.n_pay) out.roll_down = false;
   return out;
 }
@@ -120,6 +121,7 @@ function changed() {
   for (const { f, input, out } of Object.values(inputs)) {
     out.textContent = f.kind === "bool" || f.kind === "choice" ? "" : setting(f, values[f.name]);
     if (f.name === "hard_cap") input.disabled = !values.pledge_leverage;
+    if (f.name === "pledge_hold_epochs") input.disabled = !(values.pledge_leverage || values.min_pledge_ada || values.pledge_rate);
     if (f.name === "roll_down") input.disabled = !values.n_pay;
   }
   for (const [group, { note }] of Object.entries(groups)) {
