@@ -483,17 +483,16 @@ def _design_tables(part, axes, scenarios):
 
 
 def _ranking(study, out, front):
-    """Every design on the holdout seeds ranked by net benefit at the values in config.yaml."""
+    """Every design on the holdout seeds ranked by net benefit over a year at the values in
+    config.yaml."""
     scenarios = study.ranking_scenarios
     value, loss = ranking.values(study.config)
     rule = ranking.rule(study.config, scenarios)
     score = study.config["ranking"]["score"]
     floor = study.config["ranking"]["floor"]
-    year = ranking.long_epochs(study.config)
+    year = ranking.epochs(study.config)
     holdout = pd.read_parquet(out / "search_holdout_runs.parquet")
-    runs = pd.concat([holdout, ranking.stored(study, holdout)], ignore_index=True)
-    designs = ranking.inputs(runs, scenarios)
-    long = ranking.inputs(ranking.stored(study, holdout, long=True), [score])
+    designs, short = ranking.designs(study, holdout)
     # the finalists were judged on the holdout; the rest of the experiment's designs on its seeds
     info = front.set_index("scheme")[["rule", "pilot_testable", "breaks"]]
     summary = pd.read_csv(out / "experiment_summary.csv").set_index(["scheme", "scenario"])
@@ -516,9 +515,10 @@ def _ranking(study, out, front):
     fork = {n for n in designs if not info.pilot_testable.get(n, True)}
     # designs that need another hard fork are ranked apart, as on the site's default view
     pilot = ranking.table(
-        {n: d for n, d in designs.items() if n not in fork}, value, loss, scenarios, rule, long
+        {n: d for n, d in designs.items() if n not in fork}, value, loss, scenarios, rule, short
     )
-    pilot["long_rank"] = pilot.long.rank(ascending=False, method="min")
+    pilot["short_rank"] = pilot.short.rank(ascending=False, method="min")
+    months = study.epochs
     money = lambda v: f"{v / 1e6:+.1f}M"  # noqa: E731
     rows = pd.concat([pilot.head(15), pilot[pilot.scheme == BASELINE]]).drop_duplicates("scheme")
     shown = pd.DataFrame(
@@ -530,11 +530,11 @@ def _ranking(study, out, front):
                 f"{money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)
             ],
             **{f"`{s}`": [money(v) for v in rows[s]] for s in scenarios if s != score},
-            f"over {year} epochs": [
+            f"over {months} epochs": [
                 "" if np.isnan(v) else f"{money(v)} ± {h / 1e6:.1f}M"
-                for v, h in zip(rows.long, rows.long_ci)
+                for v, h in zip(rows.short, rows.short_ci)
             ],
-            f"rank over {year}": ["" if np.isnan(v) else f"{v:.0f}" for v in rows.long_rank],
+            f"rank over {months}": ["" if np.isnan(v) else f"{v:.0f}" for v in rows.short_rank],
             "behind the best": [f"{v / 1e6:.1f}M" for v in rows.behind],
             "pays off from": [
                 "" if np.isnan(v) else "never" if np.isinf(v) else f"{v:.2f}×"
@@ -551,7 +551,9 @@ def _ranking(study, out, front):
         "",
         "One score per design: what its gains are worth at the values in `config.yaml` "
         "(`ranking`), minus its cost and what one actor could take by splitting into many "
-        f"DReps, in ADA a year, with the `{score}` reactions. An average over the reactions "
+        f"DReps, in ADA a year, with the `{score}` reactions, over {year} epochs (a year) of "
+        "paying at the programme's rate: pledge, delegation and registrations take time to "
+        "move, and a programme worth trying is one worth keeping. An average over the reactions "
         "would mostly be what the strongest give. With the weakest reactions "
         f"(`{floor['scenario']}`) a design may lose at most {floor['cost_share']:.0%} of its "
         "yearly cost; designs that lose more are ranked after all that do not. The values are "
@@ -562,9 +564,9 @@ def _ranking(study, out, front):
         f"splitting counts {loss:g}× on top of the cost. Paying nothing scores 0. Every design "
         "is scored on the same holdout seeds; ± is the 95% interval.",
         "",
-        f"*Over {year} epochs*: the same design run for a year with the `{score}` reactions, "
-        "paying at the same rate: what a lasting scheme would do, where the programme shows "
-        "six months. *Behind the best*: the most it falls short of the best design in any one "
+        f"*Over {months} epochs*: the same design over the programme's six months with the "
+        f"`{score}` reactions, what a first programme would show by its end, and its rank "
+        "there. *Behind the best*: the most it falls short of the best design in any one "
         "scenario. *Pays off from*: the share of these values at which its gains cover its cost "
         f"with the `{score}` reactions. *First*: how often it ranks first when every value moves "
         f"by up to {ranking.SHAKE:.0%} either way. *Gives up*: the guardrail it crosses.",
@@ -580,13 +582,13 @@ def _ranking(study, out, front):
         f"- Smallest shortfall in any scenario, inside the floor: `{least.scheme}`, never more "
         f"than {least.behind / 1e6:.1f}M ADA a year behind the best."
     )
-    ran = pilot[(pilot.scheme != BASELINE) & pilot.long.notna()]
+    ran = pilot[(pilot.scheme != BASELINE) & pilot.short.notna()]
     if len(ran):
-        best_long = ran.sort_values("long", ascending=False).iloc[0]
+        best_short = ran.sort_values("short", ascending=False).iloc[0]
         text.append(
-            f"- Best over {year} epochs: `{best_long.scheme}`, {money(best_long.long)} ADA a "
-            f"year (rank {pilot.index[pilot.scheme == best_long.scheme][0] + 1} over the "
-            "programme)."
+            f"- Best over the programme's {months} epochs: `{best_short.scheme}`, "
+            f"{money(best_short.short)} ADA a year (rank "
+            f"{pilot.index[pilot.scheme == best_short.scheme][0] + 1} over a year)."
         )
     if fork:
         others = ranking.table({n: designs[n] for n in fork}, value, loss, scenarios, rule)
@@ -634,13 +636,14 @@ def _shortlist(study, out):
     return [
         "## The leading designs, checked again",
         "",
-        f"The {len(names)} best designs inside the floor that need only CIP-159, simulated "
-        f"again on {config['seeds']} seeds no earlier step used: with each reaction strength, "
-        f"with the `central` reactions under other assumptions about behaviour ({variants}), "
-        f"and for a year (`central@year`). Net benefit in ADA a year at the ranking's values, "
+        f"The {len(names)} best designs inside the floor that need only CIP-159 and beat "
+        f"paying nothing, simulated again on {config['seeds']} seeds no earlier step used, "
+        "each over a year as ranked: "
+        "with each reaction strength and with the `central` reactions under other assumptions "
+        f"about behaviour ({variants}). Net benefit in ADA a year at the ranking's values, "
         "with the design's rank among these and paying nothing in brackets; *worst rank* is "
-        "its lowest rank in any of these checks. A design that leads only in the model the "
-        "search was tuned in falls here.",
+        "its lowest rank in any of these checks but `high`, which is the upside. A design "
+        "that leads only in the model the search was tuned in falls here.",
         "",
         _table(shown),
         "",

@@ -137,7 +137,7 @@ def test_config_values_are_ada_a_year_per_unit():
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
 def test_browser_ranking_matches_python(tmp_path):
     designs = ranking.inputs(runs(), SCENARIOS)
-    long = ranking.inputs(runs(), ["high"])  # stands in for the longer programme
+    short = ranking.inputs(runs(), ["high"])  # stands in for the programme's six months
     upper = np.triu_indices(len(SCENARIOS) * len(ranking.COLUMNS))
     one = np.triu_indices(len(ranking.COLUMNS))
     exported = {
@@ -145,8 +145,8 @@ def test_browser_ranking_matches_python(tmp_path):
             m=d["mean"].tolist(),
             c=d["cov"][upper].tolist(),
             s=d["split"],
-            l=long[n]["mean"][0].tolist(),
-            lc=long[n]["cov"][one].tolist(),
+            p=short[n]["mean"][0].tolist(),
+            pc=short[n]["cov"][one].tolist(),
         )
         for n, d in designs.items()
     }
@@ -158,7 +158,7 @@ def test_browser_ranking_matches_python(tmp_path):
         ".map((r) => ({ ...r, worthFrom: r.worthFrom === Infinity ? 'inf' : r.worthFrom }))));"
     )
     got = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
-    want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, long)
+    want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, short)
     assert [r["name"] or "unpaid" for r in got] == list(want.scheme)
     for row, (_, ref) in zip(got, want.iterrows()):
         assert row["score"] == pytest.approx(ref.score, rel=1e-9)
@@ -166,8 +166,8 @@ def test_browser_ranking_matches_python(tmp_path):
         assert row["by"] == pytest.approx(list(ref[SCENARIOS]), rel=1e-9)
         assert row["behind"] == pytest.approx(ref.behind, rel=1e-9)
         assert row["floor"] == bool(ref.floor)
-        assert row["long"] == pytest.approx(ref.long, rel=1e-9, abs=1e-6)
-        assert row["longCi"] == pytest.approx(ref.long_ci, rel=1e-9, abs=1e-6)
+        assert row["short"] == pytest.approx(ref.short, rel=1e-9, abs=1e-6)
+        assert row["shortCi"] == pytest.approx(ref.short_ci, rel=1e-9, abs=1e-6)
         if row["worthFrom"] is None:
             assert np.isnan(ref.worth_from)
         elif row["worthFrom"] == "inf":

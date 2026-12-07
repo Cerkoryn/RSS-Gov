@@ -317,7 +317,7 @@ def main(argv=None):
     p.set_defaults(run=cmd_site)
 
     p = sub.add_parser(
-        "rank", help="simulate every design on the holdout seeds, so all can be ranked together"
+        "rank", help="simulate every design for a year on the holdout seeds, so all can be ranked"
     )
     p.set_defaults(run=cmd_rank)
 

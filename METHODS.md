@@ -854,6 +854,11 @@ Only one design can be tried at a time, so designs are also put in order by one 
   (`split_gain`) is counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
+- Every ranked design is run for a year, 72 epochs (`ranking.epochs`), paying at the
+  programme's rate, in `low`, `central` and `high`, on the same holdout seeds; what follows
+  is read over that year. Pledge, delegation and registrations take time to move, so six
+  months shows mostly the start of what a design does, and a programme worth trying is one
+  worth keeping.
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
@@ -862,11 +867,9 @@ Only one design can be tried at a time, so designs are also put in order by one 
   that does not, and marked. With weak reactions nearly every paid design is a net cost, so
   the floor asks how much of the money is wasted if reactions turn out weak, not whether it
   pays off. `high` is shown as the upside.
-- *Over a year*: every ranked design is also run for 72 epochs (`ranking.long`), paying at
-  the same rate, with the `central` reactions, on the same holdout seeds. Six months is
-  what a first programme would show; a year is closer to what a lasting scheme would do,
-  since pledge, delegation and registrations take time to move. Both are reported; the
-  order is the six months'.
+- *Over six months*: the net benefit over the programme itself (36 epochs) with the
+  `central` reactions is reported beside the score: what a first programme would show by
+  its end. The two can put designs in different orders (`LESSONS.md`).
 
 What a gain is worth is a judgement, not a measurement. The starting values give each
 axis's whole `scale` range the same worth as the whole cost range, 25M ADA a year: 1M ADA
@@ -889,9 +892,10 @@ any other, and marked. No other penalty is added.
 
 Every design is scored on the same holdout seeds, so differences are paired and the 95%
 interval comes from the spread across seeds. The search's finalists and the proposals are
-simulated on them already; `rss-gov rank` simulates every other design in the experiment
-on them too, and simulates a design again when the calibration, the holdout seeds or its
-rule change. Three checks show how firm the order is:
+simulated on them over the programme already; `rss-gov rank` simulates every other design
+in the experiment on them too, every design on them for a year, and a design again when
+the calibration, the holdout seeds or its rule change. Three checks show how firm the order
+is:
 
 - *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
   falls short of the best design for that scenario; the largest of those. A design with little regret is a safe
@@ -909,15 +913,17 @@ rule change. Three checks show how firm the order is:
   stated values at which the design *pays off*, and the results page draws the lines of the
   leading designs so that one can see where the leader changes.
 
-The search still maximises hypervolume. That keeps every kind of trade-off on the table,
-so the ranking stays meaningful when someone changes the values.
+The search still maximises hypervolume, over the programme's six months. That keeps every
+kind of trade-off on the table, so the ranking stays meaningful when someone changes the
+values; a search over a year would take twice as long.
 
 ### The leading designs, checked again (`shortlist.py`)
 
 The ranking reads one model, refined over many rounds, on one set of holdout seeds, and the
 designs at its top were in part found by searching that model. So `rss-gov shortlist`
 takes the 12 best designs inside the floor that need only CIP-159 and simulates them
-again, with paying nothing, on 100 seeds no earlier step uses (from 2,000,000):
+again, with paying nothing, on 100 seeds no earlier step uses (from 2,000,000), each over
+the ranking's year:
 
 - with `low`, `central` and `high`;
 - with each reaction alone (`voting_only` and the others): which reactions a design's gains
@@ -927,12 +933,13 @@ again, with paying nothing, on 100 seeds no earlier step uses (from 2,000,000):
   beyond 10 points a year (`max_yield_pp`, against 50), pay at most doubles registrations
   (`entry_cap` 2, against 8), and a considered vote costs 200 ADA of effort (against 50);
 - with `central` but delegators chasing yield as readily as stake-pool delegators leave a
-  pool that pays less (`delegator_response` 2, see *Response channels*);
-- over a year with `central`.
+  pool that pays less (`delegator_response` 2, see *Response channels*).
 
-Each check gives every design's net benefit and its rank among these. The report lists
-each design's worst rank over all checks but the single reactions: a design whose lead
-holds only in the model it was tuned in shows it here.
+Only designs that beat paying nothing are taken. Each check gives every design's net
+benefit and its rank among these. The report lists each design's worst rank over the
+checks with the `low` and `central` reactions, as the ranking judges them (`high` is the
+upside; a single reaction shows what the gains rest on): a design whose lead holds only in
+the model it was tuned in shows it here.
 
 ## Proposed designs: community and agents
 

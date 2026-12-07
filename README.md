@@ -43,8 +43,8 @@ on it. Every scheme pays only for explicit votes (Yes, No and Abstain count alik
 | Search the rule family; judge finalists on unseen seeds | `rss-gov search` | chain data + assumed response |
 | Test designs proposed by a person or an AI agent | `rss-gov try candidates.yaml` | same |
 | Let an AI agent propose and test designs (never run by `all`) | `rss-gov research --rounds N` | same |
-| Simulate every other design on the same unseen seeds, to rank all of them by net benefit, and every design for a year | `rss-gov rank` | same |
-| Check the leading designs on fresh seeds, each reaction alone, other behaviour rules and a year | `rss-gov shortlist` | same |
+| Simulate every design for a year on the same unseen seeds, to rank all of them by net benefit, and every other design over six months beside them | `rss-gov rank` | same |
+| Check the leading designs for a year on fresh seeds, with each reaction alone and other behaviour rules | `rss-gov shortlist` | same |
 | Write `results/report.md` with figures, and the results site in `results/site/` | `rss-gov report` | |
 | Check and store a proposal (YAML or a GitHub issue) | `rss-gov submit` | |
 

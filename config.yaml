@@ -167,10 +167,10 @@ guardrails:
   no_axis_worse_than_unpaid: true # cost and Sybil risk excepted: they are exact trade-offs
 
 # One score to rank designs by: net benefit in ADA a year with the central reactions
-# (`score`). An average over the reactions would mostly be what the strongest give. With the
-# weakest reactions (`floor`) a design may lose at most `cost_share` of its yearly cost;
-# designs that lose more rank after all that do not. `long`: every ranked design is also run
-# for this many epochs (a year), paying at the same rate, with the central reactions. What an improvement is worth is a judgement, not a measurement: these
+# (`score`), over `epochs` (a year) of paying at the programme's rate. An average over the
+# reactions would mostly be what the strongest give. With the weakest reactions (`floor`) a
+# design may lose at most `cost_share` of its yearly cost; designs that lose more rank after
+# all that do not. What an improvement is worth is a judgement, not a measurement: these
 # are starting values, and the site lets anyone change them. They give each axis's whole
 # `scale` range the worth of the whole cost range (25M ADA a year), so no axis counts for
 # more than another to begin with. Cost counts as itself. The ADA one actor could take by
@@ -182,9 +182,9 @@ ranking:
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold 2/3 of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of the power backed by pledge
   sybil_loss: 1.0
+  epochs: 72               # a year: every ranked design is run this long, in every scenario
   score: central
   floor: {scenario: low, cost_share: 0.25}
-  long: {epochs: 72}
 
 experiment:
   seeds: 100
@@ -438,8 +438,8 @@ experiment:
 
 # The last check of the leading designs (`rss-gov shortlist`): the `size` best inside the
 # ranking's floor that need no other hard fork, on `seeds` fresh seeds from `seed_offset`,
-# in each scenario below, at central strength under each variant of the assumptions (rules
-# of behaviour no history can fit), and over the ranking's longer programme.
+# in each scenario below and at central strength under each variant of the assumptions
+# (rules of behaviour no history can fit), every check over the ranking's year.
 shortlist:
   size: 12
   seeds: 100
@@ -461,7 +461,7 @@ site:
 search:
   seeds: 16
   generations: 20
-  scenarios: [central]      # the front the search climbs: what the ranking scores
+  scenarios: [central]      # the front the search climbs, over the programme (six months)
   population: 24
   holdout_seeds: 100
   budgets_ada: [1000000, 2500000, 5000000, 10000000]

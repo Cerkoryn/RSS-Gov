@@ -477,17 +477,16 @@ def build(study):
     search_note = net = None
     if found is not None:
         value, loss = scoring.values(config)
-        extra = [scoring.stored(study, holdout), *[runs for _, _, runs in community.values()]]
-        inputs = scoring.inputs(pd.concat([holdout, *extra]), ranking)
+        proposed = [runs for _, _, runs in community.values()]
+        inputs, short = scoring.designs(study, holdout, proposed)
         score = config["ranking"]["score"]
-        long = scoring.inputs(scoring.stored(study, holdout, long=True), [score])
         upper = np.triu_indices(len(ranking) * len(scoring.COLUMNS))
         one = np.triu_indices(len(scoring.COLUMNS))
 
         def design(n, d):
             out = dict(m=d["mean"].tolist(), c=d["cov"][upper].tolist(), s=d["split"])
-            if n in long:
-                out.update(l=long[n]["mean"][0].tolist(), lc=long[n]["cov"][one].tolist())
+            if n in short:
+                out.update(p=short[n]["mean"][0].tolist(), pc=short[n]["cov"][one].tolist())
             return out
 
         net = dict(
@@ -498,7 +497,7 @@ def build(study):
             rule=scoring.rule(config, ranking),
             floor=config["ranking"]["floor"],
             score_scenario=score,
-            long_epochs=scoring.long_epochs(config),
+            epochs=scoring.epochs(config),  # what is ranked: a year; `p` is the programme
             designs={n: design(n, d) for n, d in inputs.items()},
         )
         search_note = dict(

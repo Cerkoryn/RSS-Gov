@@ -1,9 +1,10 @@
 // Net benefit in ADA a year, recomputed in the browser when a visitor changes what an
 // improvement is worth: a line-by-line port of ranking.py. tests/test_ranking.py runs both
 // on the same numbers and requires the same answers, so change the two together.
-// A design d is { m: mean change per scenario [gains..., cost], c: covariance of those
-// means (upper triangle, row by row), s: share of the budget one actor gains by splitting,
-// and, where it was run over the longer programme, l and lc: the same for that run }.
+// A design d is { m: mean change per scenario over a year [gains..., cost], c: covariance of
+// those means (upper triangle, row by row), s: share of the budget one actor gains by
+// splitting, and, where it was run over the programme (six months), p and pc: the same for
+// that run with the score's reactions }.
 // rule: { score: scenario the score is read in, floor: scenario of the floor, share: the most
 // of its cost a design may lose there }.
 const Ranking = (() => {
@@ -45,7 +46,7 @@ const Ranking = (() => {
 
   // Every design ranked, paying nothing (name null) as a row at zero: first those inside the
   // floor, by net benefit in the score's scenario, then those outside it.
-  // floor: inside the floor. long, longCi: net benefit over the longer programme, if run.
+  // floor: inside the floor. short, shortCi: net benefit over the programme, if run.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
@@ -53,17 +54,17 @@ const Ranking = (() => {
     const names = Object.keys(designs);
     const rows = names.map((name) => {
       const d = designs[name], { by, half } = score(d, value, loss);
-      const row = { name, by, score: by[rule.score], ci: half[rule.score], long: null, longCi: null };
+      const row = { name, by, score: by[rule.score], ci: half[rule.score], short: null, shortCi: null };
       row.floor = inside(by, d.m.map((r) => r[3]), rule);
-      if (d.l) {
-        const l = score(d, value, loss, 1, [d.l], d.lc);
-        row.long = l.by[0];
-        row.longCi = l.half[0];
+      if (d.p) {
+        const p = score(d, value, loss, 1, [d.p], d.pc);
+        row.short = p.by[0];
+        row.shortCi = p.half[0];
       }
       return row;
     });
     const S = names.length ? designs[names[0]].m.length : 3;
-    rows.push({ name: null, by: new Array(S).fill(0), score: 0, ci: 0, floor: true, long: 0, longCi: 0 });
+    rows.push({ name: null, by: new Array(S).fill(0), score: 0, ci: 0, floor: true, short: 0, shortCi: 0 });
     const best = [...Array(S).keys()].map((s) => Math.max(...rows.map((r) => r.by[s])));
     const means = [...names.map((nm) => designs[nm].m), [...Array(S)].map(() => [0, 0, 0, 0])];
     const split = [...names.map((nm) => designs[nm].s), 0];

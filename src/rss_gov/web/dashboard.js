@@ -278,7 +278,7 @@ function compareTable() {
   const head = h("tr", {}, h("thead", {}, table));
   const sortable = (th, key, label) => sortHeading(th, label, key, v, setSort, key === "name" || key === "breaks" || (AX[key] && AX[key].better !== "higher"));
   sortable(h("th", {}, head), "name", "Design");
-  if (D.ranking) sortable(h("th", { className: "num", title: "What the design's gains are worth, minus its cost, in ADA a year, at the weights in the Ranking tab, with the medium reactions. Paying nothing is 0." }, head), "net", "Net benefit");
+  if (D.ranking) sortable(h("th", { className: "num", title: "What the design's gains are worth, minus its cost, in ADA a year, at the weights in the Ranking tab, with the medium reactions, over a year of paying. Paying nothing is 0." }, head), "net", "Net benefit");
   for (const a of D.axes) sortable(h("th", { className: "num", title: `${a.question}. ${a.better === "higher" ? "More" : "Less"} is better.` }, head), a.name, a.short);
   sortable(h("th", {}, head), "breaks", "Gives up");
   const body = h("tbody", {}, table);
@@ -361,7 +361,7 @@ function detail() {
     if (i >= 0) {
       const r = rows[i];
       h("p", { className: "small", style: "margin:10px 0 0" }, h("div", {}, host),
-        `Ranks ${i + 1} of ${rows.length} by net benefit: ${money(r.score)} ADA a year (±${ada(r.ci)}), ` +
+        `Ranks ${i + 1} of ${rows.length} by net benefit over a year: ${money(r.score)} ADA a year (±${ada(r.ci)}), ` +
         `${SCEN_SHORT.low.toLowerCase()} ${money(r.by[0])}, ${SCEN_SHORT.central.toLowerCase()} ${money(r.by[1])}, ${SCEN_SHORT.high.toLowerCase()} ${money(r.by[2])}, at the weights in the Ranking tab.`);
     }
   }
@@ -1035,6 +1035,7 @@ function rankList(rows) {
   h("h3", {}, tr, "Ranked by net benefit");
   info(tr, [
     "Each design's gains, at the weights on the right, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
+    `Every design is run for a year (${NET.epochs} epochs), paying at the same rate as over the six months shown elsewhere: pledge, delegation and new DReps take time to move. Hover over a design for its six months.`,
     "Weak, medium and strong: the same under each reaction to rewards. The ranking uses the medium one; ± is its 95% interval over the same simulated runs for every design.",
     `With weak reactions a design may lose at most ${pct(NET.floor.cost_share)} of its yearly cost. Designs that lose more are ranked after all the others, marked “Fails with weak reactions”.`,
     "Only the designs switched on above the chart are ranked. A red ▼ before a name marks a design that is worse than paying nothing on that measure under some reaction: it crosses the guardrail.",
@@ -1072,8 +1073,8 @@ function rankList(rows) {
     if (s) {
       const w = r.worthFrom;
       b.title = [
-        `${pretty(s.name)}: ${money(r.score)} ADA a year (95% ${money(r.score - r.ci)} to ${money(r.score + r.ci)}).`,
-        r.long === null ? null : `Over a year (${NET.long_epochs} epochs), medium reactions: ${money(r.long)} ADA a year (±${ada(r.longCi)}).`,
+        `${pretty(s.name)}: ${money(r.score)} ADA a year over a year (95% ${money(r.score - r.ci)} to ${money(r.score + r.ci)}).`,
+        r.short === null ? null : `Over the first six months (${D.meta.epochs} epochs), medium reactions: ${money(r.short)} ADA a year (±${ada(r.shortCi)}).`,
         `Falls at most ${ada(r.behind)} ADA a year behind the best design under any one reaction.`,
         w === Infinity ? "Its gains would not cover its cost at any weight." : `Worth its cost once every weight is ${num(w, 2)}× the one set.`,
         `First in ${pct(r.first)} of draws when every value moves by up to ${pct(NET.shake)}.`,

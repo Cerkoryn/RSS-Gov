@@ -75,6 +75,13 @@ generations. The 12 best inside the floor that need only CIP-159 (6 in R11) are 
 again on seeds 2,000,000 to 2,000,099 (`shortlist`). Every number moved; where a lesson cites
 R10 or earlier, its sizes in `central` and `high` rest on the stronger reaction to yield,
 and those resting on delegators moving are about a third as large in `central` now (L45).
+**R12** = 2026-12-07, the same data and model, ranked over a year: every design is run for
+72 epochs in `low`, `central` and `high` on the holdout seeds, the score is `central` over
+that year and the floor is `low` over that year (still 25% of cost); six months stand
+beside it. The shortlist takes only designs that also beat paying nothing, runs every check
+over a year, and gives the worst rank over the `low` and `central` checks. The search was
+not rerun (it still climbs six months). Every six-month number, and every `central` number
+over a year, is R11's to the last digit (L48, L49).
 Checks
 outside the pipeline say "ad hoc" and give their seeds. "DReps" below is the number
 of DReps holding two thirds of the voting power: more is more decentralised.
@@ -930,4 +937,36 @@ the rules of behaviour, and they buy little.** *Holds (R11); rests on the voting
 - Why: with yield chasing at the stake-pool estimate, voting is the one reaction that pays
   within six months at these values; how much effort a considered vote costs decides
   whether it covers the pay, so a trial must measure turnout against pay.
+- R12, over a year: two designs that pay delegators are now inside the floor, both with
+  pots tied to pledge and so small: `skip_top20_min_pledge_by_power_1x_rate5` (80% to
+  delegators, at most 5% of pledge a year) +0.48M with `central` (+0.28M on fresh seeds,
+  +1.46M there with `delegator_response` 2) and `pledge_contest_delegators_rate5` +0.23M
+  (−0.20M on fresh seeds). The claim holds for every design that pays delegators much.
+  On fresh seeds over a year `exclude_k_pay_n` is first in `low`, `central` and under
+  every change of the rules of behaviour but two, where it is second (worst rank 2).
 
+**L48. Over a year, designs that pay delegators lose less with weak reactions, but still
+about half their cost.** *Holds (R12); rests on the reaction per point of yield.*
+- Evidence (R12, `low`, six months against a year, ADA a year, share of cost lost in
+  brackets): `skip_top30_by_power_1x_not_top50` −6.90M (68%) against −4.67M (46%);
+  `g7_14` −13.3M (66%) against −9.98M (49%); `g12_9` −1.23M (60%) against −0.87M (43%).
+  The same designs with `central` over a year: +4.26M, +4.27M, +2.58M; with `high`
+  +23.5M, +28.8M, +14.2M. Inside a floor of 25% of cost, 16 of 207 designs that need only
+  CIP-159, led by `g19_13` (+0.87M); inside 50%, 30, led by `g7_14` and
+  `skip_top30_by_power_1x_not_top50` (+4.3M, the second at half the cost).
+- Why: the gains come from delegators moving, which add up over the programme (L45, L46);
+  with `low` (0.14 per point) they still add up too slowly to pay for what is spent from the
+  first epoch. A floor stated as a share of cost asks less of a cheap design in ADA: `g12_9`
+  loses less in `low` (0.87M) than a 25% floor allows `g7_14` to lose (5.1M).
+
+**L49. Among the designs inside the floor, leads of a few hundred thousand ADA a year on the
+holdout seeds do not survive fresh seeds.** *Holds (R12).*
+- Evidence (R12, `central` over a year, holdout against seeds 2,000,000 to 2,000,099):
+  `g19_13`, first on the holdout, +0.87M against +0.21M; `pledge_contest_rate2` +0.51M
+  against +0.05M; the `pledge_contest_rate5_hold*` designs +0.19M to +0.22M against −0.21M
+  to −0.25M; `skip_top20_min_pledge_by_power_1x_rate5` +0.48M against +0.28M. Those that
+  held: `g1_1` +0.27M against +0.33M, `exclude_k_pay_n` +0.27M against +0.36M. Each
+  interval is about ±0.2M to ±0.3M.
+- Why: the ranking picks the best of 300 designs on one set of seeds, so the designs at its
+  top are those the seeds happened to favour, and a search finalist was picked twice. The
+  order of small gains is read from the fresh seeds, not the holdout.

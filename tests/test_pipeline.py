@@ -30,7 +30,7 @@ def study(pull, monkeypatch):
     config["programme"]["epochs"] = 6
     config["experiment"].update(seeds=3, fees_ada=[50_000])
     config["search"].update(seeds=2, generations=1, population=4, holdout_seeds=3)
-    config["ranking"]["long"]["epochs"] = 12
+    config["ranking"]["epochs"] = 12
     config["shortlist"].update(size=2, seeds=2)
     data = dataset.load(pull)
     params = make_params()
@@ -253,10 +253,11 @@ def test_rank_simulates_every_design_on_the_holdout_seeds_once(study):
     ranking.fill(study, said.append, processes=1)
     assert said[-1].endswith(" 0 to simulate") and path.stat().st_mtime_ns == before
     assert ranking.stored(study, holdout.assign(seed=holdout.seed + 1)).empty
-    # every ranked design, unpaid too, over the longer programme with the central reactions
-    long = ranking.stored(study, holdout, long=True)
-    assert paid <= set(long.scheme) and set(long.scenario) == {"central"}
-    assert all("l" in designs[n] for n in paid)
+    # every ranked design, unpaid too, over a year in every scenario: what is ranked; the
+    # programme's six months stand beside it
+    year = ranking.stored(study, holdout, long=True)
+    assert paid <= set(year.scheme) and set(year.scenario) == set(study.ranking_scenarios)
+    assert all("p" in designs[n] for n in paid)
 
 
 def test_the_shortlist_checks_the_leaders_on_fresh_seeds(study):
@@ -267,7 +268,7 @@ def test_the_shortlist_checks_the_leaders_on_fresh_seeds(study):
     runs = pd.read_parquet(study.results / shortlist.RUNS)
     assert runs.seed.min() == study.config["shortlist"]["seed_offset"]
     names = [c[0] for c in shortlist.checks(study.config)]
-    assert set(table.check) == set(names) and "central@year" in names
+    assert set(table.check) == set(names)
     assert len(set(table.scheme)) == study.config["shortlist"]["size"] + 1  # and paying nothing
     assert "## The leading designs, checked again" in "\n".join(
         report._shortlist(study, study.results)

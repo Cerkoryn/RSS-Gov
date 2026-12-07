@@ -3,8 +3,9 @@
 The ranking reads one model, tuned over many rounds, on one set of holdout seeds. Here the
 leading designs that run without another hard fork are simulated again on fresh seeds:
 with each reaction strength, with each reaction alone (which reactions their gains rest
-on), with variants of the behaviour rules that are assumptions rather than fits, and for a
-year. A design that holds up only in the model it was tuned in shows it here.
+on), and with variants of the behaviour rules that are assumptions rather than fits, each
+over the ranking's year. A design that holds up only in the model it was tuned in shows it
+here.
 """
 
 from dataclasses import replace
@@ -19,23 +20,23 @@ TABLE = "shortlist.csv"
 
 
 def checks(config):
-    """(name, scenario, overrides, epochs) for every check. A variant's overrides change
-    the model's assumptions; under `scenario`, the central reactions themselves."""
+    """(name, scenario, overrides) for every check. A variant's overrides change the model's
+    assumptions; under `scenario`, the central reactions themselves."""
     s = config["shortlist"]
-    out = [(name, name, {}, None) for name in s["scenarios"]]
-    out += [(f"central@{v}", "central", over, None) for v, over in s["variants"].items()]
-    out.append(("central@year", "central", {}, ranking.long_epochs(config)))
+    out = [(name, name, {}) for name in s["scenarios"]]
+    out += [(f"central@{v}", "central", over) for v, over in s["variants"].items()]
     return out
 
 
 def chosen(study):
-    """The leading designs inside the floor that need no other hard fork, by score."""
+    """The leading designs inside the floor that need no other hard fork and beat paying
+    nothing, by score."""
     holdout = pd.read_parquet(study.results / "search_holdout_runs.parquet")
     table = ranking.ranking_table(study, holdout, _proposal_runs(study, holdout))
     schemes = {s.name: s for s in ranking.ranked(study)}
     names = [
         n
-        for n in table[table.floor].scheme
+        for n in table[table.floor & (table.score > 0)].scheme
         if n in schemes and schemes[n].feasibility()["pilot_testable"]
     ]
     return [schemes[n] for n in names[: int(study.config["shortlist"]["size"])]]
@@ -53,11 +54,13 @@ def run(study, log=print, processes=None):
     first = int(config["seed_offset"])
     seeds = range(first, first + int(config["seeds"]))
     schemes = study.schemes([BASELINE]) + designs
+    epochs = ranking.epochs(study.config)
     log(
-        f"{len(designs)} designs on {len(seeds)} fresh seeds: " + ", ".join(d.name for d in designs)
+        f"{len(designs)} designs on {len(seeds)} fresh seeds over {epochs} epochs: "
+        + ", ".join(d.name for d in designs)
     )
     parts = []
-    for name, scenario, over, epochs in checks(study.config):
+    for name, scenario, over in checks(study.config):
         over = dict(over)
         reactions = over.pop("scenario", {})
         model_study = replace(study, params=replace(study.params, **over)) if over else study
@@ -93,11 +96,23 @@ def summarise(study, runs):
     return frame
 
 
+def judged(config):
+    """The checks a design is judged on: those with the reactions the ranking scores or
+    floors on. The strongest reactions are the upside, and one reaction alone shows only
+    what the gains rest on."""
+    r = config["ranking"]
+    return [
+        name
+        for name, scenario, _ in checks(config)
+        if scenario in (r["score"], r["floor"]["scenario"])
+    ]
+
+
 def robust(table, config):
-    """Per design: the worst rank and least net benefit over the checks that are not one
-    reaction alone, and the net benefit with each reaction alone."""
+    """Per design: the worst rank and least net benefit over the checks it is judged on,
+    and the net benefit with each reaction alone."""
     alone = [c for c in config["shortlist"]["scenarios"] if c.endswith("_only")]
-    whole = table[~table.check.isin(alone)]
+    whole = table[table.check.isin(judged(config))]
     out = whole.groupby("scheme").agg(worst_rank=("rank", "max"), least=("net", "min"))
     for c in alone:
         out[c] = table[table.check == c].set_index("scheme").net
