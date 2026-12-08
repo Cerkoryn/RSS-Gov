@@ -184,7 +184,7 @@ ranking:
   sybil_loss: 1.0
   epochs: 72               # a year: every ranked design is run this long, in every scenario
   score: central
-  floor: {scenario: low, cost_share: 0.25}
+  floor: {scenario: low, cost_share: 0.5}
 
 experiment:
   seeds: 100

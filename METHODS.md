@@ -863,10 +863,11 @@ Only one design can be tried at a time, so designs are also put in order by one 
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
 - *The floor*: with the `low` reactions a design may lose at most a stated share of its
-  yearly cost (`ranking.floor`, 25%). Designs that lose more are ranked after every design
+  yearly cost (`ranking.floor`, 50%). Designs that lose more are ranked after every design
   that does not, and marked. With weak reactions nearly every paid design is a net cost, so
   the floor asks how much of the money is wasted if reactions turn out weak, not whether it
-  pays off. `high` is shown as the upside.
+  pays off. `low` is a harsh case: its reaction to yield is a quarter of what stake-pool
+  delegators show when choosing a pool. `high` is shown as the upside.
 - *Over six months*: the net benefit over the programme itself (36 epochs) with the
   `central` reactions is reported beside the score: what a first programme would show by
   its end. The two can put designs in different orders (`LESSONS.md`).

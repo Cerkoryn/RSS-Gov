@@ -81,7 +81,8 @@ that year and the floor is `low` over that year (still 25% of cost); six months 
 beside it. The shortlist takes only designs that also beat paying nothing, runs every check
 over a year, and gives the worst rank over the `low` and `central` checks. The search was
 not rerun (it still climbs six months). Every six-month number, and every `central` number
-over a year, is R11's to the last digit (L48, L49).
+over a year, is R11's to the last digit (L48, L49). **R13** = the same day, R12 with the
+floor at 50% of cost; nothing was simulated again but the shortlist, whose designs changed.
 Checks
 outside the pipeline say "ad hoc" and give their seeds. "DReps" below is the number
 of DReps holding two thirds of the voting power: more is more decentralised.
@@ -316,6 +317,11 @@ reaction per point of yield.*
   when six months end, while the cost is paid from the start (L11). Pool delegators leave a
   pool that pays less about four times as readily as their choices suggest (2.3 per point),
   which is why a trial has to measure this reaction before delegator pay can be judged.
+- R13, fresh seeds over a year: `skip_top30_by_power_1x_not_top50` +3.95M ± 0.52M with
+  `central`; with yield chasing alone −3.02M, with any other reaction alone about −9M (its
+  whole cost); with `delegator_response` 2 +33.9M. `g7_14` and `g12_9` are the same in
+  kind. The gains rest on delegators moving and grow when DReps react too, so no one
+  reaction measured alone would show them.
 
 ## Pledge
 
@@ -958,6 +964,10 @@ about half their cost.** *Holds (R12); rests on the reaction per point of yield.
   with `low` (0.14 per point) they still add up too slowly to pay for what is spent from the
   first epoch. A floor stated as a share of cost asks less of a cheap design in ADA: `g12_9`
   loses less in `low` (0.87M) than a 25% floor allows `g7_14` to lose (5.1M).
+- R13: with the floor at 50% they are inside it and lead: 30 of 207 designs that need only
+  CIP-159 are inside. On fresh seeds `g12_9` has the best worst rank (7 of 13, against 9 for
+  `skip_top30_by_power_1x_not_top50` and 13 for `g7_14`), because it loses least in `low`
+  (−0.97M against −5.16M and −10.26M), and stays +0.86M when a vote costs 200 ADA.
 
 **L49. Among the designs inside the floor, leads of a few hundred thousand ADA a year on the
 holdout seeds do not survive fresh seeds.** *Holds (R12).*
@@ -970,3 +980,8 @@ holdout seeds do not survive fresh seeds.** *Holds (R12).*
 - Why: the ranking picks the best of 300 designs on one set of seeds, so the designs at its
   top are those the seeds happened to favour, and a search finalist was picked twice. The
   order of small gains is read from the fresh seeds, not the holdout.
+- R13, fresh seeds over a year: the large leads hold. `skip_top30_by_power_1x_not_top50`
+  +4.26M on the holdout against +3.95M ± 0.52M, `g7_14` +4.27M against +3.76M, `g12_9`
+  +2.58M against +2.33M ± 0.35M, `pledge_contest_delegators_skip20_rate10` +1.44M against
+  +1.13M. The small ones did not: `skip_top20_min_pledge_by_power_2m5` +1.22M against
+  +0.73M, `g13_5` +0.49M against −0.15M.
