@@ -1,10 +1,10 @@
 // Net benefit in ADA a year, recomputed in the browser when a visitor changes what an
 // improvement is worth: a line-by-line port of ranking.py. tests/test_ranking.py runs both
 // on the same numbers and requires the same answers, so change the two together.
-// A design d is { m: mean change per scenario over a year [gains..., cost], c: covariance of
-// those means (upper triangle, row by row), s: share of the budget one actor gains by
-// splitting, and, where it was run over the programme (six months), p and pc: the same for
-// that run with the score's reactions }.
+// A design d is { m: mean change per scenario over the programme [gains..., cost], c:
+// covariance of those means (upper triangle, row by row), s: share of the budget one actor
+// gains by splitting, and, where it was run over the first six months, p and pc: the same
+// for that run with the score's reactions }.
 // rule: { score: scenario the score is read in, floor: scenario of the floor, share: the most
 // of its cost a design may lose there }.
 const Ranking = (() => {
@@ -46,7 +46,7 @@ const Ranking = (() => {
 
   // Every design ranked, paying nothing (name null) as a row at zero: first those inside the
   // floor, by net benefit in the score's scenario, then those outside it.
-  // floor: inside the floor. short, shortCi: net benefit over the programme, if run.
+  // floor: inside the floor. short, shortCi: net benefit over the first six months, if run.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
