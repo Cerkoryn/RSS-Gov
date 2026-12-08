@@ -30,7 +30,7 @@ def study(pull, monkeypatch):
     config["programme"]["epochs"] = 6
     config["experiment"].update(seeds=3, fees_ada=[50_000])
     config["search"].update(seeds=2, generations=1, population=4, holdout_seeds=3)
-    config["ranking"]["epochs"] = 12
+    config["ranking"]["short_epochs"] = 3
     config["shortlist"].update(size=2, seeds=2)
     data = dataset.load(pull)
     params = make_params()
@@ -253,17 +253,28 @@ def test_rank_simulates_every_design_on_the_holdout_seeds_once(study):
     ranking.fill(study, said.append, processes=1)
     assert said[-1].endswith(" 0 to simulate") and path.stat().st_mtime_ns == before
     assert ranking.stored(study, holdout.assign(seed=holdout.seed + 1)).empty
-    # every ranked design, unpaid too, over a year in every scenario: what is ranked; the
-    # programme's six months stand beside it
-    year = ranking.stored(study, holdout, long=True)
-    assert paid <= set(year.scheme) and set(year.scenario) == set(study.ranking_scenarios)
+    # every ranked design, unpaid too, over the programme's first months with the score's
+    # reactions, beside what is ranked
+    short = ranking.stored(study, holdout, short=True)
+    assert paid <= set(short.scheme) and set(short.scenario) == {study.config["ranking"]["score"]}
     assert all("p" in designs[n] for n in paid)
 
 
-def test_the_shortlist_checks_the_leaders_on_fresh_seeds(study):
+def test_the_shortlist_checks_the_leaders_on_fresh_seeds(study, monkeypatch):
     from rss_gov import ranking, report, shortlist
 
     ranking.fill(study, QUIET, processes=1)
+    holdout = pd.read_parquet(study.results / "search_holdout_runs.parquet")
+    ranked = ranking.ranking_table(study, holdout)
+    inside = set(ranked[ranked.floor & (ranked.score > 0)].scheme)
+    leaders = shortlist.chosen(study)
+    assert all(s.name in inside and s.feasibility()["pilot_testable"] for s in leaders)
+    # a few epochs of a tiny world may leave no design beating paying nothing: check two
+    # paid designs anyway
+    paid = [s for s in ranking.ranked(study) if s.feasibility()["pilot_testable"]]
+    monkeypatch.setattr(
+        shortlist, "chosen", lambda study: paid[: study.config["shortlist"]["size"]]
+    )
     table = shortlist.run(study, QUIET, processes=1)
     runs = pd.read_parquet(study.results / shortlist.RUNS)
     assert runs.seed.min() == study.config["shortlist"]["seed_offset"]

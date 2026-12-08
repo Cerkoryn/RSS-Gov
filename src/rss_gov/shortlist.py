@@ -4,7 +4,7 @@ The ranking reads one model, tuned over many rounds, on one set of holdout seeds
 leading designs that run without another hard fork are simulated again on fresh seeds:
 with each reaction strength, with each reaction alone (which reactions their gains rest
 on), and with variants of the behaviour rules that are assumptions rather than fits, each
-over the ranking's year. A design that holds up only in the model it was tuned in shows it
+over the programme. A design that holds up only in the model it was tuned in shows it
 here.
 """
 
@@ -54,9 +54,8 @@ def run(study, log=print, processes=None):
     first = int(config["seed_offset"])
     seeds = range(first, first + int(config["seeds"]))
     schemes = study.schemes([BASELINE]) + designs
-    epochs = ranking.epochs(study.config)
     log(
-        f"{len(designs)} designs on {len(seeds)} fresh seeds over {epochs} epochs: "
+        f"{len(designs)} designs on {len(seeds)} fresh seeds over {study.epochs} epochs: "
         + ", ".join(d.name for d in designs)
     )
     parts = []
@@ -67,7 +66,7 @@ def run(study, log=print, processes=None):
         if reactions:
             changed = replace(study.scenarios[scenario], **reactions)
             model_study = replace(model_study, scenarios={**study.scenarios, scenario: changed})
-        runs = experiment.evaluate(model_study, schemes, [scenario], seeds, processes, epochs)
+        runs = experiment.evaluate(model_study, schemes, [scenario], seeds, processes)
         parts.append(runs.assign(scenario=name))
         log(f"  {name}: done")
     runs = pd.concat(parts, ignore_index=True)

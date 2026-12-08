@@ -43,14 +43,14 @@ on it. Every scheme pays only for explicit votes (Yes, No and Abstain count alik
 | Search the rule family; judge finalists on unseen seeds | `rss-gov search` | chain data + assumed response |
 | Test designs proposed by a person or an AI agent | `rss-gov try candidates.yaml` | same |
 | Let an AI agent propose and test designs (never run by `all`) | `rss-gov research --rounds N` | same |
-| Simulate every design for a year on the same unseen seeds, to rank all of them by net benefit, and every other design over six months beside them | `rss-gov rank` | same |
-| Check the leading designs for a year on fresh seeds, with each reaction alone and other behaviour rules | `rss-gov shortlist` | same |
+| Simulate every design on the same unseen seeds, to rank all of them by net benefit, and over its first six months beside that | `rss-gov rank` | same |
+| Check the leading designs on fresh seeds, with each reaction alone and other behaviour rules | `rss-gov shortlist` | same |
 | Write `results/report.md` with figures, and the results site in `results/site/` | `rss-gov report` | |
 | Check and store a proposal (YAML or a GitHub issue) | `rss-gov submit` | |
 
 `rss-gov all` runs everything after the download, stored proposals included. On an 8-core
-desktop the whole run takes several hours; one simulated six-month
-programme takes 0.1–0.25 seconds. `--processes` set to the number of physical cores is
+desktop the whole run takes several hours; one simulated year-long
+programme takes 0.2–0.5 seconds. `--processes` set to the number of physical cores is
 usually fastest: simulations gain little from a second thread per core.
 
 ## Quick start

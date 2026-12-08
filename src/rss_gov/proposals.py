@@ -41,9 +41,9 @@ FIELDS = [
         max=100_000_000,
         step=100_000,
         label="Budget over the whole programme",
-        help="Total ADA paid over the programme (36 epochs, about six months). The cost a "
-        "year is about twice this, plus a small fee per payment. 0 for a design paid only by "
-        "the proposer fee below.",
+        help="Total ADA paid over the programme (72 epochs, about a year). The cost a year is "
+        "about this, plus a small fee per payment. 0 for a design paid only by the proposer "
+        "fee below.",
     ),
     dict(
         name="fee_ada",

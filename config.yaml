@@ -5,9 +5,10 @@ data: data/pull
 pools: data/pools     # stake-pool history for the yield-chasing estimate (`rss-gov data pools`)
 results: results
 
+# A design pays at a steady rate for a year; every design is judged over that year.
 programme:
-  budget_ada: 5000000       # total paid over the programme
-  epochs: 36                # about six months
+  budget_ada: 10000000      # total paid over the programme
+  epochs: 72                # about a year
 
 # Definitions of measured quantities. Changing these changes what the numbers mean.
 conventions:
@@ -16,7 +17,7 @@ conventions:
   large_ada: 100000         # accounts at or above this get their own fitted move rate
   power_floor_ada: 1000     # keeps an empty DRep choosable by movers
   prior_strength: 2         # pseudo-actions of shrinkage in a DRep's vote rate
-  forecast_lag: 18          # epochs ahead that fitted vote rates must hold for (half the programme)
+  forecast_lag: 18          # epochs ahead that fitted vote rates must hold for (about three months)
 
 calibration:
   window_epochs: 40         # fit window; the held-out validation window has the same length
@@ -166,14 +167,14 @@ sybil:
 guardrails:
   no_axis_worse_than_unpaid: true # cost and Sybil risk excepted: they are exact trade-offs
 
-# One score to rank designs by: net benefit in ADA a year with the central reactions
-# (`score`), over `epochs` (a year) of paying at the programme's rate. An average over the
-# reactions would mostly be what the strongest give. With the weakest reactions (`floor`) a
-# design may lose at most `cost_share` of its yearly cost; designs that lose more rank after
-# all that do not. What an improvement is worth is a judgement, not a measurement: these
-# are starting values, and the site lets anyone change them. They give each axis's whole
-# `scale` range the worth of the whole cost range (25M ADA a year), so no axis counts for
-# more than another to begin with. Cost counts as itself. The ADA one actor could take by
+# One score to rank designs by: net benefit in ADA a year over the programme with the
+# central reactions (`score`). An average over the reactions would mostly be what the
+# strongest give. Beside it stands the same over the first `short_epochs` (six months).
+# With the weakest reactions (`floor`) a design may lose at most `cost_share` of its yearly
+# cost; designs that lose more rank after all that do not. What an improvement is worth is
+# a judgement, not a measurement: these are starting values, and the site lets anyone
+# change them. They give each axis's whole `scale` range the worth of the whole cost range
+# (25M ADA a year), so no axis counts for more than another to begin with. Cost counts as itself. The ADA one actor could take by
 # splitting into many DReps (`split_gain` of the yearly cost) counts as lost on top of the
 # cost, `sybil_loss` ADA per ADA. Paying nothing scores 0.
 ranking:
@@ -182,7 +183,7 @@ ranking:
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold 2/3 of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of the power backed by pledge
   sybil_loss: 1.0
-  epochs: 72               # a year: every ranked design is run this long, in every scenario
+  short_epochs: 36         # six months: every design is also run this long, `score` reactions
   score: central
   floor: {scenario: low, cost_share: 0.5}
 
@@ -190,6 +191,7 @@ experiment:
   seeds: 100
   schemes:
     - unpaid
+    # Generic shapes, at the programme's budget.
     - proportional
     - equal
     - sqrt
@@ -213,233 +215,89 @@ experiment:
     - top_100_gated
     - delegators_first
     - delegator_count_sqrt
-    # Simple pledge soft caps with two settings: pay for the pledge behind the votes.
+    # This project's own: simple pledge soft caps, paying delegators to move away from the
+    # largest DReps, and a contest for the pot with pledge (METHODS.md, "Named designs").
     - pledge_soft_cap_skip20
     - pledge_soft_cap_skip10
     - pledge_soft_cap_capped
-    # Paying delegators to move away from the largest DReps (METHODS.md, "Named designs").
     - pledge_backed_delegators
     - skip_top20_delegators
     - haircut_top20_delegators
     - small_drep_delegators
     - delegators_not_top20
     - top100_delegators_not_top20
-    # The same rule at other budgets: what more or less money buys.
-    - {name: capped_1m, preset: capped, budget_ada: 1000000}
-    - {name: capped_2m5, preset: capped, budget_ada: 2500000}
-    - {name: capped_10m, preset: capped, budget_ada: 10000000}
-    # Variations of the delegator designs: pledge soft cap, how much and which DReps.
-    - {name: pledge_backed_delegators_2x, preset: pledge_backed_delegators, pledge_leverage: 2}
-    - {name: pledge_backed_delegators_5x, preset: pledge_backed_delegators, pledge_leverage: 5}
-    - {name: pledge_backed_delegators_uncapped, preset: pledge_backed_delegators, cap_ada: null}
-    - {name: pledge_backed_delegators_half, preset: pledge_backed_delegators, delegator_share: 0.5}
-    - {name: skip_top10_delegators, preset: skip_top20_delegators, k_exclude: 10}
-    - {name: delegators_not_top10, preset: delegators_not_top20, delegator_k_exclude: 10}
-    - {name: delegators_not_top20_pledge, preset: delegators_not_top20, pledge_leverage: 1000}
-    # A minimum pledge per DRep: each fake DRep then needs that much of its owner's own ADA.
-    - {name: skip_top20_delegators_min_pledge, preset: skip_top20_delegators, min_pledge_ada: 10000}
-    - {name: top100_delegators_not_top20_min_pledge, preset: top100_delegators_not_top20, min_pledge_ada: 10000}
-    - {name: pledge_soft_cap_skip20_min_pledge, preset: pledge_soft_cap_skip20, min_pledge_ada: 10000}
-    # How DReps are paid against how their delegators are: each DRep rule (proportional,
-    # square root, equal) with half the budget to delegators, split across DReps by its own
-    # rule (a pot per DRep by counted power, its square root, or equal) and shared per ADA.
-    - {name: proportional_delegators_by_power, preset: proportional, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 1}
-    - {name: proportional_delegators_sqrt, preset: proportional, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 0.5}
-    - {name: proportional_delegators_equal, preset: proportional, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 0}
-    - {name: sqrt_delegators_by_power, preset: sqrt, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 1}
-    - {name: sqrt_delegators_sqrt, preset: sqrt, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 0.5}
-    - {name: sqrt_delegators_equal, preset: sqrt, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 0}
-    - {name: equal_delegators_by_power, preset: equal, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 1}
-    - {name: equal_delegators_sqrt, preset: equal, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 0.5}
-    - {name: equal_delegators_equal, preset: equal, delegator_share: 0.5, delegator_mode: per_drep, delegator_alpha: 0}
-    # Delegator pay limited by pledge, against a flat yield that only needs some pledge.
-    - {name: pledge_soft_cap_2x_delegators_flat, preset: pledge_soft_cap, pledge_leverage: 2, delegator_share: 0.5, delegator_mode: flat}
-    - {name: pledge_soft_cap_2x_delegators_by_power, preset: pledge_soft_cap, pledge_leverage: 2, delegator_share: 0.5, delegator_mode: per_drep}
-    - {name: skip_top20_delegators_by_power, preset: skip_top20_delegators, delegator_mode: per_drep}
-    - {name: skip_top20_delegators_min_pledge_by_power, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep}
-    # Around delegator pay limited by pledge (LESSONS.md, L9): does it beat a flat yield in
-    # other designs; does an equal pot per pledged DRep bring splitting back; how tight
-    # should the pledge limit be; how much to delegators; what more or less money buys.
-    - {name: haircut_top20_delegators_by_power, preset: haircut_top20_delegators, delegator_mode: per_drep}
-    - {name: delegators_not_top20_2x_flat, preset: delegators_not_top20, pledge_leverage: 2}
-    - {name: delegators_not_top20_2x_by_power, preset: delegators_not_top20, pledge_leverage: 2, delegator_mode: per_drep}
-    - {name: skip_top20_min_pledge_delegators_sqrt, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, delegator_alpha: 0.5}
-    - {name: skip_top20_min_pledge_delegators_equal, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, delegator_alpha: 0}
-    - {name: skip_top20_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1}
-    - {name: skip_top20_min_pledge_by_power_5x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 5}
-    - {name: skip_top20_min_pledge_by_power_10x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 10}
-    - {name: skip_top20_min_pledge_by_power_half, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, delegator_share: 0.5}
-    - {name: skip_top20_min_pledge_by_power_2m5, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, budget_ada: 2500000}
-    - {name: skip_top20_min_pledge_by_power_10m, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, budget_ada: 10000000}
-    # The pledge contest (METHODS.md, "Named designs"): the 100 largest share the whole pot by
-    # voting power counted up to their pledge. With delegators, half goes to their delegators
-    # in pots by the same counted power. Both are also run paid by a proposer fee.
     - pledge_contest
     - pledge_contest_delegators
-    # How many may compete (N) and how far pledge stretches (L); "proportional" is no L.
-    - {name: pledge_contest_top25, preset: pledge_contest, n_pay: 25}
-    - {name: pledge_contest_top50, preset: pledge_contest, n_pay: 50}
-    - {name: pledge_contest_top50_2x, preset: pledge_contest, n_pay: 50, pledge_leverage: 2}
-    - {name: pledge_contest_top50_10x, preset: pledge_contest, n_pay: 50, pledge_leverage: 10}
-    - {name: top50_proportional, preset: top_m_proportional, n_pay: 50}
-    - {name: pledge_contest_2x, preset: pledge_contest, pledge_leverage: 2}
-    - {name: pledge_contest_5x, preset: pledge_contest, pledge_leverage: 5}
-    - {name: pledge_contest_10x, preset: pledge_contest, pledge_leverage: 10}
-    - {name: pledge_contest_100x, preset: pledge_contest, pledge_leverage: 100}
-    - {name: pledge_contest_top200, preset: pledge_contest, n_pay: 200}
-    - {name: pledge_contest_top200_2x, preset: pledge_contest, n_pay: 200, pledge_leverage: 2}
-    - {name: pledge_contest_top200_10x, preset: pledge_contest, n_pay: 200, pledge_leverage: 10}
-    - {name: top200_proportional, preset: top_m_proportional, n_pay: 200}
-    - {name: pledge_contest_top400, preset: pledge_contest, n_pay: 400}
-    - {name: pledge_contest_all, preset: pledge_contest, n_pay: 0}
-    - {name: pledge_contest_all_2x, preset: pledge_contest, n_pay: 0, pledge_leverage: 2}
-    - {name: pledge_contest_all_10x, preset: pledge_contest, n_pay: 0, pledge_leverage: 10}
-    # Pledge as an entry ticket instead of a share: the 100 largest by voting power, 10k pledge.
-    - {name: top100_min_pledge, preset: top_m_proportional, min_pledge_ada: 10000}
-    # Leaving out the largest K: skip 10 or 20, then the next 100.
-    - {name: pledge_contest_skip10, preset: pledge_contest, k_exclude: 10}
-    - {name: pledge_contest_skip20, preset: pledge_contest, k_exclude: 20}
-    # Other conditions to compete: a 70% vote rate, 10 delegators, or 0.5% of all power.
-    - {name: pledge_contest_gate70, preset: pledge_contest, activity_gate: 0.7}
-    - {name: pledge_contest_min10_delegators, preset: pledge_contest, min_delegators: 10}
-    - {name: pledge_contest_share, preset: pledge_contest, n_pay: 0, min_share: 0.005}
-    # Against one large pledge taking the pot: count at most 1M or 5M per DRep.
-    - {name: pledge_contest_cap1m, preset: pledge_contest, cap_ada: 1000000}
-    - {name: pledge_contest_cap5m, preset: pledge_contest, cap_ada: 5000000}
-    # Shape: by the square root of counted power, and slots that pass down to the next voter.
-    - {name: pledge_contest_sqrt, preset: pledge_contest, alpha: 0.5}
-    - {name: pledge_contest_roll_down, preset: pledge_contest, roll_down: true}
-    # Money: other budgets, and a budget topped up by a proposer fee (needs a hard fork).
-    - {name: pledge_contest_1m, preset: pledge_contest, budget_ada: 1000000}
-    - {name: pledge_contest_2m5, preset: pledge_contest, budget_ada: 2500000}
-    - {name: pledge_contest_10m, preset: pledge_contest, budget_ada: 10000000}
-    - {name: pledge_contest_2m5_fee_10k, preset: pledge_contest, budget_ada: 2500000, fee_ada: 10000}
-    # With delegators: what share goes to DReps, a flat yield instead of pots, leaving out
-    # the delegators of the largest K, and the same N, K, L and budget changes.
-    - {name: pledge_contest_delegators_20, preset: pledge_contest_delegators, delegator_share: 0.2}
-    - {name: pledge_contest_delegators_80, preset: pledge_contest_delegators, delegator_share: 0.8}
-    - {name: pledge_contest_delegators_flat, preset: pledge_contest_delegators, delegator_mode: flat}
-    - {name: pledge_contest_delegators_not_top10, preset: pledge_contest_delegators, delegator_k_exclude: 10}
-    - {name: pledge_contest_delegators_not_top20, preset: pledge_contest_delegators, delegator_k_exclude: 20}
-    - {name: pledge_contest_delegators_skip20, preset: pledge_contest_delegators, k_exclude: 20}
-    - {name: pledge_contest_delegators_top200, preset: pledge_contest_delegators, n_pay: 200}
-    - {name: pledge_contest_delegators_all, preset: pledge_contest_delegators, n_pay: 0}
-    - {name: pledge_contest_delegators_2x, preset: pledge_contest_delegators, pledge_leverage: 2}
-    - {name: pledge_contest_delegators_10x, preset: pledge_contest_delegators, pledge_leverage: 10}
-    - {name: pledge_contest_delegators_2m5, preset: pledge_contest_delegators, budget_ada: 2500000}
-    - {name: pledge_contest_delegators_10m, preset: pledge_contest_delegators, budget_ada: 10000000}
-    # A pot that grows with pledge (LESSONS.md, R4): each epoch pays at most a yearly rate on
-    # the pledge behind paid votes, up to the budget, which becomes a ceiling. At or below
-    # the 5% a wealthy newcomer wants (central_whale), it should stay out.
-    - {name: pledge_contest_rate2, preset: pledge_contest, pledge_rate: 0.02}
-    - {name: pledge_contest_rate5, preset: pledge_contest, pledge_rate: 0.05}
-    - {name: pledge_contest_rate10, preset: pledge_contest, pledge_rate: 0.1}
-    - {name: pledge_contest_rate20, preset: pledge_contest, pledge_rate: 0.2}
-    - {name: pledge_contest_rate50, preset: pledge_contest, pledge_rate: 0.5}
-    - {name: pledge_contest_all_rate5, preset: pledge_contest, n_pay: 0, pledge_rate: 0.05}
-    - {name: pledge_contest_all_rate10, preset: pledge_contest, n_pay: 0, pledge_rate: 0.1}
-    - {name: pledge_contest_10m_rate10, preset: pledge_contest, budget_ada: 10000000, pledge_rate: 0.1}
-    - {name: pledge_contest_delegators_rate5, preset: pledge_contest_delegators, pledge_rate: 0.05}
-    - {name: pledge_contest_delegators_rate10, preset: pledge_contest_delegators, pledge_rate: 0.1}
-    - {name: skip_top20_min_pledge_by_power_1x_rate5, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, pledge_rate: 0.05}
-    - {name: skip_top20_min_pledge_by_power_1x_rate10, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, pledge_rate: 0.1}
-    # The R3 contest winners combined: everyone competes, a fifth or half to delegators,
-    # the largest 20 skipped or their delegators left out, 2.5M, and a pot that grows.
-    - {name: pledge_contest_delegators_all_20, preset: pledge_contest_delegators, n_pay: 0, delegator_share: 0.2}
-    - {name: pledge_contest_delegators_all_20_2m5, preset: pledge_contest_delegators, n_pay: 0, delegator_share: 0.2, budget_ada: 2500000}
-    - {name: pledge_contest_delegators_all_20_not_top20, preset: pledge_contest_delegators, n_pay: 0, delegator_share: 0.2, delegator_k_exclude: 20}
-    - {name: pledge_contest_delegators_all_skip20, preset: pledge_contest_delegators, n_pay: 0, k_exclude: 20}
-    - {name: pledge_contest_delegators_all_skip20_20, preset: pledge_contest_delegators, n_pay: 0, k_exclude: 20, delegator_share: 0.2}
-    - {name: pledge_contest_delegators_skip20_20, preset: pledge_contest_delegators, k_exclude: 20, delegator_share: 0.2}
-    - {name: pledge_contest_delegators_skip20_2m5, preset: pledge_contest_delegators, k_exclude: 20, budget_ada: 2500000}
-    - {name: pledge_contest_delegators_skip20_rate5, preset: pledge_contest_delegators, k_exclude: 20, pledge_rate: 0.05}
-    - {name: pledge_contest_delegators_skip20_rate10, preset: pledge_contest_delegators, k_exclude: 20, pledge_rate: 0.1}
-    # A cap on any DRep's delegator yield, as a multiple of the flat yield (LESSONS.md, R6):
-    # against a splitting newcomer whose pledge buys its DReps' delegators the top yields
-    # (L31). 1x is a flat yield; the leader with a flat yield for comparison.
-    - {name: skip_top20_min_pledge_by_power_1x_ycap1_5, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_yield_cap: 1.5}
-    - {name: skip_top20_min_pledge_by_power_1x_ycap2, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_yield_cap: 2}
-    - {name: skip_top20_min_pledge_by_power_1x_ycap3, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_yield_cap: 3}
-    - {name: skip_top20_min_pledge_by_power_1x_ycap5, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_yield_cap: 5}
-    - {name: skip_top20_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1}
-    - {name: skip_top20_min_pledge_sqrt_1x_ycap2, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_alpha: 0.5, delegator_yield_cap: 2}
-    - {name: skip_top20_delegators_min_pledge_by_power_ycap2, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, delegator_yield_cap: 2}
-    - {name: pledge_contest_delegators_ycap2, preset: pledge_contest_delegators, delegator_yield_cap: 2}
-    - {name: pledge_contest_delegators_skip20_ycap2, preset: pledge_contest_delegators, k_exclude: 20, delegator_yield_cap: 2}
-    # How many of the largest DReps to skip (R6): the leader's shape with 30 to 100 skipped,
-    # with a flat delegator yield or pots by counted power. The fewer DReps are paid, the
-    # higher the delegator yield at the start: about 9% a year at 30, 20% at 50, 57% at 100.
-    - {name: skip_top30_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30}
-    - {name: skip_top50_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 50}
-    - {name: skip_top70_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 70}
-    - {name: skip_top100_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 100}
-    - {name: skip_top30_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30}
-    - {name: skip_top50_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 50}
-    - {name: skip_top70_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 70}
-    - {name: skip_top100_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 100}
-    # Skipping by the share of voting power the largest hold together (about 50 DReps at 88%,
-    # 70 at 93% today), counted again each round (LESSONS.md, L38). Like every design that
-    # skips, they pay at least as many DReps as they skip.
-    - {name: skip_share88_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 0, skip_share: 0.88}
-    - {name: skip_share93_min_pledge_flat_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 0, skip_share: 0.93}
-    - {name: skip_share93_min_pledge_by_power_1x, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, delegator_mode: per_drep, k_exclude: 0, skip_share: 0.93}
-    # Leaving out the delegators of more of the largest than are skipped (R9, LESSONS.md L41).
-    # Like DReps, delegators are paid through at least as many DReps as have theirs left out.
-    - {name: skip_top20_min_pledge_by_power_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, delegator_k_exclude: 50}
-    - {name: skip_top30_min_pledge_flat_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
-    - {name: skip_top30_min_pledge_by_power_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
-    - {name: skip_top50_min_pledge_flat_1x_not_top70, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 50, delegator_k_exclude: 70}
-    # Pledge that counts only once held a while (R10, LESSONS.md L42): 1, 3, 18 and 36 epochs (36
-    # is the whole programme), on a design for each way pledge enters pay: a minimum with a 1x
-    # soft cap and a flat delegator yield or pots by counted power, a 2x soft cap alone, a
-    # minimum alone, a pledge contest, and a pot that grows with pledge.
-    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold1, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 1}
-    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold3, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 3}
-    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold18, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 18}
-    - {name: skip_top30_min_pledge_flat_1x_not_top50_hold36, preset: skip_top20_delegators, min_pledge_ada: 10000, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 36}
-    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold1, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 1}
-    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold3, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 3}
-    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold18, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 18}
-    - {name: skip_top30_min_pledge_by_power_1x_not_top50_hold36, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 36}
-    - {name: skip_top20_delegators_hold1, preset: skip_top20_delegators, pledge_hold_epochs: 1}
-    - {name: skip_top20_delegators_hold3, preset: skip_top20_delegators, pledge_hold_epochs: 3}
-    - {name: skip_top20_delegators_hold18, preset: skip_top20_delegators, pledge_hold_epochs: 18}
-    - {name: skip_top20_delegators_hold36, preset: skip_top20_delegators, pledge_hold_epochs: 36}
-    - {name: top100_delegators_not_top20_min_pledge_hold1, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 1}
-    - {name: top100_delegators_not_top20_min_pledge_hold3, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 3}
-    - {name: top100_delegators_not_top20_min_pledge_hold18, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 18}
-    - {name: top100_delegators_not_top20_min_pledge_hold36, preset: top100_delegators_not_top20, min_pledge_ada: 10000, pledge_hold_epochs: 36}
-    - {name: pledge_contest_delegators_skip20_hold1, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 1}
-    - {name: pledge_contest_delegators_skip20_hold3, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 3}
-    - {name: pledge_contest_delegators_skip20_hold18, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 18}
-    - {name: pledge_contest_delegators_skip20_hold36, preset: pledge_contest_delegators, k_exclude: 20, pledge_hold_epochs: 36}
-    - {name: pledge_contest_rate5_hold1, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 1}
-    - {name: pledge_contest_rate5_hold3, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 3}
-    - {name: pledge_contest_rate5_hold18, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 18}
-    - {name: pledge_contest_rate5_hold36, preset: pledge_contest, pledge_rate: 0.05, pledge_hold_epochs: 36}
-    # The leader with pots by counted power, without its 10,000 ADA minimum (R10, LESSONS.md L44:
-    # there the minimum protected nothing and cost with weak reactions), and with a wait.
+    # The leading design (LESSONS.md, L41-L48): the 30 largest DReps skipped, the rest paid by
+    # voting power counted up to their pledge, 80% to delegators in pots by the same counted
+    # power, but none through the 50 largest.
     - {name: skip_top30_by_power_1x_not_top50, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
+    # Its two main settings: the budget (1M to 20M ADA a year) and the share to delegators
+    # (80%, half, a quarter, or none: DReps only, so no delegators are left out).
+    - {name: skip_top30_by_power_1x_not_top50_1m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, budget_ada: 1000000}
+    - {name: skip_top30_by_power_1x_not_top50_2m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, budget_ada: 2000000}
+    - {name: skip_top30_by_power_1x_not_top50_5m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, budget_ada: 5000000}
+    - {name: skip_top30_by_power_1x_not_top50_20m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, budget_ada: 20000000}
+    - {name: skip_top30_by_power_1x_not_top50_50_1m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.5, budget_ada: 1000000}
+    - {name: skip_top30_by_power_1x_not_top50_50_2m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.5, budget_ada: 2000000}
+    - {name: skip_top30_by_power_1x_not_top50_50_5m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.5, budget_ada: 5000000}
+    - {name: skip_top30_by_power_1x_not_top50_50, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.5}
+    - {name: skip_top30_by_power_1x_not_top50_50_20m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.5, budget_ada: 20000000}
+    - {name: skip_top30_by_power_1x_not_top50_25_1m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.25, budget_ada: 1000000}
+    - {name: skip_top30_by_power_1x_not_top50_25_2m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.25, budget_ada: 2000000}
+    - {name: skip_top30_by_power_1x_not_top50_25_5m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.25, budget_ada: 5000000}
+    - {name: skip_top30_by_power_1x_not_top50_25, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.25}
+    - {name: skip_top30_by_power_1x_not_top50_25_20m, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, delegator_share: 0.25, budget_ada: 20000000}
+    - {name: skip_top30_1x_1m, preset: skip_top20_delegators, pledge_leverage: 1, k_exclude: 30, delegator_share: 0, budget_ada: 1000000}
+    - {name: skip_top30_1x_2m, preset: skip_top20_delegators, pledge_leverage: 1, k_exclude: 30, delegator_share: 0, budget_ada: 2000000}
+    - {name: skip_top30_1x_5m, preset: skip_top20_delegators, pledge_leverage: 1, k_exclude: 30, delegator_share: 0, budget_ada: 5000000}
+    - {name: skip_top30_1x, preset: skip_top20_delegators, pledge_leverage: 1, k_exclude: 30, delegator_share: 0}
+    - {name: skip_top30_1x_20m, preset: skip_top20_delegators, pledge_leverage: 1, k_exclude: 30, delegator_share: 0, budget_ada: 20000000}
+    # Its other settings, one at a time: skip 20 or 50; leave out the delegators of the top 30
+    # (only the skipped) or 70; a flat delegator yield; a pot that grows with pledge, at most
+    # 5% or 10% of it a year; pledge that counts only once held 3, 18 or 36 epochs; and a
+    # minimum pledge of 10,000 ADA per DRep (LESSONS.md, L44).
+    - {name: skip_top20_by_power_1x_not_top50, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 20, delegator_k_exclude: 50}
+    - {name: skip_top50_by_power_1x_not_top70, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 50, delegator_k_exclude: 70}
+    - {name: skip_top30_by_power_1x, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30}
+    - {name: skip_top30_by_power_1x_not_top70, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 70}
+    - {name: skip_top30_flat_1x_not_top50, preset: skip_top20_delegators, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
+    - {name: skip_top30_by_power_1x_not_top50_rate5, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_rate: 0.05}
+    - {name: skip_top30_by_power_1x_not_top50_rate10, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_rate: 0.1}
     - {name: skip_top30_by_power_1x_not_top50_hold3, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 3}
     - {name: skip_top30_by_power_1x_not_top50_hold18, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 18}
     - {name: skip_top30_by_power_1x_not_top50_hold36, preset: skip_top20_delegators, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50, pledge_hold_epochs: 36}
-    # How much goes to delegators: a fifth or four fifths instead of half.
-    - {name: proportional_delegators_by_power_20, preset: proportional, delegator_share: 0.2, delegator_mode: per_drep}
-    - {name: proportional_delegators_by_power_80, preset: proportional, delegator_share: 0.8, delegator_mode: per_drep}
-    - {name: proportional_delegators_equal_20, preset: proportional, delegator_share: 0.2, delegator_mode: per_drep, delegator_alpha: 0}
-    - {name: proportional_delegators_equal_80, preset: proportional, delegator_share: 0.8, delegator_mode: per_drep, delegator_alpha: 0}
-    # Paid by a proposer fee kept from each governance action instead of a budget (CIP PR #1117): a quarter of
-    # today's 100,000 ADA deposit.
-    - {name: equal_plus_power_fee_25k, preset: equal_plus_power, budget_ada: 0, fee_ada: 25000}
+    - {name: skip_top30_min_pledge_by_power_1x_not_top50, preset: skip_top20_delegators, min_pledge_ada: 10000, delegator_mode: per_drep, pledge_leverage: 1, k_exclude: 30, delegator_k_exclude: 50}
+    # Around the pledge contest: a pot that grows with pledge, at most 2%, 5% or 10% of it a
+    # year (LESSONS.md, R4); with delegators; and with the 20 largest skipped.
+    - {name: pledge_contest_rate2, preset: pledge_contest, pledge_rate: 0.02}
+    - {name: pledge_contest_rate5, preset: pledge_contest, pledge_rate: 0.05}
+    - {name: pledge_contest_rate10, preset: pledge_contest, pledge_rate: 0.1}
+    - {name: pledge_contest_delegators_rate5, preset: pledge_contest_delegators, pledge_rate: 0.05}
+    - {name: pledge_contest_delegators_skip20, preset: pledge_contest_delegators, k_exclude: 20}
+    - {name: pledge_contest_delegators_skip20_rate5, preset: pledge_contest_delegators, k_exclude: 20, pledge_rate: 0.05}
+    - {name: pledge_contest_delegators_skip20_rate10, preset: pledge_contest_delegators, k_exclude: 20, pledge_rate: 0.1}
+    # Paying DReps only, from a small budget: what the named designs paid by a 10k proposer
+    # fee spend (under 1M ADA a year), without a hard fork; `middle_out` at 0.5M to 5M a year.
+    - {name: middle_out_0m5, preset: middle_out, budget_ada: 500000}
+    - {name: middle_out_1m, preset: middle_out, budget_ada: 1000000}
+    - {name: middle_out_2m, preset: middle_out, budget_ada: 2000000}
+    - {name: middle_out_5m, preset: middle_out, budget_ada: 5000000}
+    - {name: capped_1m, preset: capped, budget_ada: 1000000}
+    - {name: top_m_equal_1m, preset: top_m_equal, budget_ada: 1000000}
+    - {name: top_100_gated_1m, preset: top_100_gated, budget_ada: 1000000}
+    - {name: pledge_soft_cap_skip20_1m, preset: pledge_soft_cap_skip20, budget_ada: 1000000}
+    - {name: pledge_soft_cap_skip10_1m, preset: pledge_soft_cap_skip10, budget_ada: 1000000}
+    - {name: pledge_soft_cap_capped_1m, preset: pledge_soft_cap_capped, budget_ada: 1000000}
   # Every named design above is also run with no budget, paid by each of these proposer
-  # fees instead (named e.g. capped_fee_50k): all, half and a tenth of today's
-  # deposit, to compare paying from a budget with paying from fees.
-  fees_ada: [100000, 50000, 10000]
+  # fees instead (named e.g. capped_fee_10k), to compare paying from a budget with paying
+  # from fees: a tenth of today's 100,000 ADA deposit. Fees need a hard fork.
+  fees_ada: [10000]
 
 # The last check of the leading designs (`rss-gov shortlist`): the `size` best inside the
 # ranking's floor that need no other hard fork, on `seeds` fresh seeds from `seed_offset`,
 # in each scenario below and at central strength under each variant of the assumptions
-# (rules of behaviour no history can fit), every check over the ranking's year.
+# (rules of behaviour no history can fit), every check over the programme.
 shortlist:
   size: 12
   seeds: 100
@@ -461,10 +319,10 @@ site:
 search:
   seeds: 16
   generations: 20
-  scenarios: [central]      # the front the search climbs, over the programme (six months)
+  scenarios: [central]      # the front the search climbs
   population: 24
   holdout_seeds: 100
-  budgets_ada: [1000000, 2500000, 5000000, 10000000]
+  budgets_ada: [1000000, 2000000, 5000000, 10000000, 20000000]
   allow_hard_fork: true     # hard-fork-only designs are searched and flagged, never shortlisted
   tries_per_holdout: 30     # new designs `rss-gov try` judges on one set of holdout seeds
                             # before it moves the front to fresh ones (search.holdout_seeds)

@@ -14,6 +14,7 @@ const state = {
   heatv: { sort: null, dir: 1, page: 0, per: 25, sig: "" }, tab: "assumptions",
 };
 const YEAR = D.meta.epochs_per_year / D.meta.epochs; // programmes per year
+const MONTHS = (epochs) => Math.round((epochs * 12) / D.meta.epochs_per_year);
 // Simulated runs behind a design's numbers: named designs come from the experiment, search
 // designs and proposals from the holdout seeds.
 const runsOf = (s) => (D.search && (s.kind === "search" || s.kind === "proposed") ? D.search.holdout_seeds : D.meta.seeds);
@@ -139,7 +140,7 @@ function hero() {
 }
 function measures() {
   const m = D.meta, t = D.today, b = D.baseline;
-  const sim = (v) => `Simulated for the next six months with no rewards: ${v}. Every design is compared with this value.`;
+  const sim = (v) => `Simulated for the next ${MONTHS(D.meta.epochs)} months with no rewards: ${v}. Every design is compared with this value.`;
   const cards = {
     participation: ["Mainnet, last " + t.recent_epochs + " epochs", t.participation === null || t.participation === undefined ? "–" : pct(t.participation, 1),
       "of delegated ADA voted on a typical action",
@@ -149,7 +150,7 @@ function measures() {
     backing: ["Mainnet today", pct(t.backing, 2), "of voting power is DReps' pledge",
       ["Skin in the game: DReps who pledge their own ADA bear the consequences of what they vote for.", "Pledge is estimated from accounts linked to each DRep on chain, such as the one that funded its registration.", sim(pct(b.backing, 2))]],
     annual_cost_ada: ["Mainnet today", "0 ADA", "paid in governance rewards",
-      [m.treasury ? `The treasury holds ${ada(m.treasury)} ADA.` : "", `The named designs pay ${ada(m.budget)} ADA over six months: ${ada(m.budget * YEAR)} ADA a year${m.treasury ? `, ${pct((m.budget * YEAR) / m.treasury, 2)} of the treasury` : ""}.`].filter(Boolean)],
+      [m.treasury ? `The treasury holds ${ada(m.treasury)} ADA.` : "", `The named designs pay ${ada(m.budget)} ADA over ${num(m.epochs, 0)} epochs: ${ada(m.budget * YEAR)} ADA a year${m.treasury ? `, ${pct((m.budget * YEAR) / m.treasury, 2)} of the treasury` : ""}.`].filter(Boolean)],
     split_gain: ["Mainnet today", "0%", "of the budget to gain: nothing is paid yet",
       ["A Sybil attack is one person posing as many DReps to collect more rewards.", "For each design this is computed exactly on today's DReps: the share of the budget someone gains by splitting into several.", `Like cost, it has no pass mark: it is traded off against the other measures. In the trade-off coverage a design's Sybil resistance shrinks as this share grows, and is gone at ${pct(AX.split_gain.scale[0])}.`]],
   };
@@ -1035,7 +1036,7 @@ function rankList(rows) {
   h("h3", {}, tr, "Ranked by net benefit");
   info(tr, [
     "Each design's gains, at the weights on the right, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
-    `Every design is run for a year (${NET.epochs} epochs), paying at the same rate as over the six months shown elsewhere: pledge, delegation and new DReps take time to move. Hover over a design for its six months.`,
+    `Every design is run for ${MONTHS(NET.epochs)} months (${NET.epochs} epochs): pledge, delegation and new DReps take time to move. Hover over a design for its first ${MONTHS(NET.short_epochs)} months.`,
     "Weak, medium and strong: the same under each reaction to rewards. The ranking uses the medium one; ± is its 95% interval over the same simulated runs for every design.",
     `With weak reactions a design may lose at most ${pct(NET.floor.cost_share)} of its yearly cost. Designs that lose more are ranked after all the others, marked “Fails with weak reactions”.`,
     "Only the designs switched on above the chart are ranked. A red ▼ before a name marks a design that is worse than paying nothing on that measure under some reaction: it crosses the guardrail.",
@@ -1073,8 +1074,8 @@ function rankList(rows) {
     if (s) {
       const w = r.worthFrom;
       b.title = [
-        `${pretty(s.name)}: ${money(r.score)} ADA a year over a year (95% ${money(r.score - r.ci)} to ${money(r.score + r.ci)}).`,
-        r.short === null ? null : `Over the first six months (${D.meta.epochs} epochs), medium reactions: ${money(r.short)} ADA a year (±${ada(r.shortCi)}).`,
+        `${pretty(s.name)}: ${money(r.score)} ADA a year over ${MONTHS(NET.epochs)} months (95% ${money(r.score - r.ci)} to ${money(r.score + r.ci)}).`,
+        r.short === null ? null : `Over the first ${MONTHS(NET.short_epochs)} months (${NET.short_epochs} epochs), medium reactions: ${money(r.short)} ADA a year (±${ada(r.shortCi)}).`,
         `Falls at most ${ada(r.behind)} ADA a year behind the best design under any one reaction.`,
         w === Infinity ? "Its gains would not cover its cost at any weight." : `Worth its cost once every weight is ${num(w, 2)}× the one set.`,
         `First in ${pct(r.first)} of draws when every value moves by up to ${pct(NET.shake)}.`,
@@ -1702,7 +1703,7 @@ function glossary() {
     ? `${num(D.meta.seeds, 0)} times (named designs) or ${num(s.holdout_seeds, 0)} times (search designs and proposals)`
     : `${num(D.meta.seeds, 0)} times`;
   const terms = [
-    ["Paying nothing", "Governance as it would run over the next six months with no rewards, simulated from chain history. Every number on this page is a change from it."],
+    ["Paying nothing", `Governance as it would run over the next ${MONTHS(D.meta.epochs)} months with no rewards, simulated from chain history. Every number on this page is a change from it.`],
     ["Reaction to rewards", "How strongly DReps and delegators change what they do when paid is not known yet. Every design is simulated with a weak, a medium and a strong reaction. A result that only shows up with a strong reaction is a hope, not a finding."],
     ["Guardrail", "A design should never be worse than paying nothing on participation, decentralisation or skin in the game. Cost and Sybil risk have no limit: they are traded off against the rest."],
     ["Sybil attack", "One person posing as many independent DReps to collect more rewards. Rules that favour small DReps, or cap large ones, invite it."],

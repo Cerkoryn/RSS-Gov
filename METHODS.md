@@ -93,7 +93,7 @@ sections after it give the formulas and where each number comes from.
 
 ### One run
 
-A run is one possible six months of Cardano governance (36 epochs of five days) under one
+A run is one possible year of Cardano governance (72 epochs of five days) under one
 reward rule. It starts from the chain as it is today: every DRep with voting power, its
 voting record and pledge, and the accounts delegating to it. Large accounts are copied
 one by one and small ones as weighted samples, so that a few tens of thousands of rows
@@ -508,9 +508,9 @@ of voting does not depend on how many actions are open). The number of actions i
 is drawn from history whatever the fee.
 
 To compare the two sources, every named design is also simulated with no budget, paid by
-each proposer fee in `experiment.fees_ada` in `config.yaml` (named like `capped_fee_50k`,
-labelled "50k ADA proposer fee"). The
-report sets each beside its budget version. The search varies budgets, not fees, and does
+a 10,000 ADA proposer fee (`experiment.fees_ada` in `config.yaml`; named like
+`capped_fee_10k`, labelled "10k ADA proposer fee"). The report sets each beside its budget
+version. The search varies budgets, not fees, and does
 not start from these.
 
 ### Named designs
@@ -520,37 +520,22 @@ rationale bonus, delegator designs and pledge caps), the named designs come from
 proposals. Each is the closest point in the family, not an exact copy. The `pledge_soft_cap_*`
 designs were found by hand: they have only two settings each, so they are easy to explain
 and to implement. The delegator designs at the end of the table pay delegators to move
-away from the largest DReps, by pledge, by rank or both; `config.yaml` also runs
-variations of them (other leverages, no cap, half to delegators, the top 10 instead of
-the top 20, a pledge soft cap, and a minimum pledge of 10,000 ADA). A last group pairs
-each DRep rule (proportional, square root, equal) with each way of splitting half the
-budget among delegators (`per_drep` with `delegator_alpha` 1, 0.5 and 0); runs the leading
-delegator designs and a pledge soft cap with delegator pay limited by pledge; and pays
-delegators a fifth or four fifths instead of half. Around the leading design with delegator
-pay limited by pledge it also varies the delegator exponent, the pledge leverage (1×, 5×,
-10×), the delegator share and the budget, and tries the same change in two other
-delegator designs. Around the pledge contest it varies how many may compete (the 25 to 400
-largest, or all), the leverage (1× to 100×, and none), skipping the largest 10 or 20, the
-conditions to compete, a cap on counted power, the square root, roll-down, the budget, a
-budget topped up by a proposer fee, and, with delegators, their share, a flat yield, and
-leaving out the delegators of the largest 10 or 20. `top100_min_pledge` uses pledge as an
-entry ticket instead of a share. The `*_rate*` designs give the contest, its delegator
-version and the leading delegator design a pot that grows with pledge, at 2% to 50% a year;
-and the `pledge_contest_delegators_*` combinations pair the settings that did best
-around the contest: everyone competing, a fifth to delegators, the 20 largest skipped or
-their delegators left out, and 2.5M ADA.
-The `*_ycap*` designs cap any DRep's delegator yield at 1.5 to 5 times the flat yield, on
-the leading design and the contest with delegators; `skip_top20_min_pledge_flat_1x` is the
-leading design with a flat yield. `skip_top{30,50,70,100}_min_pledge_{flat,by_power}_1x`
-skip more of the largest DReps, which leaves fewer and smaller DReps whose delegators are
-paid, so the same pot is a higher yield.
-`skip_share{88,93}_*` skip the largest DReps that together hold 88% or 93% of voting power
-(`skip_share`). The `*_not_top{50,70}` designs leave out the delegators of more of the
-largest DReps than they skip. Six designs, one for each way pledge enters pay (a minimum
-with a 1× soft cap and a flat yield or pots by counted power, a 2× soft cap alone, a
-minimum alone, the contest with delegators, and a pot that grows with pledge), are also
-run with pledge that must be held 1, 3, 18 or 36 epochs before it counts (`*_hold*`): 36
-is the whole programme.
+away from the largest DReps, by pledge, by rank or both.
+
+`config.yaml` also runs variations: named designs with settings changed. Most are around
+the leading design, `skip_top30_by_power_1x_not_top50`: the 30 largest DReps skipped, the
+rest paid by voting power counted up to their pledge, 80% to delegators in pots by the same
+counted power, and none through the 50 largest. Its budget (1M to 20M ADA a year) is
+crossed with its share to delegators (80%, half, a quarter, or none). Its other settings
+are changed one at a time: skipping 20 or 50, leaving out the delegators of the largest 30
+or 70, a flat delegator yield, a pot that grows with pledge (at most 5% or 10% of it a
+year, `*_rate*`), pledge that counts only once held 3, 18 or 36 epochs (`*_hold*`), and a
+minimum pledge of 10,000 ADA. Around the pledge contest, the same growing pot at 2% to 10%
+a year, with delegators and with the 20 largest skipped. And a few designs that pay DReps
+only run on a small budget: `middle_out` at 0.5M to 5M ADA a year, and others at 1M, about
+what they spend when paid by a 10,000 ADA proposer fee. Earlier rounds ran many more
+variations, on other designs; `LESSONS.md` keeps what they showed and the round that
+showed it.
 
 | Name | Rule | Source |
 |---|---|---|
@@ -854,11 +839,10 @@ Only one design can be tried at a time, so designs are also put in order by one 
   (`split_gain`) is counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
-- Every ranked design is run for a year, 72 epochs (`ranking.epochs`), paying at the
-  programme's rate, in `low`, `central` and `high`, on the same holdout seeds; what follows
-  is read over that year. Pledge, delegation and registrations take time to move, so six
-  months shows mostly the start of what a design does, and a programme worth trying is one
-  worth keeping.
+- Every design is run over the programme, 72 epochs (about a year), in `low`, `central` and
+  `high`, on the same holdout seeds; what follows is read over that year. Pledge,
+  delegation and registrations take time to move, so six months shows mostly the start of
+  what a design does, and a programme worth trying is one worth keeping.
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
@@ -868,9 +852,10 @@ Only one design can be tried at a time, so designs are also put in order by one 
   the floor asks how much of the money is wasted if reactions turn out weak, not whether it
   pays off. `low` is a harsh case: its reaction to yield is a quarter of what stake-pool
   delegators show when choosing a pool. `high` is shown as the upside.
-- *Over six months*: the net benefit over the programme itself (36 epochs) with the
-  `central` reactions is reported beside the score: what a first programme would show by
-  its end. The two can put designs in different orders (`LESSONS.md`).
+- *Over six months*: the net benefit over the programme's first 36 epochs
+  (`ranking.short_epochs`), paying at the same rate, with the `central` reactions is
+  reported beside the score: what an interim review would see. The two can put designs in
+  different orders (`LESSONS.md`).
 
 What a gain is worth is a judgement, not a measurement. The starting values give each
 axis's whole `scale` range the same worth as the whole cost range, 25M ADA a year: 1M ADA
@@ -893,9 +878,9 @@ any other, and marked. No other penalty is added.
 
 Every design is scored on the same holdout seeds, so differences are paired and the 95%
 interval comes from the spread across seeds. The search's finalists and the proposals are
-simulated on them over the programme already; `rss-gov rank` simulates every other design
-in the experiment on them too, every design on them for a year, and a design again when
-the calibration, the holdout seeds or its rule change. Three checks show how firm the order
+simulated on them already; `rss-gov rank` simulates every other design in the experiment
+on them too, every design on them over the first six months, and a design again when the
+calibration, the holdout seeds or its rule change. Three checks show how firm the order
 is:
 
 - *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
@@ -914,9 +899,8 @@ is:
   stated values at which the design *pays off*, and the results page draws the lines of the
   leading designs so that one can see where the leader changes.
 
-The search still maximises hypervolume, over the programme's six months. That keeps every
-kind of trade-off on the table, so the ranking stays meaningful when someone changes the
-values; a search over a year would take twice as long.
+The search still maximises hypervolume. That keeps every kind of trade-off on the table, so
+the ranking stays meaningful when someone changes the values.
 
 ### The leading designs, checked again (`shortlist.py`)
 
@@ -924,7 +908,7 @@ The ranking reads one model, refined over many rounds, on one set of holdout see
 designs at its top were in part found by searching that model. So `rss-gov shortlist`
 takes the 12 best designs inside the floor that need only CIP-159 and simulates them
 again, with paying nothing, on 100 seeds no earlier step uses (from 2,000,000), each over
-the ranking's year:
+the programme:
 
 - with `low`, `central` and `high`;
 - with each reaction alone (`voting_only` and the others): which reactions a design's gains
@@ -996,7 +980,8 @@ different status there:
   Afterwards, the scenario closest to the outcome replaces the guess.
 - **Randomise.** Before/after comparison of turnout is weak: turnout varied by 9 points
   between actions over the last 80 epochs, so detecting a 5-point change needs about 49
-  actions per period, more than a six-month programme sees. Randomising *who is eligible
+  actions per period. A year-long programme sees about 84, but the comparison still mixes
+  the reward with everything else that changed that year. Randomising *who is eligible
   first* is far stronger. A DRep's vote rate changed by 0.16 (standard deviation) between
   the last two 36-epoch windows, so two cohorts of about 170 DReps detect a 5-point
   change in vote rate with 80% power, and 45 per cohort detect 10 points.

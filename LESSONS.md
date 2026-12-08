@@ -83,8 +83,17 @@ over a year, and gives the worst rank over the `low` and `central` checks. The s
 not rerun (it still climbs six months). Every six-month number, and every `central` number
 over a year, is R11's to the last digit (L48, L49). **R13** = the same day, R12 with the
 floor at 50% of cost; nothing was simulated again but the shortlist, whose designs changed.
-Checks
-outside the pipeline say "ad hoc" and give their seeds. "DReps" below is the number
+**R14** = 2026-12-08, the same data and model, with the programme itself a year (72 epochs,
+10M ADA) in every step, the experiment and the search included; six months is an extra run
+of every design beside the score (`ranking.short_epochs`). Budgets in names are now a year:
+`_2m` is 2M ADA a year, which R13 called 1M over six months. The design set was cut from 191
+to 82 and the proposer-fee versions to the 10k one: the named designs; the leading design
+with its budget crossed with its delegator share, and its other settings one at a time; the
+best contest designs; and designs paying DReps only from a small budget. The search was
+rerun over the year, with 1M to 20M a year among its budgets. Every design whose rule did
+not change has its R13 numbers to the last digit (`g7_14` is now
+`skip_top30_by_power_1x_not_top50_20m`, `g12_9` `skip_top30_by_power_1x_not_top50_25_2m`).
+Checks outside the pipeline say "ad hoc" and give their seeds. "DReps" below is the number
 of DReps holding two thirds of the voting power: more is more decentralised.
 
 ## DRep pay
@@ -298,6 +307,13 @@ point of yield, as L33.*
   `central` and `high`, with 50 to 80 paid, the delegators of DReps ranked 31 to 50 lose
   their pay and move to smaller paid DReps, while those DReps are still paid and keep
   voting. Leaving out 100 brings them all back, as fewer than 100 are paid.
+- R14 (over a year, by counted power, no minimum pledge, 10M ADA a year): skipping 30 and
+  leaving out the delegators of the 70 largest instead of 50 adds +2.24M ± 0.50M ADA a year
+  in `central` (+6.50M against +4.26M; +6.54M against +3.95M on fresh seeds), +4.05M ±
+  0.39M in `high` and +0.35M ± 0.38M in `low`. Skipping 50 and leaving out 70: +5.38M.
+  Ad hoc (R14 model, the holdout seeds, a year): leaving out 100 with 30 skipped +2.13M,
+  outside the floor (−64% of cost in `low`), 150 +1.13M; skipping 20 and leaving out 70
+  +6.18M. Over a year, 70 is the best of these.
 
 **L45. Paying delegators is worth its cost only if they chase DRep yield harder than they
 chase pool yield, or the scheme runs longer than six months.** *Holds (R11); rests on the
@@ -857,6 +873,9 @@ exception (L40).*
 - R11 (yield chasing from stake pools): no design costing millions is positive in `low`
   beyond its interval; the floor of 25% of cost leaves 6 that need only CIP-159, all within
   0.1M of zero there (L47).
+- R14 (a year): designs paying DReps only from a small budget are positive in `low`:
+  `middle_out_0m5` (0.5M ADA a year) +0.76M ± 0.22M, `middle_out_1m` +0.42M ± 0.27M; at 2M
+  a year −0.08M ± 0.30M. Still none costing millions is positive there beyond its interval.
 - Why: gains scale with the assumed reactions, cost does not.
 
 **L12. Which design leads depends on what an improvement is worth: cheaper designs lead at
@@ -899,6 +918,12 @@ minimum pledge.** *Holds with exceptions; claim widened in R2.*
 - R11: with yield chasing from stake pools, the 10M `g7_14` loses over six months (−2.08M)
   and is first over a year (+4.27M ± 0.51M): the counter-example now holds only for a
   longer programme (L46).
+- R14 (a year): it depends on who is paid (L50). Paying DReps only, a middle budget is best:
+  `middle_out` at 0.5M / 1M / 2M / 5M / 10M ADA a year +1.85 / +2.05 / +2.12 / −0.27 /
+  −5.35M. Paying 80% to delegators, more money keeps paying up to 10M a year and no further:
+  the leading design at 1M / 2M / 5M / 10M / 20M +0.54 / +1.10 / +2.81 / +4.26 / +4.27M
+  (20M against 10M +0.01M ± 0.54M). Leaving out the delegators of the 70 largest, 20M is
+  still ahead (`g5_13` +8.61M against +6.50M; ad hoc, 5M +3.70M and 2M +1.37M).
 
 **L28. The leading design does not depend on what DReps can afford to pledge; the contest
 does.** *Holds.*
@@ -929,6 +954,10 @@ over six months, delegator pay over a year.** *Holds (R11).*
 - Why: voting reacts to pay within a few epochs and stays where it is; delegators move a
   few at a time and the moves accumulate (L45). A pilot of six months reads the first and
   not the second.
+- R14: over the first six months of a year-long programme the same split shows. Designs
+  paying DReps only from 1M to 2M a year lead there (`g15_19` +2.01M, `skip_top30_1x_2m`
+  +1.29M) and stay in the top 15 over the year; the leading design with 80% to delegators is
+  below zero there at every budget (−0.14M to −2.08M), and its versions lead over the year.
 
 **L47. Inside the floor, only designs that pay DReps for voting are left, they are robust to
 the rules of behaviour, and they buy little.** *Holds (R11); rests on the voting reaction.*
@@ -968,6 +997,10 @@ about half their cost.** *Holds (R12); rests on the reaction per point of yield.
   CIP-159 are inside. On fresh seeds `g12_9` has the best worst rank (7 of 13, against 9 for
   `skip_top30_by_power_1x_not_top50` and 13 for `g7_14`), because it loses least in `low`
   (−0.97M against −5.16M and −10.26M), and stays +0.86M when a vote costs 200 ADA.
+- R14: leaving out the delegators of the 70 largest instead of 50 loses a little less in
+  `low` (−4.31M, 43%, against −4.67M) while gaining more (L41). 45 of 97 designs that need
+  only CIP-159 are inside the floor; on fresh seeds
+  `skip_top30_by_power_1x_not_top70` has the best worst rank of the 12 checked (6 of 13).
 
 **L49. Among the designs inside the floor, leads of a few hundred thousand ADA a year on the
 holdout seeds do not survive fresh seeds.** *Holds (R12).*
@@ -985,3 +1018,32 @@ holdout seeds do not survive fresh seeds.** *Holds (R12).*
   +2.58M against +2.33M ± 0.35M, `pledge_contest_delegators_skip20_rate10` +1.44M against
   +1.13M. The small ones did not: `skip_top20_min_pledge_by_power_2m5` +1.22M against
   +0.73M, `g13_5` +0.49M against −0.15M.
+- R14, fresh seeds: every design checked keeps its sign, the first three keep their order
+  and the rest swap only with designs within about 0.5M. Ten of the 12 lose 0.2M to 0.65M,
+  about one interval (±0.3M to ±0.6M), as if the fresh seeds were harder on paid designs. `g5_13` +8.61M on the holdout against +8.22M,
+  `skip_top30_by_power_1x_not_top70` +6.50M against +6.54M,
+  `skip_top50_by_power_1x_not_top70` +5.38M against +5.21M, `g15_19` +3.46M against
+  +3.27M, `skip_top30_1x_2m` +2.64M against +2.23M,
+  `skip_top30_by_power_1x_not_top50_5m` +2.81M against +2.16M. The shortlist now holds
+  only designs of +2M or more, so it no longer tests the small leads.
+
+**L50. The more money a programme has, the more of it should go to delegators: pay to DReps
+stops buying much at about 2M ADA a year, pay to delegators goes on buying up to 10M or
+more.** *Holds (R14); rests on the reaction per point of yield, as L45.*
+- Evidence (R14, the leading design's shape: 30 largest skipped, pay by voting power counted
+  up to pledge, `central` over a year, ADA a year; share to delegators 80% / 50% / 25% /
+  none; * outside the floor):
+  - 1M a year: +0.54 / +1.17 / +1.75 / +2.22M; DReps only beat 80% by +1.68M ± 0.28M.
+  - 2M a year: +1.10 / +2.40 / +2.58 / +2.64M; DReps only beat 80% by +1.53M ± 0.35M.
+  - 5M a year: +2.81 / +3.45* / +2.57* / +1.32*.
+  - 10M a year: +4.26 / +3.22* / +0.80* / −2.34*; 80% beats DReps only by +6.60M ± 0.49M.
+  - 20M a year: +4.27 / +1.33* / −3.98* / −11.27*.
+  With weak reactions every cell from 5M up loses more than half its cost but the 80% one.
+  Over the first six months the order is the same at 1M and 2M, and paying 80% to
+  delegators is below zero at every budget (L46). `middle_out`, which pays DReps only,
+  peaks at 1M to 2M a year (L15).
+- Why: a DRep's reaction grows with the log of pay per vote against the effort of voting,
+  and its vote rate cannot pass 1, so once votes are well paid more pay to DReps buys little.
+  Delegators move by points of yield, which a larger delegator pot raises in proportion, and
+  their moves add up over the programme (L45). A small budget is best spent on DReps, a large
+  one on delegators; the gains from delegators rest on the reaction no history has measured.

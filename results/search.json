@@ -2,198 +2,220 @@
   "history": [
     {
       "generation": 0,
-      "evaluated": 213,
-      "front": 29,
-      "hypervolume": 0.02695882555406484
+      "evaluated": 105,
+      "front": 27,
+      "hypervolume": 0.04319417354175338
     },
     {
       "generation": 1,
-      "evaluated": 230,
-      "front": 31,
-      "hypervolume": 0.027124697912340807
+      "evaluated": 124,
+      "front": 29,
+      "hypervolume": 0.043483621974552925
     },
     {
       "generation": 2,
-      "evaluated": 248,
-      "front": 34,
-      "hypervolume": 0.02815549195793821
+      "evaluated": 143,
+      "front": 31,
+      "hypervolume": 0.043620261615667
     },
     {
       "generation": 3,
-      "evaluated": 264,
-      "front": 40,
-      "hypervolume": 0.028518869726501455
+      "evaluated": 154,
+      "front": 33,
+      "hypervolume": 0.04393727424579061
     },
     {
       "generation": 4,
-      "evaluated": 280,
-      "front": 41,
-      "hypervolume": 0.028498527903949335
+      "evaluated": 167,
+      "front": 32,
+      "hypervolume": 0.04395619504196946
     },
     {
       "generation": 5,
-      "evaluated": 300,
-      "front": 38,
-      "hypervolume": 0.028484382938787862
+      "evaluated": 182,
+      "front": 33,
+      "hypervolume": 0.04610752601036998
     },
     {
       "generation": 6,
-      "evaluated": 319,
-      "front": 38,
-      "hypervolume": 0.028290007745756747
+      "evaluated": 204,
+      "front": 34,
+      "hypervolume": 0.046282249199883024
     },
     {
       "generation": 7,
-      "evaluated": 333,
-      "front": 38,
-      "hypervolume": 0.03158739547339468
+      "evaluated": 217,
+      "front": 36,
+      "hypervolume": 0.047571088724686045
     },
     {
       "generation": 8,
-      "evaluated": 348,
-      "front": 39,
-      "hypervolume": 0.03158739547339468
+      "evaluated": 234,
+      "front": 34,
+      "hypervolume": 0.04915385596489882
     },
     {
       "generation": 9,
-      "evaluated": 364,
-      "front": 41,
-      "hypervolume": 0.0317213662040529
+      "evaluated": 251,
+      "front": 37,
+      "hypervolume": 0.049282518994778333
     },
     {
       "generation": 10,
-      "evaluated": 382,
-      "front": 38,
-      "hypervolume": 0.03201462904993912
+      "evaluated": 269,
+      "front": 37,
+      "hypervolume": 0.05002652548805483
     },
     {
       "generation": 11,
-      "evaluated": 400,
-      "front": 38,
-      "hypervolume": 0.03197589223359085
+      "evaluated": 286,
+      "front": 40,
+      "hypervolume": 0.05288679295941995
     },
     {
       "generation": 12,
-      "evaluated": 420,
-      "front": 38,
-      "hypervolume": 0.032070417240373204
+      "evaluated": 305,
+      "front": 42,
+      "hypervolume": 0.05310013133935793
     },
     {
       "generation": 13,
-      "evaluated": 437,
-      "front": 40,
-      "hypervolume": 0.032211464074586464
+      "evaluated": 323,
+      "front": 42,
+      "hypervolume": 0.05321281663581486
     },
     {
       "generation": 14,
-      "evaluated": 452,
-      "front": 41,
-      "hypervolume": 0.032062049017828435
+      "evaluated": 339,
+      "front": 44,
+      "hypervolume": 0.053964782655442155
     },
     {
       "generation": 15,
-      "evaluated": 466,
-      "front": 41,
-      "hypervolume": 0.0321203626485907
+      "evaluated": 356,
+      "front": 48,
+      "hypervolume": 0.05432482563789017
     },
     {
       "generation": 16,
-      "evaluated": 484,
-      "front": 40,
-      "hypervolume": 0.03211557540713415
+      "evaluated": 372,
+      "front": 51,
+      "hypervolume": 0.05454170721527746
     },
     {
       "generation": 17,
-      "evaluated": 498,
-      "front": 41,
-      "hypervolume": 0.032372201530231785
+      "evaluated": 384,
+      "front": 53,
+      "hypervolume": 0.05474299697739176
     },
     {
       "generation": 18,
-      "evaluated": 512,
-      "front": 41,
-      "hypervolume": 0.03237220265747407
+      "evaluated": 399,
+      "front": 52,
+      "hypervolume": 0.05467108104909002
     },
     {
       "generation": 19,
-      "evaluated": 529,
-      "front": 41,
-      "hypervolume": 0.03237291830420628
+      "evaluated": 416,
+      "front": 52,
+      "hypervolume": 0.05467197024086325
     },
     {
       "generation": 20,
-      "evaluated": 543,
-      "front": 40,
-      "hypervolume": 0.03237379144611232
+      "evaluated": 432,
+      "front": 52,
+      "hypervolume": 0.0548798345229351
     }
   ],
   "front": [
-    "activity_gate",
-    "capped_1m",
-    "capped_2m5",
-    "pledge_backed_delegators_half",
-    "sqrt_delegators_by_power",
-    "skip_top20_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_2m5",
-    "skip_top20_min_pledge_by_power_10m",
-    "pledge_contest_skip10",
-    "pledge_contest_1m",
-    "pledge_contest_delegators_10m",
+    "proportional",
+    "pledge_soft_cap_skip10",
+    "pledge_backed_delegators",
+    "skip_top30_by_power_1x_not_top50_2m",
+    "skip_top30_by_power_1x_not_top50_5m",
+    "skip_top30_by_power_1x_not_top50_50_5m",
+    "skip_top30_by_power_1x_not_top50_50",
+    "skip_top30_1x_1m",
+    "skip_top30_1x_2m",
+    "skip_top50_by_power_1x_not_top70",
+    "skip_top30_by_power_1x_not_top70",
     "pledge_contest_rate2",
+    "pledge_contest_rate5",
     "pledge_contest_rate10",
-    "pledge_contest_all_rate5",
-    "pledge_contest_10m_rate10",
-    "skip_top20_min_pledge_by_power_1x_rate10",
+    "pledge_contest_delegators_skip20",
     "pledge_contest_delegators_skip20_rate5",
     "pledge_contest_delegators_skip20_rate10",
-    "skip_top30_min_pledge_flat_1x_not_top50_hold1",
-    "pledge_contest_rate5_hold3",
-    "pledge_contest_rate5_hold18",
-    "g2_22",
-    "g7_14",
-    "g17_19",
-    "g1_1",
-    "g7_0",
-    "g13_5",
-    "g19_13"
+    "middle_out_0m5",
+    "middle_out_1m",
+    "top_100_gated_1m",
+    "pledge_soft_cap_capped_1m",
+    "g5_13",
+    "g14_13",
+    "g11_18",
+    "g8_13",
+    "g6_9",
+    "g14_5",
+    "g16_6",
+    "g20_14",
+    "g20_6",
+    "g8_4",
+    "g7_22",
+    "g6_20",
+    "g18_14"
   ],
   "shortlist": [
-    "skip_top20_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_10m",
-    "skip_top30_min_pledge_flat_1x_not_top50_hold1",
-    "g7_14",
-    "g7_0",
-    "capped_1m",
-    "capped_2m5",
-    "g19_13",
-    "pledge_backed_delegators_half",
-    "skip_top20_min_pledge_by_power_2m5",
-    "pledge_contest_skip10",
-    "skip_top20_min_pledge_by_power_1x_rate10",
+    "skip_top30_by_power_1x_not_top50_5m",
+    "skip_top30_by_power_1x_not_top50_50",
+    "skip_top50_by_power_1x_not_top70",
+    "skip_top30_by_power_1x_not_top70",
+    "g5_13",
+    "g14_13",
+    "g11_18",
+    "g14_5",
+    "skip_top30_by_power_1x_not_top50_50_5m",
+    "pledge_contest_delegators_skip20",
+    "top_100_gated_1m",
+    "g16_6",
+    "g20_6",
+    "pledge_soft_cap_skip10",
+    "pledge_backed_delegators",
+    "skip_top30_by_power_1x_not_top50_2m",
+    "skip_top30_1x_1m",
+    "skip_top30_1x_2m",
     "pledge_contest_delegators_skip20_rate5",
     "pledge_contest_delegators_skip20_rate10",
-    "g2_22",
-    "g13_5",
-    "pledge_contest_sqrt"
+    "middle_out_0m5",
+    "middle_out_1m",
+    "pledge_soft_cap_capped_1m",
+    "g8_4",
+    "g6_20"
   ],
   "pilot_shortlist": [
-    "skip_top20_min_pledge_by_power_1x",
-    "skip_top20_min_pledge_by_power_10m",
-    "skip_top30_min_pledge_flat_1x_not_top50_hold1",
-    "g7_14",
-    "g7_0",
-    "capped_1m",
-    "capped_2m5",
-    "g19_13",
-    "pledge_backed_delegators_half",
-    "skip_top20_min_pledge_by_power_2m5",
-    "pledge_contest_skip10",
-    "skip_top20_min_pledge_by_power_1x_rate10",
+    "skip_top30_by_power_1x_not_top50_5m",
+    "skip_top30_by_power_1x_not_top50_50",
+    "skip_top50_by_power_1x_not_top70",
+    "skip_top30_by_power_1x_not_top70",
+    "g5_13",
+    "g14_13",
+    "g11_18",
+    "g14_5",
+    "skip_top30_by_power_1x_not_top50_50_5m",
+    "pledge_contest_delegators_skip20",
+    "top_100_gated_1m",
+    "g16_6",
+    "g20_6",
+    "pledge_soft_cap_skip10",
+    "pledge_backed_delegators",
+    "skip_top30_by_power_1x_not_top50_2m",
+    "skip_top30_1x_1m",
+    "skip_top30_1x_2m",
     "pledge_contest_delegators_skip20_rate5",
     "pledge_contest_delegators_skip20_rate10",
-    "g2_22",
-    "g13_5",
-    "pledge_contest_sqrt"
+    "middle_out_0m5",
+    "middle_out_1m",
+    "pledge_soft_cap_capped_1m",
+    "g8_4",
+    "g6_20"
   ],
   "axes": [
     "participation",
@@ -208,22 +230,22 @@
     "high"
   ],
   "baseline": {
-    "participation": 0.2522078948995727,
-    "tau67": 19.368333333333336,
-    "backing": 0.007214992828362553,
+    "participation": 0.24704636366575997,
+    "tau67": 18.503888888888888,
+    "backing": 0.0059326381264056816,
     "annual_cost_ada": 0.0,
     "split_gain": 0.0
   },
-  "hypervolume": 0.06486035734470262,
+  "hypervolume": 0.09109118607363541,
   "hypervolume_ci": [
-    0.06383960120657736,
-    0.06614380486911409
+    0.089449375388219,
+    0.09268593897137632
   ],
   "hypervolume_unpaid": 0.004545454545454546,
-  "search_gain": 0.007951628863784435,
+  "search_gain": 0.010834261401132736,
   "search_gain_ci": [
-    0.007677087019601356,
-    0.008116557295458808
+    0.01045608077677955,
+    0.011171149574121214
   ],
   "holdout_seeds": 100
 }

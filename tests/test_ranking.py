@@ -137,7 +137,7 @@ def test_config_values_are_ada_a_year_per_unit():
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
 def test_browser_ranking_matches_python(tmp_path):
     designs = ranking.inputs(runs(), SCENARIOS)
-    short = ranking.inputs(runs(), ["high"])  # stands in for the programme's six months
+    short = ranking.inputs(runs(), ["high"])  # stands in for the first six months
     upper = np.triu_indices(len(SCENARIOS) * len(ranking.COLUMNS))
     one = np.triu_indices(len(ranking.COLUMNS))
     exported = {

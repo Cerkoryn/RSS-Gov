@@ -30,4 +30,4 @@ results/site/*.part
 # and `rss-gov site` read them, including on GitHub's runners.
 !results/search_holdout_runs.parquet
 !results/ranking_runs.parquet
-!results/ranking_long_runs.parquet
+!results/ranking_short_runs.parquet

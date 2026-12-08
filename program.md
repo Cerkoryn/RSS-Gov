@@ -37,7 +37,7 @@ not a recommendation: the report's shortlist also applies the guardrails.
   alpha: 1.0                     # weight = counted voting power ** alpha
   cap_ada: 10000000              # counted voting power is at most this
   min_delegators: 25
-  budget_ada: 2500000            # optional; default is the programme budget
+  budget_ada: 5000000            # optional; default is the programme budget
 - preset: sqrt                   # or start from a named scheme and override
   name: sqrt_gate
   activity_gate: 0.5

@@ -497,7 +497,8 @@ def build(study):
             rule=scoring.rule(config, ranking),
             floor=config["ranking"]["floor"],
             score_scenario=score,
-            epochs=scoring.epochs(config),  # what is ranked: a year; `p` is the programme
+            epochs=study.epochs,  # what is ranked: the programme, a year
+            short_epochs=scoring.short_epochs(config),  # `p`: the first six months
             designs={n: design(n, d) for n, d in inputs.items()},
         )
         search_note = dict(
