@@ -10,6 +10,7 @@ const groups = {};
 
 const isDefault = (f) => {
   const v = values[f.name], d = F.defaults[f.name];
+  if (f.kind === "bool") return !!v === !!d; // fee_ada is a number in a rule, yes or no here
   return v === d || ((v === null || v === "") && (d === null || d === undefined));
 };
 
@@ -87,18 +88,25 @@ function presets() {
   const start = named ? RULES.get(named.rule) : RULES.get("proportional") || RULES.values().next().value;
   if (named) {
     $("#m-name").value = named.rule + "_variant";
-    if (!named.fee) $("#budget").value = String(named.budget);
+    wanted = named.fee || named.budget;
   }
   if (start) { sel.value = start.rule; fill(rule(start)); } else fill({});
 }
-// The rule runs at every budget; the instant checks and the sentence show one of them.
-function budgets() {
-  const sel = $("#budget");
-  for (const b of D.meta.budgets) h("option", { value: String(b) }, sel, `${ada(b)} ADA a year`);
-  sel.value = String(D.meta.budgets[Math.floor(D.meta.budgets.length / 2)]);
-  sel.addEventListener("change", changed);
+// The rule runs at every budget, or at every fee if a fee pays it; the instant checks and the
+// sentence show one of them.
+let shownFee = null, wanted = null;
+function shownAt(fee) {
+  if (shownFee === fee) return;
+  shownFee = fee;
+  const sel = $("#budget"), list = fee ? D.meta.fees : D.meta.budgets;
+  sel.textContent = "";
+  for (const x of list) h("option", { value: String(x) }, sel, fee ? `${num(x, 0)} ADA per action` : `${ada(x)} ADA a year`);
+  sel.value = String(list.includes(wanted) ? wanted : list[Math.floor(list.length / 2)]);
 }
-const previewed = (p) => ({ ...F.defaults, ...p, budget_ada: p.fee_ada > 0 ? 0 : Number($("#budget").value) });
+const previewed = (p) => {
+  const at = Number($("#budget").value);
+  return { ...F.defaults, ...p, budget_ada: p.fee_ada ? 0 : at, fee_ada: p.fee_ada ? at : 0 };
+};
 
 // ---------- what is sent ----------
 function payload() {
@@ -106,6 +114,7 @@ function payload() {
   for (const f of F.fields) {
     let v = values[f.name];
     if (f.kind === "int" && v !== null) v = Math.round(v);
+    if (f.kind === "bool") v = !!v;
     if (f.optional && (v === "" || v === undefined)) v = null;
     out[f.name] = v;
   }
@@ -135,9 +144,9 @@ function changed() {
     note.textContent = OPEN.has(group) ? "" : changedHere ? `${changedHere} set` : "off";
   }
   const p = payload();
+  shownAt(p.fee_ada);
   $("#plain").textContent = Checks.sentence(previewed(p), D.meta.period);
-  $("#budget-note").textContent = p.fee_ada > 0 ? "A rule with a proposer fee runs once, on the fee alone." : "It runs at every budget; shown at:";
-  $("#budget").hidden = p.fee_ada > 0;
+  $("#budget-note").textContent = p.fee_ada ? "It runs at every fee; shown at:" : "It runs at every budget; shown at:";
   $("#yaml").textContent = yaml(p);
   clearTimeout(previewTimer);
   previewTimer = setTimeout(() => renderChecks(check(p)), 150);
@@ -159,7 +168,8 @@ function invalid(p) {
 }
 function sameAs(p) {
   const keys = F.fields.map((f) => f.name);
-  const same = [...RULES.values()].find((s) => keys.every((k) => ({ ...F.defaults, ...s.scheme })[k] === (p[k] ?? F.defaults[k])));
+  const plain = (k, v) => (k === "fee_ada" ? !!v : v); // a fee rule runs at every fee
+  const same = [...RULES.values()].find((s) => keys.every((k) => plain(k, ({ ...F.defaults, ...s.scheme })[k]) === plain(k, p[k] ?? F.defaults[k])));
   return same ? same.rule : null;
 }
 let accountsLoading = false;
@@ -182,7 +192,7 @@ function check(p) {
     pilot_testable: !(p.hard_cap || p.fee_ada > 0), // Scheme.feasibility
     notes: Checks.notes(p),
     checks: Checks.analyse(p, today, window.RSS_ACCOUNTS),
-    annual_cost: (p.budget_ada / today.epochs + (p.fee_ada || 0) * today.actions) * YEAR,
+    annual_cost: (p.budget_ada / today.epochs + (p.fee_ada || 0) * Checks.actions(p, today)) * YEAR,
     same_as: sameAs(p),
   };
 }
@@ -302,7 +312,7 @@ function showList() {
 
 function start() {
   buildForm();
-  budgets();
+  $("#budget").addEventListener("change", changed);
   presets();
   $("#runs").textContent = num(D.meta.seeds, 0);
   const mode = $("#mode");

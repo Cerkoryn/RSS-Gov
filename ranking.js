@@ -3,13 +3,16 @@
 // on the same numbers and requires the same answers, so change the two together.
 // A design d is { m: mean change per scenario over the programme [gains..., cost], c:
 // covariance of those means (upper triangle, row by row), s: share of the budget one actor
-// gains by splitting, and, where it was run over the first six months, p and pc: the same
-// for that run with the score's reactions }.
+// gains by splitting, t: share of its pay from the treasury, and, where it was run over the
+// first six months, p and pc: the same for that run with the score's reactions }.
+// treasury: what an ADA from the treasury counts as; an ADA from a proposer fee counts as one.
 // rule: { score: scenario the score is read in, floor: scenario of the floor, share: the most
 // of its cost a design may lose there }.
 const Ranking = (() => {
+  // ADA of cost one ADA paid out counts as: `treasury` for the treasury's share, one for a fee's
+  const costWeight = (d, treasury) => 1 + (treasury - 1) * (d.t ?? 1);
   // what one unit of each column is worth: the gains at k times their value, then cost
-  const weights = (d, value, loss, k = 1) => [...value.map((v) => k * v), -(1 + loss * d.s)];
+  const weights = (d, value, loss, k = 1, treasury = 1) => [...value.map((v) => k * v), -costWeight(d, treasury) * (1 + loss * d.s)];
 
   // element (i, j) of a symmetric n x n matrix stored as its upper triangle, row by row
   const at = (c, n, i, j) => {
@@ -18,8 +21,8 @@ const Ranking = (() => {
   };
 
   // net benefit in each scenario, and the 95% half-interval of each
-  function score(d, value, loss, k = 1, m = d.m, c = d.c) {
-    const g = weights(d, value, loss, k), S = m.length, n = g.length;
+  function score(d, value, loss, k = 1, m = d.m, c = d.c, treasury = 1) {
+    const g = weights(d, value, loss, k, treasury), S = m.length, n = g.length;
     const by = m.map((row) => row.reduce((t, x, j) => t + x * g[j], 0));
     const half = by.map((_, s) => {
       let v = 0;
@@ -50,14 +53,15 @@ const Ranking = (() => {
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
-  function table(designs, value, loss, shake, rule, n = 2000) {
+  // The floor counts every ADA as one, whoever pays.
+  function table(designs, value, loss, shake, rule, treasury = 1, n = 2000) {
     const names = Object.keys(designs);
     const rows = names.map((name) => {
-      const d = designs[name], { by, half } = score(d, value, loss);
+      const d = designs[name], { by, half } = score(d, value, loss, 1, d.m, d.c, treasury);
       const row = { name, by, score: by[rule.score], ci: half[rule.score], short: null, shortCi: null };
-      row.floor = inside(by, d.m.map((r) => r[3]), rule);
+      row.floor = inside(score(d, value, loss).by, d.m.map((r) => r[3]), rule);
       if (d.p) {
-        const p = score(d, value, loss, 1, [d.p], d.pc);
+        const p = score(d, value, loss, 1, [d.p], d.pc, treasury);
         row.short = p.by[0];
         row.shortCi = p.half[0];
       }
@@ -68,19 +72,22 @@ const Ranking = (() => {
     const best = [...Array(S).keys()].map((s) => Math.max(...rows.map((r) => r.by[s])));
     const means = [...names.map((nm) => designs[nm].m), [...Array(S)].map(() => [0, 0, 0, 0])];
     const split = [...names.map((nm) => designs[nm].s), 0];
+    const weight = [...names.map((nm) => costWeight(designs[nm], treasury)), 1];
     const first = new Array(rows.length).fill(0);
     for (const f of draws(n, shake)) {
       let top = 0, topScore = -Infinity;
       means.forEach((m, i) => {
-        const by = m.map((a) => a[0] * value[0] * f[0] + a[1] * value[1] * f[1] + a[2] * value[2] * f[2] - a[3] * (1 + loss * split[i] * f[3]));
-        if (inside(by, m.map((a) => a[3]), rule) && by[rule.score] > topScore) { topScore = by[rule.score]; top = i; }
+        const gains = m.map((a) => a[0] * value[0] * f[0] + a[1] * value[1] * f[1] + a[2] * value[2] * f[2]);
+        const spent = m.map((a) => a[3] * (1 + loss * split[i] * f[3]));
+        const by = gains.map((g, s) => g - weight[i] * spent[s]);
+        if (inside(gains.map((g, s) => g - spent[s]), m.map((a) => a[3]), rule) && by[rule.score] > topScore) { topScore = by[rule.score]; top = i; }
       });
       first[top]++;
     }
     rows.forEach((r, i) => {
       const a = means[i][rule.score], gains = a[0] * value[0] + a[1] * value[1] + a[2] * value[2];
       r.behind = Math.max(...r.by.map((v, s) => best[s] - v));
-      r.worthFrom = r.name === null ? null : gains > 0 ? (a[3] * (1 + loss * split[i])) / gains : Infinity;
+      r.worthFrom = r.name === null ? null : gains > 0 ? (weight[i] * a[3] * (1 + loss * split[i])) / gains : Infinity;
       r.first = first[i] / n;
     });
     // equal scores (two rules that pay the same) are put in order of name, as in ranking.py
@@ -88,6 +95,6 @@ const Ranking = (() => {
     return rows.sort((p, q) => (q.floor - p.floor) || (q.score - p.score) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
   }
 
-  return { score, table };
+  return { score, table, costWeight };
 })();
 if (typeof module !== "undefined") module.exports = Ranking;
