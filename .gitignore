@@ -6,7 +6,9 @@ __pycache__/
 *.egg-info/
 .env
 data/
-# Results: keep the small text outputs under version control, not the run tables.
+# Results: keep the small text outputs and the runs under version control. `rss-gov run`
+# reads the stored runs to simulate only new or changed designs, including on GitHub's
+# runners for a proposal.
 results/*
 !results/report.md
 !results/site/
@@ -16,18 +18,6 @@ results/site/*.part
 !results/calibration.json
 !results/validation_bands.csv
 !results/static.csv
-!results/experiment_summary.csv
-!results/search_front.csv
-!results/search_candidates.csv
-!results/search.json
-!results/front.yaml
-!results/search_finalists.yaml
-!results/search_history.json
-!results/ledger.jsonl
 !results/yield_chasing.json
-!results/shortlist.csv
-# The runs a proposal is compared against, and each proposal's own runs: `rss-gov try`
-# and `rss-gov site` read them, including on GitHub's runners.
-!results/search_holdout_runs.parquet
-!results/ranking_runs.parquet
-!results/ranking_short_runs.parquet
+!results/runs.parquet
+!results/summary.parquet

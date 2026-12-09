@@ -73,8 +73,13 @@ def runs(seeds=30):
     return pd.DataFrame(rows)
 
 
+def inputs(scenarios=SCENARIOS):
+    frame = runs()
+    return ranking.inputs(frame, scenarios, frame.groupby("scheme").split_gain.first())
+
+
 def test_net_benefit_is_gains_at_the_stated_values_minus_cost_and_what_splitting_takes():
-    designs = ranking.inputs(runs(), SCENARIOS)
+    designs = inputs()
     assert set(designs) == {"buys", "gamed", "risky"}
     d = designs["gamed"]
     by, half = ranking.score(d, VALUE, sybil_loss=1.0)
@@ -95,7 +100,7 @@ def test_net_benefit_is_gains_at_the_stated_values_minus_cost_and_what_splitting
 
 
 def test_a_design_inside_the_floor_loses_at_most_its_share_of_the_cost_with_weak_reactions():
-    designs = ranking.inputs(runs(), SCENARIOS)
+    designs = inputs()
     table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
     for name in designs:
         cost = designs[name]["mean"][0, 3]
@@ -105,7 +110,7 @@ def test_a_design_inside_the_floor_loses_at_most_its_share_of_the_cost_with_weak
 
 
 def test_the_interval_comes_from_the_paired_seeds():
-    designs = ranking.inputs(runs(), SCENARIOS)
+    designs = inputs()
     d = designs["buys"]
     by, half = ranking.score(d, VALUE, 1.0)
     frame = runs()
@@ -136,8 +141,8 @@ def test_config_values_are_ada_a_year_per_unit():
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
 def test_browser_ranking_matches_python(tmp_path):
-    designs = ranking.inputs(runs(), SCENARIOS)
-    short = ranking.inputs(runs(), ["high"])  # stands in for the first six months
+    designs = inputs()
+    short = inputs(["high"])  # stands in for the first six months
     upper = np.triu_indices(len(SCENARIOS) * len(ranking.COLUMNS))
     one = np.triu_indices(len(ranking.COLUMNS))
     exported = {

@@ -1,18 +1,15 @@
 """Proposals from people outside the code: what they may set, checking it, and storage.
 
-A proposal is a point in the reward family of `mechanisms.py`, plus a name, the idea
-behind it and, optionally, who proposed it. `FIELDS` is the single description of what a
-proposal may set: the web form is generated from it and every submission is checked
-against it. Each proposal is kept in `results/proposals/` as three files:
-
-    <name>.yaml      the submission; also a valid input for `rss-gov try`
-    <name>.json      the verdict of `rss-gov try`, written when it has been simulated
-    <name>.parquet   its runs on the holdout seeds, comparable with the search finalists
+A proposal is a rule in the reward family of `mechanisms.py`, plus a name, the idea behind
+it and, optionally, who proposed it. Like every rule it runs at every budget in
+`designs.budgets_ada` (or once, on its proposer fee), so it is ranked with everything else
+on the same footing. `FIELDS` is the single description of what a proposal may set: the web
+form is generated from it and every submission is checked against it. Each proposal is kept
+as `results/proposals/<name>.yaml`; `rss-gov run` simulates it.
 """
 
+from dataclasses import replace
 from datetime import datetime, timezone
-import hashlib
-import json
 import math
 from pathlib import Path
 import re
@@ -21,50 +18,42 @@ import yaml
 
 from rss_gov import mechanisms
 
-GENERATED = re.compile(r"g\d+_\d+")  # names the search gives its own designs
 META = {"hypothesis": 2000, "author": 80}  # free text a proposal may carry, with length limits
 EXTRA = {"submitted", "source"}  # bookkeeping kept with a submission
-RESERVED = set(mechanisms.PRESETS)
-AGENT = "agent"  # the source of designs from `rss-gov research`: shown with the search's
 
-# Each field: `label` and `help` for the form, `short` for the list of a design's settings,
-# `tag` for brief titles such as "Middle out · skip 20" ({} is the value).
+# Each field: `label` and `help` for the form, `short` for the list of a design's settings.
+# The building blocks of the grid (config.yaml `designs.grid`) come first; the other groups
+# refine a rule.
 
 FIELDS = [
     dict(
-        name="budget_ada",
-        short="Budget",
-        tag="{} ADA",
-        group="Budget",
-        kind="ada",
+        name="alpha",
+        short="Pay grows with power",
+        group="The building blocks",
+        kind="number",
         min=0,
-        max=100_000_000,
-        step=100_000,
-        label="Budget over the whole programme",
-        help="Total ADA paid over the programme (72 epochs, about a year). The cost a year is "
-        "about this, plus a small fee per payment. 0 for a design paid only by the proposer "
-        "fee below.",
+        max=1.5,
+        step=0.05,
+        label="How pay grows with voting power",
+        help="0: every paid DRep gets the same. 1: in proportion to voting power. 0.5: square "
+        "root, in between. Above 1 favours large DReps even more.",
     ),
     dict(
-        name="fee_ada",
-        short="Proposer fee",
-        tag="{} ADA proposer fee",
-        group="Budget",
-        kind="ada",
+        name="pledge_leverage",
+        short="Pledge soft cap",
+        group="The building blocks",
+        kind="number",
         min=0,
         max=1_000_000,
-        step=1_000,
-        label="Proposer fee per governance action",
-        help="Each governance action that closes adds this much to the pot, on top of the "
-        "budget: part of its proposer's deposit kept as a fee instead of returned. Today every "
-        "deposit is returned, so this needs a hard fork. The simulation does not change how "
-        "many actions are proposed.",
+        step=10,
+        label="Pledge soft cap: count at most this many times the DRep's pledge (0: off)",
+        help="Ties pay to the ADA the DRep owns itself, its pledge: with 100, a DRep with 1,000 ADA of "
+        "own counts at most 100,000 ADA of voting power. Needs DReps to declare their accounts.",
     ),
     dict(
         name="activity_gate",
         short="Minimum vote rate",
-        tag="gate {}",
-        group="Who qualifies",
+        group="The building blocks",
         kind="share",
         min=0,
         max=1,
@@ -74,9 +63,75 @@ FIELDS = [
         "12 epochs are paid. Pay always grows with the vote rate; this adds a floor.",
     ),
     dict(
+        name="k_exclude",
+        short="Skip the largest",
+        group="The building blocks",
+        kind="int",
+        min=0,
+        max=500,
+        step=1,
+        label="Skip the largest DReps",
+        help="The DReps with the most voting power, this many of them, are not paid.",
+    ),
+    dict(
+        name="n_pay",
+        short="Then pay at most",
+        group="The building blocks",
+        kind="int",
+        min=0,
+        max=5_000,
+        step=1,
+        label="Pay at most this many DReps (0: no limit)",
+        help="After skipping the largest, only the next this-many qualifying DReps by voting "
+        "power are paid.",
+    ),
+    dict(
+        name="delegator_share",
+        short="To delegators",
+        group="The building blocks",
+        kind="share",
+        min=0,
+        max=1,
+        step=0.05,
+        label="Share of the budget paid to delegators",
+        help="Paid only through DReps that voted. Delegating to always-abstain or to a DRep "
+        "that does not vote earns nothing.",
+    ),
+    dict(
+        name="delegator_mode",
+        short="Delegators paid",
+        group="The building blocks",
+        kind="choice",
+        choices=[
+            ["passthrough", "Share the DRep's award"],
+            ["flat", "Same yield per ADA"],
+            ["per_drep", "A pot per DRep, by its counted power"],
+        ],
+        label="How delegators are paid",
+        help="Delegators always share their DRep's part per ADA delegated; this sets how the "
+        "delegators' money is split across DReps. Passthrough follows the DRep rule. Flat pays "
+        "the same yield per ADA through every paid DRep, whatever its size or pledge. A pot per "
+        "DRep splits it by the DRep's counted voting power (after any cap and pledge soft cap) "
+        "to the power set below.",
+    ),
+    dict(
+        name="delegator_k_exclude",
+        short="Not via the largest",
+        group="The building blocks",
+        kind="int",
+        min=0,
+        max=500,
+        step=1,
+        label="Delegators of the largest DReps are not paid",
+        help="Delegators of this many of the DReps with the most voting power get nothing, "
+        "though those DReps themselves can still be paid; their part goes to the other "
+        "delegators. Rewards delegating away from the largest DReps. Delegators are always "
+        "paid through at least this many DReps where that many are paid: if fewer are paid "
+        "below them, the delegators of the smallest paid among them are paid too.",
+    ),
+    dict(
         name="min_power_ada",
         short="Minimum voting power",
-        tag="≥{} ADA power",
         group="Who qualifies",
         kind="ada",
         min=0,
@@ -88,7 +143,6 @@ FIELDS = [
     dict(
         name="min_share",
         short="Minimum share of power",
-        tag="≥{} of power",
         group="Who qualifies",
         kind="share",
         min=0,
@@ -102,7 +156,6 @@ FIELDS = [
     dict(
         name="min_delegators",
         short="Minimum delegators",
-        tag="{}+ delegators",
         group="Who qualifies",
         kind="int",
         min=0,
@@ -113,22 +166,8 @@ FIELDS = [
         "expensive to set up.",
     ),
     dict(
-        name="k_exclude",
-        short="Skip the largest",
-        tag="skip {}",
-        group="Who qualifies",
-        kind="int",
-        min=0,
-        max=500,
-        step=1,
-        label="Skip the largest DReps",
-        help="The DReps with the most voting power, this many of them, are not paid.",
-    ),
-    dict(
         name="skip_share",
         short="Skip the largest, by share",
-        tag="skip the largest {} of power",
-        tags={"0": "skip by number"},
         group="Who qualifies",
         kind="share",
         min=0,
@@ -140,24 +179,8 @@ FIELDS = [
         "power spreads out, more DReps are skipped. Use this or the number above, not both.",
     ),
     dict(
-        name="n_pay",
-        short="Then pay at most",
-        tag="pay {}",
-        tags={"0": "pay all"},
-        group="Who qualifies",
-        kind="int",
-        min=0,
-        max=5_000,
-        step=1,
-        label="Pay at most this many DReps (0: no limit)",
-        help="After skipping the largest, only the next this-many qualifying DReps by voting "
-        "power are paid.",
-    ),
-    dict(
         name="min_paid",
         short="Pay at least",
-        tag="pay at least {}",
-        tags={"0": "pay at least as many as skipped"},
         group="Who qualifies",
         kind="int",
         min=0,
@@ -172,7 +195,6 @@ FIELDS = [
     dict(
         name="roll_down",
         short="Pass places down",
-        tag="roll-down",
         group="Who qualifies",
         kind="bool",
         label="Pass a paid place down when a DRep above does not vote",
@@ -183,7 +205,6 @@ FIELDS = [
     dict(
         name="top_weight",
         short="Pay to the skipped",
-        tag="top at {}",
         group="Who qualifies",
         kind="share",
         min=0,
@@ -194,22 +215,8 @@ FIELDS = [
         "their votes and size would otherwise earn.",
     ),
     dict(
-        name="alpha",
-        short="Pay grows with power",
-        tag="α {}",
-        group="How the money is split",
-        kind="number",
-        min=0,
-        max=1.5,
-        step=0.05,
-        label="How pay grows with voting power",
-        help="0: every paid DRep gets the same. 1: in proportion to voting power. 0.5: square "
-        "root, in between. Above 1 favours large DReps even more.",
-    ),
-    dict(
         name="basis",
         short="Size means",
-        tag="by {}",
         group="How the money is split",
         kind="choice",
         choices=[
@@ -223,7 +230,6 @@ FIELDS = [
     dict(
         name="equal_share",
         short="Split equally",
-        tag="{} equal",
         group="How the money is split",
         kind="share",
         min=0,
@@ -236,7 +242,6 @@ FIELDS = [
     dict(
         name="per_vote_ada",
         short="Pay per vote",
-        tag="{} ADA/vote",
         group="How the money is split",
         kind="ada",
         min=0,
@@ -251,7 +256,6 @@ FIELDS = [
     dict(
         name="max_award_share",
         short="Most to one DRep",
-        tag="≤{} each",
         group="How the money is split",
         kind="share",
         min=0,
@@ -263,7 +267,6 @@ FIELDS = [
     dict(
         name="cap_ada",
         short="Counted power cap",
-        tag="cap {}",
         group="How the money is split",
         kind="ada",
         optional=True,
@@ -277,7 +280,6 @@ FIELDS = [
     dict(
         name="rationale_bonus",
         short="Rationale bonus",
-        tag="rationale +{}",
         group="How the money is split",
         kind="share",
         min=0,
@@ -288,22 +290,8 @@ FIELDS = [
         "that a rationale exists, not whether it is any good.",
     ),
     dict(
-        name="pledge_leverage",
-        short="Pledge soft cap",
-        tag="pledge soft cap {}×",
-        group="Pledge",
-        kind="number",
-        min=0,
-        max=1_000_000,
-        step=10,
-        label="Pledge soft cap: count at most this many times the DRep's pledge (0: off)",
-        help="Ties pay to the ADA the DRep owns itself, its pledge: with 100, a DRep with 1,000 ADA of "
-        "own counts at most 100,000 ADA of voting power. Needs DReps to declare their accounts.",
-    ),
-    dict(
         name="min_pledge_ada",
         short="Minimum pledge",
-        tag="≥{} ADA pledge",
         group="Pledge",
         kind="ada",
         min=0,
@@ -317,7 +305,6 @@ FIELDS = [
     dict(
         name="pledge_rate",
         short="Pot grows with pledge",
-        tag="pot ≤ {} of pledge a year",
         group="Pledge",
         kind="share",
         min=0,
@@ -332,8 +319,6 @@ FIELDS = [
     dict(
         name="pledge_hold_epochs",
         short="Pledge held for",
-        tag="pledge held {} epochs",
-        tags={"0": "pledge counts at once"},
         group="Pledge",
         kind="int",
         min=0,
@@ -348,7 +333,6 @@ FIELDS = [
     dict(
         name="hard_cap",
         short="Pledge hard cap",
-        tag="pledge hard cap",
         group="Pledge",
         kind="bool",
         label="Pledge hard cap: also limit voting power itself (needs a hard fork)",
@@ -356,46 +340,8 @@ FIELDS = [
         "actions are ratified, so it needs a hard fork.",
     ),
     dict(
-        name="delegator_share",
-        short="To delegators",
-        tag="{} to delegators",
-        group="Delegators",
-        kind="share",
-        min=0,
-        max=1,
-        step=0.05,
-        label="Share of the budget paid to delegators",
-        help="Paid only through DReps that voted. Delegating to always-abstain or to a DRep "
-        "that does not vote earns nothing.",
-    ),
-    dict(
-        name="delegator_mode",
-        short="Delegators paid",
-        tag="{} delegators",
-        group="Delegators",
-        kind="choice",
-        choices=[
-            ["passthrough", "Share the DRep's award"],
-            ["flat", "Same yield per ADA"],
-            ["per_drep", "A pot per DRep, by its counted power"],
-        ],
-        tags={"per_drep": "delegator pots by counted power"},
-        label="How delegators are paid",
-        help="Delegators always share their DRep's part per ADA delegated; this sets how the "
-        "delegators' money is split across DReps. Passthrough follows the DRep rule. Flat pays "
-        "the same yield per ADA through every paid DRep, whatever its size or pledge. A pot per "
-        "DRep splits it by the DRep's counted voting power (after any cap and pledge soft cap) "
-        "to the power set below.",
-    ),
-    dict(
         name="delegator_alpha",
         short="Delegator pots grow as",
-        tag="delegator pots by power^{}",
-        tags={
-            "0": "an equal delegator pot per DRep",
-            "0.5": "delegator pots by √power",
-            "1": "delegator pots by counted power",
-        },
         group="Delegators",
         kind="number",
         min=0,
@@ -407,26 +353,8 @@ FIELDS = [
         "between. Ignored unless delegators are paid by a pot per DRep.",
     ),
     dict(
-        name="delegator_k_exclude",
-        short="Not via the largest",
-        tag="delegators not via top {}",
-        group="Delegators",
-        kind="int",
-        min=0,
-        max=500,
-        step=1,
-        label="Delegators of the largest DReps are not paid",
-        help="Delegators of this many of the DReps with the most voting power get nothing, "
-        "though those DReps themselves can still be paid; their part goes to the other "
-        "delegators. Rewards delegating away from the largest DReps. Delegators are always "
-        "paid through at least this many DReps where that many are paid: if fewer are paid "
-        "below them, the delegators of the smallest paid among them are paid too.",
-    ),
-    dict(
         name="delegator_yield_cap",
         short="Delegator yield cap",
-        tag="delegator yield ≤ {}× flat",
-        tags={"0": "no delegator yield cap"},
         group="Delegators",
         kind="number",
         min=0,
@@ -438,6 +366,21 @@ FIELDS = [
         "everywhere. It stops a DRep with much pledge and few delegators from offering a yield "
         "far above everyone else's. Ignored with a flat yield.",
     ),
+    dict(
+        name="fee_ada",
+        short="Proposer fee",
+        group="Paid by a proposer fee instead",
+        kind="ada",
+        min=0,
+        max=1_000_000,
+        step=1_000,
+        label="Proposer fee per governance action",
+        help="Pay from a fee instead of a budget: each governance action that closes adds this "
+        "much to the pot, part of its proposer's deposit kept instead of returned. Today every "
+        "deposit is returned, so this needs a hard fork. A rule with a fee runs once, on the "
+        "fee alone; without one it runs at every budget. The simulation does not change how "
+        "many actions are proposed.",
+    ),
 ]
 BY_NAME = {f["name"]: f for f in FIELDS}
 
@@ -448,32 +391,6 @@ def amount(ada):
     if ada >= 1e6:
         return f"{ada / 1e6:g}M"
     return f"{ada / 1e3:g}k" if ada >= 1e3 else f"{ada:g}"
-
-
-def tag(name, value):
-    """One setting, briefly, as in "Middle out · skip 20": "skip 20", "1M ADA", "no cap"."""
-    field = BY_NAME[name]
-    kind = field["kind"]
-    key = value if isinstance(value, str) else f"{value:g}" if value is not None else None
-    if key in field.get("tags", {}):
-        return field["tags"][key]
-    if value is None or (kind == "bool" and not value):
-        return "no " + field["tag"].replace("{}", "").strip()
-    if kind == "bool":
-        return field["tag"]
-    if kind == "ada":
-        if not value:
-            return "no " + field["short"].lower()
-        value = amount(value)
-    elif kind == "share":
-        value = f"{round(float(value) * 100, 2):g}%"
-    elif kind == "int":
-        value = f"{int(value):,}"
-    elif kind == "number":
-        if name == "pledge_leverage" and not value:
-            return "no " + field["short"].lower()
-        value = f"{float(value):g}"
-    return field["tag"].format(value)
 
 
 def _number(field, value):
@@ -522,9 +439,7 @@ def slug(text):
     name = re.sub(r"[^a-z0-9]+", "_", str(text or "").lower()).strip("_")[:40].strip("_")
     if not name:
         return "proposal"
-    if not name[0].isalpha() or GENERATED.fullmatch(name) or name in RESERVED:
-        name = f"p_{name}"
-    return name
+    return name if name[0].isalpha() else f"p_{name}"
 
 
 def unique(name, taken):
@@ -540,46 +455,32 @@ def parse(payload, taken=()):
     """Check a submission. Returns (Scheme, meta) or raises ValueError with a readable reason."""
     if not isinstance(payload, dict):
         raise ValueError("expected an object with the proposal's fields")
+    if payload.get("budget_ada"):
+        raise ValueError("a proposal is a rule: it runs at every budget, so it sets none")
+    payload = {k: v for k, v in payload.items() if k != "budget_ada"}
     unknown = set(payload) - set(BY_NAME) - set(META) - {"name"}
     if unknown:
         raise ValueError(f"unknown fields: {', '.join(sorted(map(str, unknown)))}")
     values = {name: _value(BY_NAME[name], payload[name]) for name in BY_NAME if name in payload}
-    if "budget_ada" not in values:
-        raise ValueError("budget_ada is required")
     meta = {key: _text(key, payload.get(key)) for key in META}
     name = unique(slug(payload.get("name")), set(taken))
     scheme = mechanisms.scheme(name=name, **values)  # raises on inconsistent values
     return scheme, meta
 
 
-def known(config):
-    """Every design in use: the config's schemes, the search finalists and stored proposals."""
-    results = Path(config["results"])
-    out = {}
-    for row in mechanisms.experiment_rows(config):
-        scheme = mechanisms.from_config(row, float(config["programme"]["budget_ada"]))
-        out[scheme.name] = scheme
-    finalists = results / "search_finalists.yaml"
-    if finalists.exists():
-        for row in yaml.safe_load(finalists.read_text()) or []:
-            out[row["name"]] = mechanisms.from_config(row, 0)
-    for name, row in submitted(results).items():
-        out[name] = mechanisms.from_config(split(row)[0], 0)
-    return out
-
-
 def accept(config, payload):
-    """Check a submission against the rules and every known design: (Scheme, meta)."""
-    designs = known(config)
-    scheme, meta = parse(payload, set(designs) | taken(config["results"]))
-    if not scheme.paid:
-        raise ValueError("a proposal must have a budget or a proposer fee")
-    fork = scheme.feasibility()["requires_hard_fork"]
-    if fork and not config["search"].get("allow_hard_fork", False):
-        raise ValueError("hard-fork designs are switched off in config.yaml")
-    mine = {k: v for k, v in scheme.to_dict().items() if k != "name"}
-    for name, other in designs.items():
-        if {k: v for k, v in other.to_dict().items() if k != "name"} == mine:
+    """Check a submission against the rules and every listed rule: (Scheme, meta)."""
+    from rss_gov import designs
+
+    rules = designs.rules(config, config["results"])
+    scheme, meta = parse(payload, {name for name, _, _ in rules} | taken(config["results"]))
+
+    def same(rule):
+        other = mechanisms.scheme(name="", **{k: v for k, v in rule.items() if k != "budget_ada"})
+        return other == replace(scheme, name="")
+
+    for name, rule, _ in rules:
+        if same(rule):
             raise ValueError(f"this rule is already listed as {name}")
     return scheme, meta
 
@@ -642,39 +543,11 @@ def taken(results):
 
 
 def submit(results, scheme, meta, source):
-    """Store a checked submission; returns its path, a valid `rss-gov try` input."""
+    """Store a checked submission; returns its path."""
     row = {**scheme.to_dict(), **meta, "submitted": now(), "source": source}
     path = folder(results) / f"{scheme.name}.yaml"
     path.write_text(yaml.safe_dump([row], sort_keys=False, allow_unicode=True))
     return path
-
-
-def fingerprint(results):
-    """Identifies the calibration a proposal was simulated against."""
-    path = Path(results) / "calibration.json"
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:16] if path.exists() else None
-
-
-def record(results, scheme, entry, runs, meta):
-    """Keep what `rss-gov try` found for one proposal."""
-    path = folder(results)
-    stored = path / f"{scheme.name}.yaml"
-    if not stored.exists():
-        submit(results, scheme, {k: meta.get(k) or "" for k in META}, meta.get("source", "cli"))
-    else:  # a rerun may bring new text for the same proposal
-        row = (yaml.safe_load(stored.read_text()) or [{}])[0]
-        fresh = {k: meta[k] for k in META if meta.get(k) and meta[k] != row.get(k)}
-        if fresh:
-            stored.write_text(
-                yaml.safe_dump([{**row, **fresh}], sort_keys=False, allow_unicode=True)
-            )
-    if runs is not None:
-        runs.to_parquet(path / f"{scheme.name}.parquet")
-    entry = {**entry, **{k: meta[k] for k in META if k in meta}}
-    entry.update(
-        evaluated=now(), calibration=fingerprint(results), source=meta.get("source", "cli")
-    )
-    (path / f"{scheme.name}.json").write_text(json.dumps(entry, indent=1, default=float))
 
 
 def issue(source):
@@ -687,40 +560,20 @@ def issue(source):
 
 
 def listing(results):
-    """Every proposal with its state: queued (not simulated yet), done or stale."""
-    path = folder(results)
-    current = fingerprint(results)
+    """Every stored proposal, newest first: who, when, and the idea unless it came as an
+    issue (the site links to the issue instead of showing its text)."""
     rows = []
     for name, row in submitted(results).items():
-        if row.get("source") == AGENT:  # the research agent's designs are listed with the search's
-            continue
         number = issue(row.get("source"))
-        item = dict(
-            name=name,
-            author=row.get("author", ""),
-            hypothesis="" if number else row.get("hypothesis", ""),
-            issue=number,
-            submitted=row.get("submitted"),
-            source=row.get("source", ""),
-        )
-        result = path / f"{name}.json"
-        if result.exists():
-            entry = json.loads(result.read_text())
-            item.update(
-                state="done" if entry.get("calibration") == current else "stale",
-                rule=entry.get("rule"),
-                accepted=entry.get("accepted"),
-                reason=entry.get("reason"),
-                change=entry.get("change_from_unpaid"),
-                evaluated=entry.get("evaluated"),
+        rows.append(
+            dict(
+                name=name,
+                author=row.get("author", ""),
+                hypothesis="" if number else row.get("hypothesis", ""),
+                issue=number,
+                submitted=row.get("submitted"),
+                source=row.get("source", ""),
             )
-        else:
-            item.update(state="queued")
-        try:
-            scheme_row, _ = split(row)
-            item.setdefault("rule", mechanisms.from_config(scheme_row, 0).label())
-        except (TypeError, ValueError):
-            item.setdefault("rule", "")
-        rows.append(item)
+        )
     rows.sort(key=lambda r: r.get("submitted") or "", reverse=True)
     return rows

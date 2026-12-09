@@ -12,32 +12,23 @@ benefit with the central reactions, not an average over reactions: an average is
 what the strongest reactions give. With the weakest reactions a design must not lose more
 than a stated share of its cost (`floor`); designs that do are ranked after all those that
 do not. The strongest reactions show the upside. Beside the score stands the net benefit
-over the first six months (`short_epochs`, `short`), what an interim review would see.
+over the first six months of the same runs (`short_epochs`, `short`), what an interim
+review would see.
 
-Every design is scored on the same seeds (the holdout), so intervals are paired. The
-search's finalists and the proposals are simulated on them anyway; `fill` (`rss-gov rank`)
-simulates every other design on them too, and every design over the first six months. The
+Every design is simulated on the same seeds (experiment.py), so intervals are paired. The
 site recomputes all of this in the browser when a visitor changes a value (web/ranking.js);
 tests/test_ranking.py keeps the two equal.
 """
 
-import hashlib
-import json
-
 import numpy as np
 import pandas as pd
-import yaml
 
-from rss_gov import experiment, mechanisms, proposals
-from rss_gov.experiment import BASELINE
+from rss_gov import experiment
+from rss_gov.experiment import BASELINE, SHORT
 
 GAINS = ("participation", "tau67", "backing")
 COLUMNS = (*GAINS, "annual_cost_ada")
 SHAKE = 0.5  # the robustness check moves every value by up to this share, either way
-
-
-RUNS = "ranking_runs.parquet"  # over the programme: the designs the holdout lacks
-SHORT_RUNS = "ranking_short_runs.parquet"  # over the first six months: every ranked design
 
 
 def rule(config, scenarios):
@@ -50,121 +41,21 @@ def rule(config, scenarios):
     )
 
 
-def short_epochs(config):
-    """How long every design is also run, with the score's reactions: six months."""
-    return int(config["ranking"]["short_epochs"])
-
-
-def _span(study, short):
-    """Epochs and scenarios of the runs: the programme in every ranking scenario, or its
-    first six months with the score's reactions."""
-    if short:
-        return short_epochs(study.config), [study.config["ranking"]["score"]]
-    return study.epochs, study.ranking_scenarios
-
-
-def _key(study, scheme, seeds, scenarios, epochs):
-    """What a design's runs depend on: the calibration, the model settings, the rule, the seeds."""
-    config = study.config
-    blob = json.dumps(
-        [
-            (study.results / "calibration.json").read_text(),
-            {name: config["scenarios"][name] for name in scenarios},
-            config["assumptions"],
-            config["programme"],
-            scheme.to_dict(),
-            mechanisms.RULES_VERSION,
-            [int(s) for s in seeds],
-            epochs,
-        ],
-        sort_keys=True,
-        default=str,
-    )
-    return hashlib.sha256(blob.encode()).hexdigest()[:16]
-
-
-def ranked(study):
-    """Every paid design there is to rank: the experiment's, the search's, the proposals'."""
-    rows = list(mechanisms.experiment_rows(study.config))
-    finalists = study.results / "search_finalists.yaml"
-    if finalists.exists():
-        rows += yaml.safe_load(finalists.read_text()) or []
-    rows += [proposals.split(r)[0] for r in proposals.submitted(study.results).values()]
-    seen, out = set(), []
-    for s in study.schemes(rows):
-        if s.paid and s.name not in seen:
-            seen.add(s.name)
-            out.append(s)
-    return out
-
-
-def _designs(study, holdout, short=False):
-    """The designs to simulate, with their keys: over the programme, those the holdout lacks;
-    over six months, every one."""
-    seeds = sorted(holdout.seed.unique())
-    schemes = ranked(study)
-    if short:
-        schemes = study.schemes([BASELINE]) + schemes
-    else:
-        taken = set(holdout.scheme.unique())
-        schemes = [s for s in schemes if s.name not in taken]
-    length, scenarios = _span(study, short)
-    return {s.name: (s, _key(study, s, seeds, scenarios, length)) for s in schemes}
-
-
-def stored(study, holdout, short=False):
-    """The runs `fill` kept that still match the holdout seeds and the current model."""
-    path = study.results / (SHORT_RUNS if short else RUNS)
-    if not path.exists():
-        return holdout.iloc[:0]
-    keys = {n: k for n, (_, k) in _designs(study, holdout, short).items()}
-    runs = pd.read_parquet(path)
-    return runs[runs.key == runs.scheme.map(keys)].drop(columns="key")
-
-
-def fill(study, log=print, processes=None):
-    """Simulate every design the holdout lacks on its seeds over the programme, so all can be
-    ranked together, and every design on them over the first six months.
-
-    Runs that still match are kept; a new calibration, other holdout seeds or a changed
-    rule make a design's runs stale, and it is simulated again.
-    """
-    holdout = pd.read_parquet(study.results / "search_holdout_runs.parquet")
-    seeds = sorted(holdout.seed.unique())
-    for short in (False, True):
-        designs = _designs(study, holdout, short)
-        length, scenarios = _span(study, short)
-        path = study.results / (SHORT_RUNS if short else RUNS)
-        kept = pd.read_parquet(path) if path.exists() else pd.DataFrame(columns=["scheme", "key"])
-        total = len(kept)
-        kept = kept[kept.key == kept.scheme.map({n: k for n, (_, k) in designs.items()})]
-        todo = [s for n, (s, _) in designs.items() if n not in set(kept.scheme)]
-        what = f"over the first {length} epochs" if short else "over the programme"
-        log(f"{what}: {len(designs) - len(todo)} designs up to date, {len(todo)} to simulate")
-        if not todo and len(kept) == total and path.exists():
-            continue  # nothing changed: leave the file as it is
-        if todo:
-            runs = experiment.evaluate(study, todo, scenarios, seeds, processes, length)
-            runs["key"] = runs.scheme.map({n: k for n, (_, k) in designs.items()})
-            kept = pd.concat([kept, runs], ignore_index=True) if len(kept) else runs
-        kept.to_parquet(path)
-        log(f"wrote {path}")
-
-
 def values(config):
     """ADA a year one unit of each gain is worth, in the axis's own units; and the Sybil loss."""
     rows = config["ranking"]["value"]
     return [rows[a]["ada"] / rows[a]["per"] for a in GAINS], float(config["ranking"]["sybil_loss"])
 
 
-def inputs(runs, scenarios):
+def inputs(runs, scenarios, split):
     """Per design: mean paired differences from unpaid (scenario x COLUMNS), the covariance
-    of those means over seeds (scenario-major, as one flat vector), and its split gain."""
+    of those means over seeds (scenario-major, as one flat vector), and its split gain
+    (`split`, by design)."""
     cols = list(COLUMNS)
     runs = runs[runs.scenario.isin(scenarios)]
     if BASELINE not in set(runs.scheme):
-        return {}  # nothing to compare with, e.g. no run over a year yet
-    table = runs.groupby(["scheme", "scenario", "seed"])[[*cols, "split_gain"]].mean()
+        return {}  # nothing to compare with
+    table = runs.groupby(["scheme", "scenario", "seed"])[cols].mean().astype(float)
     base = table.loc[BASELINE, cols]
     out = {}
     for name in table.index.unique(level=0):
@@ -176,7 +67,7 @@ def inputs(runs, scenarios):
         out[name] = dict(
             mean=wide.mean(axis=0).reshape(len(scenarios), len(cols)),
             cov=np.cov(wide, rowvar=False) / len(wide),
-            split=float(own.split_gain.iloc[0]),
+            split=float(split[name]),
         )
     return out
 
@@ -248,22 +139,27 @@ def table(designs, value, sybil_loss, scenarios, rule, short=None, draws=2000, s
     inside = passes(np.moveaxis(scores, 2, 0), np.broadcast_to(cost, (draws, *cost.shape)), rule)
     top = np.where(inside.T, scores[:, rule["score"]], -np.inf).argmax(axis=0)
     frame["first"] = np.bincount(top, minlength=len(frame)) / draws
-    return frame.sort_values(["floor", "score"], ascending=False, ignore_index=True)
+    # equal scores (two rules that pay the same) are put in order of name, as in web/ranking.js
+    frame["key"] = frame.scheme.where(frame.scheme != BASELINE, "")
+    frame = frame.sort_values(
+        ["floor", "score", "key"], ascending=[False, False, True], kind="stable"
+    )
+    return frame.drop(columns="key").reset_index(drop=True)
 
 
-def designs(study, holdout, extra=()):
-    """Every ranked design's inputs over the programme (the holdout, `fill`'s runs, and
-    `extra`: the proposals' own runs), and over the first six months with the score's
-    reactions."""
-    runs = pd.concat([holdout, stored(study, holdout), *extra])
-    whole = inputs(runs, study.ranking_scenarios)
-    short = inputs(stored(study, holdout, short=True), [study.config["ranking"]["score"]])
-    return whole, short
+def designs(study, runs=None, summary=None):
+    """Every design's inputs over the programme, and over its first six months with the
+    score's reactions; from the stored runs unless given."""
+    if runs is None:
+        runs, summary = experiment.stored(study)
+    split = summary.drop_duplicates("scheme").set_index("scheme").split_gain
+    whole = inputs(runs, study.ranking_scenarios, split)
+    return whole, inputs(runs, [SHORT], split)
 
 
-def ranking_table(study, holdout, extra=()):
+def ranking_table(study, runs=None, summary=None):
     """The table for every design, at the config's values."""
     scenarios = study.ranking_scenarios
     value, loss = values(study.config)
-    whole, short = designs(study, holdout, extra)
+    whole, short = designs(study, runs, summary)
     return table(whole, value, loss, scenarios, rule(study.config, scenarios), short)

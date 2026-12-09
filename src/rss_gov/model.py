@@ -141,8 +141,12 @@ def expit(x):
     return 1 / (1 + np.exp(-x))
 
 
-def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=False):
-    """Simulate one future. Returns summary metrics, or the per-epoch trace on request."""
+def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=False, interim=0):
+    """Simulate one future. Returns summary metrics, or the per-epoch trace on request.
+
+    With `interim`, also the ranked measures over the first `interim` epochs of the same
+    run, prefixed `short_`: what a review part-way through the programme would see.
+    """
     streams = np.random.SeedSequence(seed).spawn(5)
     r_action, r_vote, r_move, r_balance, r_entry = (np.random.default_rng(s) for s in streams)
 
@@ -204,6 +208,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     spent = paid = top10 = rounds = entrants = whale_paid = 0.0
     whale_k = 1  # how many DReps the newcomer runs with its ADA
     drep_total, acct_total = np.zeros(D), np.zeros(A)  # ADA earned over the programme
+    so_far = None  # (spent, payments) at the interim
     top_up = 1 - (1 - scenario.pledge_response) ** (1 / epochs)
     action_i = candidate_i = exit_i = 0
 
@@ -490,6 +495,8 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             series[-1]["shares"] = dict(
                 zip(np.flatnonzero(registered), live_power / live_power.sum())
             )
+        if t + 1 == interim:
+            so_far = (spent, _payments(drep_total, acct_total, acct_count))
 
     if trace:
         return series, actions
@@ -497,22 +504,31 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         row.pop("shares")
     late = series[epochs // 2 :]
 
-    def late_mean(key):
-        return float(np.mean([row[key] for row in late]))
+    def late_mean(key, rows=late):
+        return float(np.mean([row[key] for row in rows]))
 
     def action_mean(key, where=lambda a: True):
         values = [a[key] for a in actions if where(a)]
         return float(np.mean(values)) if values else np.nan
 
+    def cost(spent, payments, epochs):
+        return float((spent + payments * params.payout_fee_ada) * EPOCHS_PER_YEAR / epochs)
+
     ballots = sum(a["ballots"] for a in actions)
-    # Delivery: one CIP-159 direct deposit per recipient of anything at all, however small.
-    payments = (drep_total > 0).sum() + acct_count[acct_total > 0].sum()
+    payments = _payments(drep_total, acct_total, acct_count)
+    short = {}
+    if so_far is not None:
+        last = world.epoch + interim
+        short = dict(
+            short_participation=action_mean("participation", lambda a: a["epoch"] <= last),
+            short_backing=late_mean("backing", series[interim // 2 : interim]),
+            short_annual_cost_ada=cost(*so_far, interim),
+            short_tau67=late_mean("tau67", series[interim // 2 : interim]),
+        )
     return dict(
         participation=action_mean("participation"),
         backing=late_mean("backing"),
-        annual_cost_ada=float(
-            (spent + payments * params.payout_fee_ada) * EPOCHS_PER_YEAR / epochs
-        ),
+        annual_cost_ada=cost(spent, payments, epochs),
         payments=float(payments),
         turnout=action_mean("turnout"),
         turnout_active=action_mean("turnout_active"),
@@ -537,7 +553,13 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         whale_pledge=late_mean("whale_pledge"),
         whale_dreps=late_mean("whale_dreps"),
         whale_power=late_mean("whale_power"),
+        **short,
     )
+
+
+def _payments(drep_total, acct_total, acct_count):
+    """Delivery: one CIP-159 direct deposit per recipient of anything at all, however small."""
+    return (drep_total > 0).sum() + acct_count[acct_total > 0].sum()
 
 
 def _by_drep(target, values, size):

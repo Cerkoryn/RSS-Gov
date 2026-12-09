@@ -1,10 +1,20 @@
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
-from rss_gov import model
+from rss_gov import designs, mechanisms, model
+
+CONFIG = yaml.safe_load((Path(__file__).parents[1] / "config.yaml").read_text())
+RULES = {name: rule for name, rule, _ in designs.rules(CONFIG)}  # every listed rule
+
+
+def rule(name, budget, **changes):
+    """A listed rule (config.yaml `designs`) paid `budget` ADA over the programme."""
+    return mechanisms.scheme(name=name, budget_ada=float(budget), **{**RULES[name], **changes})
 
 
 def make_params(**overrides):

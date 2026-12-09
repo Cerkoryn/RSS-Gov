@@ -1,10 +1,14 @@
 # Refresh every result on the latest mainnet data, once a month (or by hand).
 #
-# Pulls the chain data from Koios, refits and re-checks the model, re-scores every design,
-# re-runs the search and every community proposal, and rebuilds the report and site. The
-# data is published as the release `data-epoch-<tip>`; the results arrive as a pull request
-# with a preview of the site. Nothing goes live until that pull request is merged, so a
-# failed model check or a changed shortlist is seen before visitors see it.
+# Pulls the chain data from Koios, refits and re-checks the model, simulates every design
+# again (the new data changes every design's cache key) and rebuilds the report and site.
+# The data is published as the release `data-epoch-<tip>`; the results arrive as a pull
+# request with a preview of the site. Nothing goes live until that pull request is merged,
+# so a failed model check or a changed ranking is seen before visitors see it.
+#
+# A full run of every design takes about five hours on an 8-core desktop. A 4-core runner
+# may not finish within the job's limit; `rss-gov run` keeps what it has finished, so a
+# maintainer can finish it locally and push to the refresh branch.
 #
 # KOIOS_API_KEY (a repository secret) is optional: without it the public tier is used,
 # which is slower and more likely to be rate limited.
@@ -83,21 +87,9 @@ jobs:
         if: steps.tip.outputs.new == 'true'
         run: uv run rss-gov calibrate | tee "$RUNNER_TEMP/calibrate.log"
 
-      - name: Re-score every design and search again
+      - name: Simulate every design
         if: steps.tip.outputs.new == 'true'
-        run: |
-          uv run rss-gov static
-          uv run rss-gov experiment
-          uv run rss-gov search | tee "$RUNNER_TEMP/search.log"
-
-      - name: Re-run the stored proposals
-        if: steps.tip.outputs.new == 'true'
-        run: |
-          uv run rss-gov try --stored | tee "$RUNNER_TEMP/proposals.log"
-
-      - name: Simulate every design on the holdout seeds, for the ranking
-        if: steps.tip.outputs.new == 'true'
-        run: uv run rss-gov rank
+        run: uv run rss-gov run | tee "$RUNNER_TEMP/run.log"
 
       - name: Write the report and the site
         if: steps.tip.outputs.new == 'true'
@@ -141,17 +133,10 @@ jobs:
             echo '```'
             echo "</details>"
             echo
-            echo "<details><summary>Search</summary>"
+            echo "<details><summary>Simulation</summary>"
             echo
             echo '```'
-            tail -n 20 "$RUNNER_TEMP/search.log"
-            echo '```'
-            echo "</details>"
-            echo
-            echo "<details><summary>Community proposals</summary>"
-            echo
-            echo '```'
-            grep -v '^wrote ' "$RUNNER_TEMP/proposals.log" || echo "(none)"
+            tail -n 5 "$RUNNER_TEMP/run.log"
             echo '```'
             echo "</details>"
           } > "$RUNNER_TEMP/pr.md"

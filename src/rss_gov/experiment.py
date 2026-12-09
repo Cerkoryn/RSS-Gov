@@ -1,12 +1,23 @@
-"""Run schemes against the calibrated model, many seeds each, and compare them fairly.
+"""Simulate every design against the calibrated model, on the same seeds, and keep the runs.
 
-Every scheme starts from the same chain snapshot and sees the same seeds, so comparisons
-are paired: the reported effect of a scheme is the mean of (scheme - unpaid) within a
-seed, with an interval across seeds. Schemes are compared on several axes at once (one
-per objective family, declared in config.yaml); nothing here folds them into one score.
+Every design starts from the same chain snapshot and sees the same seeds (common random
+numbers), so comparisons are paired: a design's effect is the mean of (design - unpaid)
+within a seed, with an interval across seeds. Every design gets the same runs:
+`designs.seeds` with each reaction strength the ranking reads (`ranking_scenarios`), and
+`designs.check_seeds` in every other scenario. What a design's runs depend on is kept as
+its key, so `run` simulates only designs that are new or whose key changed (a new
+calibration, other settings); the rest are read back.
+
+    results/runs.parquet     per design, ranked scenario and seed: the measures the ranking
+                             reads, over the programme and over its first `short_epochs`
+                             (scenario `short`, the score's reactions)
+    results/summary.parquet  per design and scenario: every measure's mean and its paired
+                             change from unpaid, with 95% intervals, and the design's key
+    results/static.csv       every design applied to today's DReps (static.py)
 """
 
 from dataclasses import dataclass, replace
+import hashlib
 import json
 import multiprocessing
 import os
@@ -16,10 +27,16 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from rss_gov import calibrate, dataset, mechanisms, model, static
+from rss_gov import calibrate, dataset, designs, mechanisms, model, static
 from rss_gov.metrics import mean_ci
 
 BASELINE = "unpaid"
+SHORT = "short"  # the runs' first `short_epochs`, as a scenario of its own in runs.parquet
+RUNS = "runs.parquet"
+SUMMARY = "summary.parquet"
+STATIC = "static.csv"
+RANKED = ["participation", "tau67", "backing", "annual_cost_ada"]  # kept per seed
+CHUNK = 16  # designs simulated between two writes, so a long run can resume
 _STUDY = None
 
 
@@ -32,21 +49,10 @@ class Axis:
     label: str
     better: str  # "higher" or "lower"
     meaningful: float  # smallest difference from unpaid worth acting on
-    scale: tuple  # (worst, best) as a difference from unpaid
 
     @property
     def sign(self):
         return 1.0 if self.better == "higher" else -1.0
-
-    def score(self, diff):
-        """Difference from unpaid on a 0..1 scale where 1 is best."""
-        worst, best = self.scale
-        return np.clip((np.asarray(diff, float) - worst) / (best - worst), 0.0, 1.0)
-
-    @property
-    def step(self):
-        """The meaningful difference in score units."""
-        return self.meaningful / abs(self.scale[1] - self.scale[0])
 
     def verdict(self, diff, half):
         """+1 better than unpaid, -1 worse, 0 no meaningful or no clear difference."""
@@ -75,24 +81,17 @@ class Study:
         return path
 
     @property
-    def budget(self):
-        return float(self.config["programme"]["budget_ada"])
-
-    @property
     def epochs(self):
         return int(self.config["programme"]["epochs"])
 
     @property
+    def short_epochs(self):
+        return int(self.config["ranking"]["short_epochs"])
+
+    @property
     def axes(self):
         return [
-            Axis(
-                name,
-                row["family"],
-                row["label"],
-                row["better"],
-                float(row["meaningful"]),
-                tuple(float(x) for x in row["scale"]),
-            )
+            Axis(name, row["family"], row["label"], row["better"], float(row["meaningful"]))
             for name, row in self.config["axes"].items()
         ]
 
@@ -100,8 +99,9 @@ class Study:
     def ranking_scenarios(self):
         return list(self.config["ranking_scenarios"])
 
-    def schemes(self, rows):
-        return [mechanisms.from_config(row, self.budget) for row in rows]
+    def designs(self):
+        """Every design to rank (designs.py), the stored proposals included."""
+        return designs.every(self.config, self.results)
 
 
 def load_config(path="config.yaml"):
@@ -131,53 +131,79 @@ def open_study(config_path="config.yaml"):
     return Study(config, data, params, world, scenarios, calibration["validation"]["passed"])
 
 
+def plan(study):
+    """(scenario, seeds) for every run a design gets."""
+    d = study.config["designs"]
+    ranked = study.ranking_scenarios
+    return [
+        (name, range(int(d["seeds"] if name in ranked else d["check_seeds"])))
+        for name in study.scenarios
+    ]
+
+
+def key(study, scheme):
+    """What a design's runs depend on: the calibration, the model settings, the rule, the seeds.
+
+    Not its name: a design renamed keeps its runs. Only the settings a rule sets count, so a
+    new setting that is off changes no design's key."""
+    config = study.config
+    unset = mechanisms.Scheme(name=scheme.name).to_dict()
+    blob = json.dumps(
+        [
+            (study.results / "calibration.json").read_text(),
+            config["scenarios"],
+            config["ranking_scenarios"],
+            config["assumptions"],
+            config["programme"],
+            config["ranking"]["short_epochs"],
+            config["designs"]["seeds"],
+            config["designs"]["check_seeds"],
+            {k: v for k, v in scheme.to_dict().items() if v != unset[k]},
+            mechanisms.RULES_VERSION,
+        ],
+        sort_keys=True,
+        default=str,
+    )
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
 def _run(task):
-    scheme, scenario, seed, epochs = task
-    out = model.run(_STUDY.world, _STUDY.params, scheme, scenario, epochs, seed)
+    scheme, scenario, seed = task
+    s = _STUDY
+    out = model.run(s.world, s.params, scheme, scenario, s.epochs, seed, interim=s.short_epochs)
     return {"scheme": scheme.name, "scenario": scenario.name, "seed": seed, **out}
 
 
-def evaluate(study, schemes, scenario_names, seeds, processes=None, epochs=None):
-    """One row per (scheme, scenario, seed), with the scheme's exact static measures.
+def evaluate(study, schemes, pool=None):
+    """One row per (scheme, scenario, seed) of `plan`, every measure of model.run.
 
-    Unpaid runs are shared across scenarios: nothing is paid, so no response can matter.
-    `epochs` runs a longer or shorter programme than the config's, with every budget
-    scaled to pay at the same rate per epoch.
+    Unpaid runs are shared across scenarios: nothing is paid, so no reaction can matter.
     """
-    global _STUDY
-    names = [s.name for s in schemes]
-    if len(set(names)) != len(names):
-        raise ValueError("scheme names must be unique")
-    epochs = epochs or study.epochs
-    stretch = epochs / study.epochs
+    runs_for = plan(study)
+    widest = max(runs_for, key=lambda p: len(p[1]))[0]  # unpaid runs here, on every seed
     tasks = []
     for scheme in schemes:
-        ran = replace(scheme, budget_ada=scheme.budget_ada * stretch) if stretch != 1 else scheme
-        for name in scenario_names:
-            if not scheme.paid and not scheme.hard_cap and name != scenario_names[0]:
-                continue
-            tasks += [(ran, study.scenarios[name], seed, epochs) for seed in seeds]
-    _STUDY = study
-    processes = processes or max(1, (os.cpu_count() or 2) - 1)
-    if processes == 1 or len(tasks) < 8:
+        alike = not scheme.paid and not scheme.hard_cap
+        for name, seeds in runs_for:
+            if not alike or name == widest:
+                tasks += [(scheme, study.scenarios[name], seed) for seed in seeds]
+    if pool is None:
         rows = [_run(task) for task in tasks]
     else:
-        with multiprocessing.get_context("fork").Pool(processes) as pool:
-            rows = pool.map(_run, tasks, chunksize=max(1, len(tasks) // (processes * 8)))
+        rows = pool.map(_run, tasks, chunksize=max(1, len(tasks) // (pool._processes * 8)))
     runs = pd.DataFrame(rows)
     copies = []
     for scheme in schemes:
         if not scheme.paid and not scheme.hard_cap:
             mine = runs[runs.scheme == scheme.name]
-            copies += [mine.assign(scenario=name) for name in scenario_names[1:]]
-    runs = pd.concat([runs, *copies], ignore_index=True)
-    checks = static.analyse(study, schemes).set_index("scheme")
-    for column in STATIC:
-        runs[column] = runs.scheme.map(checks[column]).astype(float)
-    return runs
+            copies += [
+                mine[mine.seed.isin(seeds)].assign(scenario=name)
+                for name, seeds in runs_for
+                if name != widest
+            ]
+    return pd.concat([runs, *copies], ignore_index=True)
 
 
-STATIC = ["split_gain"]  # an exact property of a rule
 METRICS = [
     "participation",
     "tau67",
@@ -228,3 +254,85 @@ def summarise(runs, axes=(), metrics=METRICS, baseline=BASELINE):
                     )
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def _ranked(study, runs):
+    """The per-seed rows runs.parquet keeps: the ranked scenarios, and the first months."""
+    whole = runs[runs.scenario.isin(study.ranking_scenarios)][
+        ["scheme", "scenario", "seed", *RANKED]
+    ]
+    first = runs[runs.scenario == study.config["ranking"]["score"]]
+    first = first[["scheme", "seed"] + [f"short_{c}" for c in RANKED]].rename(
+        columns=lambda c: c.removeprefix("short_")
+    )
+    out = pd.concat([whole, first.assign(scenario=SHORT)], ignore_index=True)
+    return out.astype({c: "float32" for c in RANKED})
+
+
+def stored(study):
+    """(runs, summary) as last written; empty frames when nothing has run yet."""
+    out = study.results
+    if not (out / SUMMARY).exists() or not (out / RUNS).exists():
+        return pd.DataFrame(columns=["scheme", "scenario", "seed"]), pd.DataFrame(
+            columns=["scheme", "scenario", "key"]
+        )
+    return pd.read_parquet(out / RUNS), pd.read_parquet(out / SUMMARY)
+
+
+def run(study, log=print, processes=None):
+    """Simulate every design that has no runs under its current key, and keep them all.
+
+    Designs no longer listed are dropped from the files. Writes after every CHUNK designs,
+    so a run that stops loses at most one chunk.
+    """
+    global _STUDY
+    wanted = study.designs()
+    unpaid = mechanisms.Scheme(name=BASELINE)
+    keys = {d.name: key(study, d.scheme) for d in wanted} | {BASELINE: key(study, unpaid)}
+    runs, summary = stored(study)
+    have = summary.drop_duplicates("scheme").set_index("scheme").key.to_dict()
+    # a design renamed keeps its runs: match on the key
+    named = {k: n for n, k in have.items()}
+    renames = {named[k]: n for n, k in keys.items() if k in named and named[k] != n}
+    runs, summary = (f.replace({"scheme": renames}) for f in (runs, summary))
+    have = {renames.get(n, n): k for n, k in have.items()}
+    keep = [n for n, k in keys.items() if have.get(n) == k]
+    dropped = set(have) - set(keep)
+    runs, summary = runs[runs.scheme.isin(keep)], summary[summary.scheme.isin(keep)]
+    todo = [d.scheme for d in wanted if d.name not in keep]
+    log(f"{len(wanted)} designs: {len(wanted) - len(todo)} up to date, {len(todo)} to simulate")
+    facts = static.analyse(study, [unpaid] + [d.scheme for d in wanted])
+    facts.to_csv(study.results / STATIC, index=False)
+    split = facts.set_index("scheme").split_gain
+    if not todo and BASELINE in keep:
+        if renames or dropped:
+            _write(study, runs, summary)
+        return runs, summary
+    _STUDY = study
+    processes = processes or max(1, (os.cpu_count() or 2) - 1)
+    with multiprocessing.get_context("fork").Pool(processes) as pool:
+        base = evaluate(study, [unpaid], pool)
+        base["split_gain"] = 0.0
+        if BASELINE not in keep:
+            runs = pd.concat([runs, _ranked(study, base)], ignore_index=True)
+            summary = pd.concat([summary, summarise(base, study.axes).assign(key=keys[BASELINE])])
+        for start in range(0, len(todo), CHUNK):
+            part = todo[start : start + CHUNK]
+            new = evaluate(study, part, pool)
+            new["split_gain"] = new.scheme.map(split).astype(float)
+            table = summarise(pd.concat([base, new]), study.axes)
+            table = table[table.scheme != BASELINE]
+            runs = pd.concat([runs, _ranked(study, new)], ignore_index=True)
+            summary = pd.concat([summary, table.assign(key=table.scheme.map(keys))])
+            _write(study, runs, summary)
+            log(f"  {start + len(part)} of {len(todo)} simulated")
+    _write(study, runs, summary)
+    return runs, summary
+
+
+def _write(study, runs, summary):
+    out = study.results
+    for frame, name in ((runs, RUNS), (summary, SUMMARY)):
+        part = out / (name + ".part")
+        frame.reset_index(drop=True).to_parquet(part)
+        os.replace(part, out / name)

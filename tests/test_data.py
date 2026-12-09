@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from rss_gov import calibrate, dataset, experiment, koios, model, report, static
-from tests.conftest import make_params
+from rss_gov import calibrate, dataset, experiment, koios, mechanisms, model, report, static
+from tests.conftest import make_params, rule
 
 
 def test_a_retry_after_date_falls_back_to_the_default_wait():
@@ -93,12 +93,13 @@ def test_world_matches_observed_totals(pull, monkeypatch):
     study = experiment.Study(
         config=dict(
             results=str(pull / "results"),
-            programme=dict(budget_ada=36_000.0, epochs=36),
+            programme=dict(epochs=36),
             sybil=dict(newcomer_capital_ada=1e6),
         ),
         data=data, params=make_params(), world=world, scenarios={}, validation_passed=True,
     )  # fmt: skip
-    table = static.analyse(study, study.schemes(["unpaid", "proportional", "equal", "capped"]))
+    schemes = [mechanisms.Scheme()] + [rule(n, 36_000) for n in ("proportional", "equal", "capped")]
+    table = static.analyse(study, schemes)
     table = table.set_index("scheme")
     assert table.loc["unpaid", "split_gain"] == 0
     assert table.loc["proportional", "split_gain"] < 1e-9  # splitting never helps a linear rule
@@ -129,10 +130,6 @@ def test_linked_accounts_replace_the_stand_in_for_pledge(pull, monkeypatch):
 
 
 def test_an_incumbent_above_a_cap_gains_by_splitting():
-    import numpy as np
-
-    from rss_gov import mechanisms
-
     rnd = mechanisms.Round(
         power=np.array([400.0, 30.0, 20.0, 10.0]) * 1e6,
         activity=np.ones(4),
@@ -140,8 +137,8 @@ def test_an_incumbent_above_a_cap_gains_by_splitting():
         delegators=np.full(4, 100.0),
         pledge=np.zeros(4),
     )
-    capped = static.incumbent_split(mechanisms.preset("capped", 1), rnd, 100.0)
-    linear = static.incumbent_split(mechanisms.preset("proportional", 1), rnd, 100.0)
+    capped = static.incumbent_split(rule("capped", 1), rnd, 100.0)
+    linear = static.incumbent_split(rule("proportional", 1), rnd, 100.0)
     assert capped[0] > 0.3 and capped[1] == 1  # the largest DRep is the one that gains
     assert linear[0] < 1e-9
 

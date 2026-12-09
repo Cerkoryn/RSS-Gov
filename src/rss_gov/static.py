@@ -158,7 +158,6 @@ def analyse(study, schemes):
         power = mechanisms.voting_power(scheme, rnd.power, rnd.pledge)
         row = dict(
             scheme=scheme.name,
-            rule=scheme.label(),
             budget_ada=scheme.budget_ada,
             fee_ada=scheme.fee_ada,
             pilot_testable=feasibility["pilot_testable"],

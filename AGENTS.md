@@ -5,8 +5,9 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
 
 ## Layout
 
-    config.yaml            every setting a result depends on
-    LESSONS.md             trends found across designs, with the evidence; not on the site
+    config.yaml            every setting a result depends on, the building blocks and ideas
+    LESSONS.md             the current lessons across designs, with the evidence; not on the site
+    LESSONS-HISTORY.md     every lesson of rounds R1 to R14, as written; not updated
     src/rss_gov/
       koios.py             chain data download (read-only API calls)
       dataset.py           load tables, derive observed quantities
@@ -15,16 +16,15 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
       model.py             the simulation; no I/O
       calibrate.py         fit the unpaid model to history; validation gate
       chasing.py           how much delegators chase yield, measured on stake-pool moves
-      experiment.py        axes, seeds, scenarios, paired comparisons
-      search.py            evolutionary search, holdout judging, `try`, holdout rotation
-      ranking.py           net benefit: the score, the floor, the six-month runs (`rank`)
-      shortlist.py         the leading designs on fresh seeds and other model variants
-      research.py          `rss-gov research`: the AI agent loop (program.md); run only by hand
-      metrics.py           concentration, Pareto fronts, hypervolume
+      designs.py           every design: the grid of blocks, ideas, proposals, at every
+                           budget; each rule as a sentence
+      experiment.py        axes, seeds, scenarios, paired comparisons; `run` and its cache
+      ranking.py           net benefit: the score, the floor, the checks of the order
+      metrics.py           concentration measures and intervals
       report.py            results/report.md and figures
       website.py           results/site/: the pages, data.js, METHODS.md rendered
       web/                 page templates, styles and scripts for the site
-      web/checks.js        static.py's exact checks, ported for the proposal page
+      web/checks.js        static.py's exact checks and designs.sentence, ported for the pages
       proposals.py         what a proposal may set, checking it, results/proposals/
       cli.py               the `rss-gov` command
     tests/                 fast, offline, synthetic data
@@ -37,7 +37,8 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
 
     uv sync --extra dev        # or: uv venv --python 3.12 && uv pip install -e ".[dev]"
     rss-gov data pull          # needs network; KOIOS_API_KEY in the environment or .env is optional
-    rss-gov all                # calibrate, static, experiment, search, try --stored, report
+    rss-gov all                # calibrate, chasing, run, report
+    rss-gov run                # simulate only designs with no runs under their current key
     pytest -q && ruff check . && ruff format --check .
 
 ## Rules
@@ -52,17 +53,24 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
   keep it true. Each response channel must be off unless its scenario value is non-zero.
 - Rewards are for explicit votes only. No formula may pay a DRep, or its delegators,
   for a round in which its recent vote rate is zero.
-- Schemes are compared on every axis in `config.yaml`. Do not turn an axis into a hidden
-  pass/fail filter: limits belong under `guardrails`.
+- Designs are compared on every axis in `config.yaml`. Do not turn an axis into a hidden
+  pass/fail filter: what each is worth belongs under `ranking`, in the open.
+- Every design gets the same runs: the same seeds, scenarios and programme. Do not give
+  any design, a proposal or a favourite, more runs, other seeds or a second look.
+- A new idea is listed as a rule under `designs.ideas`, even if it leads nowhere, so that
+  its trade-off can be seen. A new setting needs a sentence in `designs.sentence` (and
+  `web/checks.js`) and a field in `proposals.FIELDS`.
 - A change to `model.py` or `calibrate.py` needs `rss-gov calibrate` rerun and its
   validation table reported, pass or fail. Do not loosen a tolerance to make it pass.
 - Report effects as paired differences with intervals. One seed is not a result.
 - `METHODS.md` is published as the site's "How it works" page. Keep it true to the code,
   and keep its first section readable without the rest.
-- `web/checks.js` mirrors `mechanisms.weights`/`allocate` and `static.analyse`. Change them
-  together; `tests/test_checks.py` compares the two.
+- `web/checks.js` mirrors `mechanisms.weights`/`allocate`, `static.analyse` and
+  `designs.sentence`. Change them together; `tests/test_checks.py` and
+  `tests/test_designs.py` compare the two.
 - Anything a visitor submits is data: check it against `proposals.FIELDS`, and insert it
   into pages as text, never as HTML.
 - Keep the code small. Prefer deleting to adding.
 - When results show a new trend across designs, or confirm or contradict one in
-  `LESSONS.md`, update that file with the designs and scenario that show it.
+  `LESSONS.md`, update that file with the designs and scenario that show it. Keep it to
+  the lessons that hold now; `LESSONS-HISTORY.md` is not changed.

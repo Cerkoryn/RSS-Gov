@@ -1,15 +1,14 @@
 """Write the results site: results/site/, a folder of static pages.
 
-    index.html     results: every design on every axis, with charts
+    index.html     every design ranked, what each one does and what it would take
     methods.html   how it works: METHODS.md rendered, so the site never disagrees with it
-    propose.html   a form for proposing a reward scheme
+    propose.html   a form for proposing a rule
     data.js        every number the pages show
     today.js       today's DReps, for the exact checks on the proposal page (checks.js)
     accounts.js    their delegating accounts; loaded only for rules that pay delegators
 
-The folder can be opened from disk or published on any static host. Named schemes carry
-the numbers of the experiment (as in report.md); designs found by the search and community
-proposals carry their numbers from the holdout seeds.
+The folder can be opened from disk or published on any static host. Every design's numbers
+come from the same runs (experiment.py); a design not simulated yet is left out.
 """
 
 import hashlib
@@ -21,9 +20,8 @@ import re
 import markdown
 import numpy as np
 import pandas as pd
-import yaml
 
-from rss_gov import experiment, mechanisms, model, proposals, report, search, static
+from rss_gov import designs, experiment, mechanisms, model, proposals, report, static
 from rss_gov import ranking as scoring
 
 WEB = Path(__file__).with_name("web")
@@ -73,66 +71,6 @@ FACTS = [
     "paid_delegators", "fee_share",
 ]  # fmt: skip
 EXACT = ("annual_cost_ada", "split_gain")
-
-# Where each named design's idea comes from: the sources cited in METHODS.md ("Named designs").
-_EKPN = ("ExcludeKPayN paper", "https://github.com/Cerkoryn/ExcludeKPayN/blob/main/paper.md")
-_IO = (
-    "IO Research: Reward Schemes for DReps in Voltaire",
-    "https://docs.google.com/document/d/1_uadn9Ord3mAYQGWHQySR73CQciVk2YNc5rt8npJ6Aw",
-)
-_THRESHOLD = ("Birmpas et al., FC 2025: Threshold(k)", "https://arxiv.org/abs/2406.10525")
-_CIP1117 = (
-    "CIP PR #1117: Compensatory Ledger Mechanism",
-    "https://github.com/cardano-foundation/CIPs/pull/1117",
-)
-_FORUM = (
-    "Cardano forum: what Cardano can learn from DAO incentive models",
-    "https://forum.cardano.org/t/lessons-in-decentralized-governance-what-cardano-can-learn-from-dao-incentive-models/154264",
-)
-_DAOSTAR = (
-    "DAOstar: delegate incentive programs (Optimism's top 100)",
-    "https://forum.scroll.io/t/delegate-incentive-programs-daostar-research/470",
-)
-_PLEDGE = (
-    "Brünjes et al.: Reward Sharing Schemes for Stake Pools (pledge)",
-    "https://arxiv.org/abs/1807.11218",
-)
-_OWN = ("How it works: named designs", "methods.html#named-designs")
-_FEE = ("How it works: paying from a proposer fee", "methods.html#paying-from-a-proposer-fee")
-REFERENCES = {
-    "middle_out": [_EKPN],
-    "exclude_k_pay_n": [_EKPN],
-    "top_m_equal": [_IO],
-    "top_m_proportional": [_IO],
-    "threshold_k": [_THRESHOLD, _IO],
-    "threshold_k_proportional": [_THRESHOLD, _IO],
-    "equal_plus_power": [_CIP1117],
-    "top_haircut": [_FORUM],
-    "top_100_gated": [_DAOSTAR],
-    "delegators_first": [_FORUM],
-    "delegator_count_sqrt": [_FORUM],
-    "pledge_soft_cap": [_PLEDGE],
-    "pledge_hard_cap": [_PLEDGE],
-    "pledge_soft_cap_skip20": [_OWN, _PLEDGE],
-    "pledge_soft_cap_skip10": [_OWN, _PLEDGE],
-    "pledge_soft_cap_capped": [_OWN, _PLEDGE],
-    "pledge_backed_delegators": [_OWN, _PLEDGE],
-    "skip_top20_delegators": [_OWN, _PLEDGE],
-    "haircut_top20_delegators": [_OWN, _PLEDGE],
-    "small_drep_delegators": [_OWN, _PLEDGE],
-    "delegators_not_top20": [_OWN],
-    "top100_delegators_not_top20": [_OWN],
-}
-
-
-def references(name, scheme, preset=None):
-    """Links for a design: its own sources, else those of the named design it varies."""
-    refs = list(REFERENCES.get(name) or REFERENCES.get(preset, []))
-    if scheme.fee_ada:
-        refs += [_CIP1117, _FEE]
-    return [dict(title=t, url=u) for t, u in dict.fromkeys(refs)]
-
-
 CHECKS = dict(
     report.LABELS,
     dreps="DReps with voting power",
@@ -142,142 +80,6 @@ CHECKS = dict(
     ratified="Actions ratified",
     ballots="Ballots per action",
 )
-
-
-SHAPES = {
-    0.0: "Equal",
-    0.25: "Near-equal",
-    0.5: "Square-root",
-    0.75: "Near-proportional",
-    1.0: "Proportional",
-}
-
-
-def _features(s):
-    """What sets a rule apart, most telling first."""
-    out = []
-    share, cap = s["delegator_share"], s["cap_ada"]
-    small_cap = cap is not None and np.isfinite(cap) and cap <= 2e6
-    if share >= 0.5:
-        out.append("half to delegators" if share == 0.5 else f"{share:.0%} to delegators")
-    if share and s["delegator_k_exclude"]:
-        out.append(f"not via top {int(s['delegator_k_exclude'])}")
-    if s["per_vote_ada"]:
-        out.append(f"{s['per_vote_ada']:g} ADA a vote")
-    if s["min_share"]:
-        out.append(f"≥{s['min_share']:.1%} of power")
-    if s["basis"] == "delegators":
-        out.append("by delegators")
-    k, n = int(s["k_exclude"]), int(s["n_pay"])
-    top = f"top {k} at {s['top_weight']:.0%}" if s["top_weight"] else f"skip top {k}"
-    rolled = " roll-down" if s["roll_down"] else ""
-    if k and n:
-        out.append(f"ranks {k + 1}–{k + n}{rolled}" + (f", {top}" if s["top_weight"] else ""))
-    elif k:
-        out.append(top)
-    elif n:
-        out.append(f"top {n} only{rolled}")
-    if s.get("skip_share"):
-        out.append(f"skip top {s['skip_share']:.0%} of power")
-    if s.get("min_paid", 0) > k and (k or s.get("skip_share")):
-        out.append(f"pay ≥{int(s['min_paid'])}")
-    if s["equal_share"]:
-        out.append(f"{s['equal_share']:.0%} equal")
-    if s["max_award_share"]:
-        out.append(f"≤{s['max_award_share']:.0%} each")
-    if small_cap:
-        out.append(f"{proposals.amount(cap)} cap")
-    if s["rationale_bonus"] >= 1:
-        out.append(f"rationales ×{1 + s['rationale_bonus']:g}")
-    if s["pledge_leverage"]:
-        kind = "hard" if s["hard_cap"] else "soft"
-        out.append(f"pledge {kind} cap {s['pledge_leverage']:g}×")
-    if 0 < share < 0.5:
-        out.append(f"{share:.0%} to delegators")
-    if 0 < s["rationale_bonus"] < 1:
-        out.append(f"rationales ×{1 + s['rationale_bonus']:g}")
-    if s["activity_gate"]:
-        out.append(f"{s['activity_gate']:.0%} turnout")
-    if s["min_power_ada"]:
-        out.append(f"min {proposals.amount(s['min_power_ada'])}")
-    if s["min_delegators"]:
-        out.append(f"{int(s['min_delegators'])}+ delegators")
-    if s["min_pledge_ada"]:
-        out.append(f"pledge ≥{proposals.amount(s['min_pledge_ada'])}")
-    reads_pledge = s["pledge_leverage"] or s["min_pledge_ada"] or s["pledge_rate"]
-    if s.get("pledge_hold_epochs") and reads_pledge:
-        out.append(f"pledge held {int(s['pledge_hold_epochs'])} epochs")
-    if cap is not None and np.isfinite(cap) and not small_cap:
-        out.append(f"{proposals.amount(cap)} cap")
-    return out
-
-
-def titles(schemes):
-    """Short readable names for generated designs: shape, its most telling feature, budget.
-
-    Designs that would share a name each gain their first feature the others lack.
-    """
-    parts = {}
-    for name, scheme in schemes.items():
-        s = scheme.to_dict()
-        shape = SHAPES.get(float(s["alpha"]), f"Power {float(s['alpha']):g}")
-        feats = _features(s)
-        money = [f"{proposals.amount(s['budget_ada'])} ADA"] if s["budget_ada"] else []
-        if s.get("fee_ada"):
-            money.append(f"{proposals.amount(s['fee_ada'])} ADA proposer fee")
-        parts[name] = (shape, feats, feats[:1], " + ".join(money))
-    name_of = {n: ", ".join([p[0], *p[2], p[3]]) for n, p in parts.items()}
-    groups = {}
-    for n, title in name_of.items():
-        groups.setdefault(title, []).append(n)
-    for members in groups.values():
-        if len(members) < 2:
-            continue
-        for n in members:
-            shape, feats, chosen, budget = parts[n]
-            others = [set(parts[o][1]) for o in members if o != n]
-            extra = next(
-                (f for f in feats if f not in chosen and any(f not in o for o in others)), None
-            )
-            if extra:
-                name_of[n] = ", ".join([shape, *chosen, extra, budget])
-    return name_of
-
-
-def _pretty(name):
-    """A named design as people read it: "middle_out" becomes "Middle out" (common.js too)."""
-    text = name.replace("_", " ")
-    return text[:1].upper() + text[1:]
-
-
-def lineage(schemes, bases, declared=None):
-    """Each design's nearest named design, if no more than two settings differ from it.
-
-    A design `config.yaml` declares as a variation of a named design (`declared`, name to
-    preset) keeps that one as its parent, with up to three settings changed. Returns
-    {name: (parent, [the settings that differ])} for every design not in `bases` that is
-    that close to one of them. Ties go to the named design listed first.
-    """
-    rules = {n: s.to_dict() for n, s in schemes.items()}
-    declared = declared or {}
-    out = {}
-    for name, rule in rules.items():
-        if name in bases:
-            continue
-        changes = {b: [f for f in proposals.BY_NAME if rule[f] != rules[b][f]] for b in bases}
-        parent, most = declared.get(name), 3
-        if parent not in changes:
-            parent, most = min(changes, key=lambda b: len(changes[b]), default=None), 2
-        if parent is not None and len(changes[parent]) <= most:
-            out[name] = (parent, changes[parent])
-    return out
-
-
-def _changes(rule, changed):
-    """What differs from the parent, briefly; a delegator exponent already says `per_drep`."""
-    if "delegator_alpha" in changed:
-        changed = [f for f in changed if f != "delegator_mode"]
-    return ", ".join(proposals.tag(f, rule[f]) for f in changed) or "same rule"
 
 
 def _plain(value):
@@ -293,6 +95,11 @@ def _plain(value):
     if isinstance(value, (float, np.floating)):
         return float(f"{value:.6g}") if np.isfinite(value) else None
     return value
+
+
+def _short(values, digits=4):
+    """Numbers shown, not computed with: four significant digits are plenty."""
+    return [float(f"{v:.{digits}g}") if np.isfinite(v) else None for v in values]
 
 
 def _axes(study):
@@ -317,7 +124,6 @@ def _axes(study):
                 factor=factor,
                 meaningful=f"{axis.meaningful * factor:g} {long_unit}".strip(),
                 threshold=axis.meaningful * factor,
-                scale=list(axis.scale),  # (worst, best) as a difference from unpaid
                 exact=axis.name in EXACT,
                 basis=basis,
                 pilot=pilot,
@@ -326,137 +132,96 @@ def _axes(study):
     return rows
 
 
-def _proposals(study, holdout):
-    """Simulated proposals whose runs match the current calibration and holdout seeds."""
-    out = study.results
-    current = proposals.fingerprint(out)
-    seeds = set(holdout.seed.unique())
-    found = {}
-    for path in sorted(proposals.folder(out).glob("*.json")):
-        entry = json.loads(path.read_text())
-        runs_path = path.with_suffix(".parquet")
-        if entry.get("calibration") != current or not runs_path.exists():
+def stress(study):
+    """The stress tests, each as the ranked scenario it changes and what it changes, in words."""
+    out = []
+    for name in study.scenarios:
+        if name in study.ranking_scenarios or name.endswith("_only"):
             continue
-        runs = pd.read_parquet(runs_path)
-        if set(runs.seed.unique()) != seeds:
-            continue
-        if entry.get("source") == proposals.AGENT and not entry.get("accepted"):
-            continue  # the agent's rejected attempts stay in the ledger
-        row, _ = proposals.split(entry["scheme"])
-        found[path.stem] = (mechanisms.from_config(row, 0), entry, runs)
-    return found
+        sc, base = study.scenarios[name], report._base(study, name)
+        if sc.whale_ada:
+            want = sc.pledge_min_return if sc.whale_min_return is None else sc.whale_min_return
+            text = f"A newcomer with {sc.whale_ada / 1e6:,.0f}M ADA that wants {want:.0%} a year"
+            if sc.whale_identities > 1:
+                text += f", as up to {sc.whale_identities} DReps"
+            if sc.whale_stays:
+                text += f", expecting {sc.whale_stays} more epochs of pay after the programme"
+        else:
+            text = f"DReps can pledge up to {sc.pledge_wealth_multiple:g}× what they hold"
+            text += (
+                f", at least {sc.untraced_wealth_share:.1%} of their voting power"
+                if sc.untraced_wealth_share
+                else ", only what can be traced"
+            )
+        out.append(dict(name=name, base=base, label=text, whale=bool(sc.whale_ada)))
+    return out
 
 
-def _scores(study, runs):
-    """Each design's five scaled scores, the points the coverage is measured on.
-
-    The page ranks designs by what each adds to coverage with these, for whichever
-    designs are switched on. Unpaid is the origin of every axis.
-    """
-    names, cube = search.per_seed(runs, study.axes, study.ranking_scenarios)
-    points = search.scores(cube, names, study.axes)
-    return {n: [round(float(v), 9) for v in points[i]] for i, n in enumerate(names)}
-
-
-def _judged(summary, name, axes, ranking, guard):
-    worst = {
-        a.name: min(int(summary.loc[(name, s), f"{a.name}_verdict"]) for s in ranking) for a in axes
-    }
-    return search.breaks(worst, axes, guard)
+def _sources(config, design):
+    """Links for a design: its idea's sources, and the proposer fee's where it has one."""
+    table = config.get("sources") or {}
+    keys = list(design.sources) + (["cip1117", "fee"] if design.scheme.fee_ada else [])
+    return [dict(title=table[k][0], url=table[k][1]) for k in dict.fromkeys(keys) if k in table]
 
 
 def build(study):
     """Everything the pages show, as one JSON-ready dictionary."""
     out = study.results
-    axes = study.axes
-    names = [a.name for a in axes]
-    ranking = study.ranking_scenarios
     config = study.config
-    guard = config["guardrails"]
-    rows = mechanisms.experiment_rows(config)
-    schemes = {s.name: s for s in study.schemes(rows) if s.name != BASELINE}
-    preset_of = {r["name"]: r["preset"] for r in rows if isinstance(r, dict) and "preset" in r}
-    named = set(schemes)
-    summary = pd.read_csv(out / "experiment_summary.csv")
-    base = summary[(summary.scheme == BASELINE) & (summary.scenario == ranking[0])].iloc[0]
-
-    flags, found, community = None, None, {}
-    if (out / "search_front.csv").exists():  # written by `rss-gov report` / `rss-gov search`
-        flags = pd.read_csv(out / "search_front.csv").fillna({"breaks": ""}).set_index("scheme")
-        found = json.loads((out / "search.json").read_text())
-        holdout = pd.read_parquet(out / "search_holdout_runs.parquet")
-        community = _proposals(study, holdout)
-        finalists = study.schemes(yaml.safe_load((out / "search_finalists.yaml").read_text()))
-        extra = {s.name: s for s in finalists if s.name not in schemes and s.name not in community}
-        pool = [holdout[holdout.scheme.isin([*extra, BASELINE])]]
-        pool += [runs for _, _, runs in community.values()]
-        judged = experiment.summarise(pd.concat(pool), axes, metrics=names + ["payments"])
-        summary = pd.concat([summary, judged[judged.scheme != BASELINE]], ignore_index=True)
-        schemes.update(extra)
-        schemes.update({name: scheme for name, (scheme, _, _) in community.items()})
+    names = [a.name for a in study.axes]
+    ranked = study.ranking_scenarios
+    runs, summary = experiment.stored(study)
+    net = scoring.designs(study, runs, summary)
     summary = summary.set_index(["scheme", "scenario"])
-    facts = static.analyse(study, list(schemes.values())).set_index("scheme")
+    simulated = set(summary.index.unique(level=0))
+    listed = study.designs()
+    shown = [d for d in listed if d.name in simulated and d.name in net[0]]
+    facts = pd.read_csv(out / experiment.STATIC).set_index("scheme")
+    score = config["ranking"]["score"]
+    base = summary.loc[(BASELINE, score)]
+    whales = {name for name, sc in study.scenarios.items() if sc.whale_ada}
+    submitted = {p["name"]: p for p in proposals.listing(out)}
+    defaults = {k: v for k, v in mechanisms.Scheme().to_dict().items() if k != "name"}
 
-    # Every design but a named one gets a title made from its rule, never from a name a
-    # visitor chose: the named design it varies plus what changed, or a search-style title.
-    rules = dict(schemes)
-    for name, row in proposals.submitted(out).items():
-        rules.setdefault(name, mechanisms.from_config(proposals.split(row)[0], 0))
-    bases = [n for n in schemes if n in named and n in mechanisms.PRESETS]
-    generated = titles({n: s for n, s in rules.items() if n not in named})
-    family = lineage(rules, bases, preset_of)
-    for name, (parent, changed) in family.items():
-        generated[name] = f"{_pretty(parent)} · " + _changes(rules[name].to_dict(), changed)
-    designs = []
-    for name, scheme in schemes.items():
+    entries = []
+    for d in shown:
+        s = d.scheme
         results = {}
-        for scenario in summary.loc[name].index:
-            row = summary.loc[(name, scenario)]
-            results[scenario] = {a: [row[f"{a}_diff"], row[f"{a}_diff_ci"]] for a in names}
-            results[scenario]["payments"] = row["payments"]
-        marks = {
-            a: report._mark([summary.loc[(name, s), f"{a}_verdict"] for s in ranking]).strip()
-            for a in names
-        }
-        if name in community:
-            kind = "search" if community[name][1].get("source") == proposals.AGENT else "proposed"
-        elif proposals.GENERATED.fullmatch(name):
-            kind = "search"
-        elif name in named:
-            kind = "named"
-        else:
-            kind = "proposed"
-        feasibility = scheme.feasibility()
-        judged = flags.loc[name] if flags is not None and name in flags.index else None
-        design = dict(
-            name=name,
-            title=generated.get(name),
-            parent=family.get(name, (None, []))[0],
-            changed=family.get(name, (None, []))[1],
-            rule=scheme.label(),
-            kind=kind,
-            budget=scheme.budget_ada,
-            pilot=feasibility["pilot_testable"],
-            notes=feasibility["notes"],
-            breaks=None if judged is None else judged.breaks,
-            unbeaten=None if judged is None else judged.on_front,
-            marks=marks,
+        for scenario in summary.loc[d.name].index:
+            row = summary.loc[(d.name, scenario)]
+            r = dict(d=_short(row[f"{a}_diff"] for a in names))
+            if scenario in ranked:
+                r["c"] = _short(row[f"{a}_diff_ci"] for a in names)
+            if scenario in whales:
+                r["take"] = _short([row["whale_take"]], 3)[0]
+            results[scenario] = r
+        feasible = s.feasibility()
+        entry = dict(
+            name=d.name,
+            rule=d.rule,
+            kind=d.kind,
+            idea=d.idea,
+            base=d.base,
+            budget=s.budget_ada,
+            fee=s.fee_ada,
+            fork=feasible["requires_hard_fork"],
+            inputs=feasible["inputs"],  # its notes: Checks.notes in the browser
+            pledge=s.reads_pledge,
+            pay=summary.loc[(d.name, score), "payments"],
+            marks={
+                a: report._mark(
+                    [summary.loc[(d.name, sc), f"{a}_verdict"] for sc in ranked]
+                ).strip()
+                for a in names
+            },
             results=results,
-            facts=facts.loc[name, FACTS].to_dict(),
-            scheme={k: v for k, v in scheme.to_dict().items() if k != "name"},
-            refs=references(name, scheme, preset_of.get(name)),
+            facts=facts.loc[d.name, FACTS].to_dict(),
+            scheme={k: v for k, v in s.to_dict().items() if k != "name" and v != defaults[k]},
+            refs=_sources(config, d),
         )
-        if name in community:
-            _, entry, _ = community[name]
-            design["breaks"] = _judged(summary, name, axes, ranking, guard)
-            number = proposals.issue(entry.get("source"))
-            design["proposal"] = {
-                k: entry.get(k) for k in ("author", "accepted", "reason", "evaluated", "source")
-            }
-            design["proposal"].update(
-                issue=number, hypothesis=None if number else entry.get("hypothesis")
-            )
-        designs.append(design)
+        if d.kind == "proposal" and d.rule in submitted:
+            entry["proposal"] = submitted[d.rule]
+        entries.append(entry)
 
     calibration = json.loads((out / "calibration.json").read_text())["validation"]
     checks = []
@@ -474,74 +239,39 @@ def build(study):
             series = {k: table[f"{name}_{k}"] / scale for k in ("observed", "mean", "low", "high")}
             bands["panels"].append(dict(label=label, **series))
 
-    search_note = net = None
-    if found is not None:
-        value, loss = scoring.values(config)
-        proposed = [runs for _, _, runs in community.values()]
-        inputs, short = scoring.designs(study, holdout, proposed)
-        score = config["ranking"]["score"]
-        upper = np.triu_indices(len(ranking) * len(scoring.COLUMNS))
-        one = np.triu_indices(len(scoring.COLUMNS))
+    value, loss = scoring.values(config)
+    whole, short = net
+    upper = np.triu_indices(len(ranked) * len(scoring.COLUMNS))
+    one = np.triu_indices(len(scoring.COLUMNS))
 
-        def design(n, d):
-            out = dict(m=d["mean"].tolist(), c=d["cov"][upper].tolist(), s=d["split"])
-            if n in short:
-                out.update(p=short[n]["mean"][0].tolist(), pc=short[n]["cov"][one].tolist())
-            return out
+    def inputs(n):
+        d = whole[n]
+        row = dict(m=d["mean"].tolist(), c=_short(d["cov"][upper]), s=d["split"])
+        if n in short:
+            row.update(p=short[n]["mean"][0].tolist(), pc=_short(short[n]["cov"][one]))
+        return row
 
-        net = dict(
-            gains=list(scoring.GAINS),
-            value=value,  # ADA a year per unit of each gain, in the axis's own units
-            sybil_loss=loss,
-            shake=scoring.SHAKE,
-            rule=scoring.rule(config, ranking),
-            floor=config["ranking"]["floor"],
-            score_scenario=score,
-            epochs=study.epochs,  # what is ranked: the programme, a year
-            short_epochs=scoring.short_epochs(config),  # `p`: the first six months
-            designs={n: design(n, d) for n, d in inputs.items()},
-        )
-        search_note = dict(
-            evaluated=found["history"][-1]["evaluated"],
-            generations=len(found["history"]) - 1,
-            finalists=len(flags),
-            unbeaten=len(found["front"]),
-            acceptable=int(flags.acceptable.sum()),
-            holdout_seeds=found["holdout_seeds"],
-            hypervolume=found["hypervolume"],
-            hypervolume_ci=found.get("hypervolume_ci"),
-            hypervolume_unpaid=found["hypervolume_unpaid"],
-            baseline=BASELINE,
-            search_gain=found.get("search_gain"),
-            history=[
-                dict(
-                    generation=h["generation"],
-                    evaluated=h["evaluated"],
-                    hypervolume=h["hypervolume"],
-                )
-                for h in found["history"]
-            ],
-            scores=_scores(
-                study, pd.concat([holdout, *[runs for _, _, runs in community.values()]])
-            ),
-        )
     site = config.get("site") or {}
-    defaults = {k: v for k, v in mechanisms.Scheme().to_dict().items() if k != "name"}
     return _plain(
         dict(
             meta=dict(
                 tip_epoch=study.data.tip_epoch,
-                budget=study.budget,
                 epochs=study.epochs,
+                short_epochs=study.short_epochs,
+                period=designs.period(config),
                 epochs_per_year=model.EPOCHS_PER_YEAR,
                 treasury=study.data.treasury,
-                seeds=int(base.seeds),
-                scenarios=ranking,
+                seeds=int(config["designs"]["seeds"]),
+                check_seeds=int(config["designs"]["check_seeds"]),
+                budgets=config["designs"]["budgets_ada"],
+                listed=len(listed),
+                scenarios=ranked,
                 channels=[
                     dict(name=k, label=CHANNELS.get(k, k))
                     for k in study.scenarios
                     if k.endswith("_only")
                 ],
+                stress=stress(study),
                 validation_passed=study.validation_passed,
                 validation=calibration,
                 capital=config["sybil"]["newcomer_capital_ada"],
@@ -551,28 +281,21 @@ def build(study):
             today=report.today(study),
             baseline={a: base[a] for a in names},
             axes=_axes(study),
-            schemes=designs,
+            designs=entries,
             checks=checks,
             bands=bands,
-            search=search_note,
-            ranking=net,
-            form=dict(
-                fields=proposals.FIELDS,
-                meta=proposals.META,
-                defaults={**defaults, "budget_ada": study.budget},
-                presets={
-                    name: {
-                        **defaults,
-                        "budget_ada": study.budget,
-                        **mechanisms.PRESETS[name],
-                    }
-                    for name in mechanisms.PRESETS
-                    if name != BASELINE
-                },
+            ranking=dict(
+                gains=list(scoring.GAINS),
+                value=value,  # ADA a year per unit of each gain, in the axis's own units
+                sybil_loss=loss,
+                shake=scoring.SHAKE,
+                rule=scoring.rule(config, ranked),
+                floor=config["ranking"]["floor"],
+                score_scenario=config["ranking"]["score"],
+                designs={d.name: inputs(d.name) for d in shown},
             ),
-            proposals=[
-                {**item, "title": generated.get(item["name"])} for item in proposals.listing(out)
-            ],
+            form=dict(fields=proposals.FIELDS, meta=proposals.META, defaults=defaults),
+            proposals=list(submitted.values()),
         )
     )
 

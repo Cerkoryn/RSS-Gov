@@ -9,10 +9,11 @@ from types import SimpleNamespace
 import pytest
 
 from rss_gov import mechanisms, static, website
+from tests.conftest import RULES as LISTED
 from tests.conftest import make_params, make_world
 
 RULES = [
-    *(dict(mechanisms.PRESETS[name]) for name in mechanisms.PRESETS if name != "unpaid"),
+    *(LISTED[name] for name in LISTED if not name.startswith(("equally", "by_"))),  # the ideas
     dict(alpha=0.25, k_exclude=3, n_pay=20, cap_ada=2e6),
     dict(alpha=1.0, activity_gate=0.5, rationale_bonus=2.0, min_power_ada=50_000),
     dict(alpha=0.75, delegator_share=0.5, delegator_mode="flat", min_delegators=3),

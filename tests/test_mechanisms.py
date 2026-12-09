@@ -1,7 +1,9 @@
 import numpy as np
 import pytest
 
+from rss_gov import designs
 from rss_gov import mechanisms as m
+from tests.conftest import RULES, rule
 
 
 def make_round(n=5):
@@ -14,9 +16,9 @@ def make_round(n=5):
     )
 
 
-@pytest.mark.parametrize("name", [n for n in m.PRESETS if n != "unpaid"])
-def test_every_preset_pays_out_at_most_the_pot(name):
-    scheme = m.preset(name, 3600.0)
+@pytest.mark.parametrize("name", sorted(RULES))
+def test_every_listed_rule_pays_out_at_most_the_pot(name):
+    scheme = rule(name, 3600.0)
     r = make_round()
     award, yields = m.allocate(scheme, r, 100.0)
     total = award.sum() + (yields * r.power).sum()
@@ -28,7 +30,7 @@ def test_every_preset_pays_out_at_most_the_pot(name):
 
 
 def test_unpaid_pays_nothing():
-    award, yields = m.allocate(m.preset("unpaid", 1e6), make_round(), 0.0)
+    award, yields = m.allocate(m.Scheme(), make_round(), 0.0)
     assert award.sum() == 0 and yields.sum() == 0
 
 
@@ -111,16 +113,16 @@ def test_soft_pledge_limits_counted_power_but_not_voting_power():
 
 
 def test_feasibility_flags_hard_fork_only_designs():
-    assert m.preset("proportional", 1).feasibility()["pilot_testable"]
-    hard = m.preset("pledge_hard_cap", 1).feasibility()
+    assert rule("proportional", 1).feasibility()["pilot_testable"]
+    hard = rule("pledge_hard_cap", 1).feasibility()
     assert hard["requires_hard_fork"] and not hard["pilot_testable"]
 
 
-@pytest.mark.parametrize("name", [n for n in m.PRESETS if n != "unpaid"])
+@pytest.mark.parametrize("name", sorted(RULES))
 def test_only_explicit_votes_are_paid(name):
     """A DRep that did not vote earns nothing, and neither do its delegators."""
     r = make_round()
-    award, yields = m.allocate(m.preset(name, 1), r, 100.0)
+    award, yields = m.allocate(rule(name, 1), r, 100.0)
     assert award[3] == 0 and yields[3] == 0
 
 
@@ -133,7 +135,7 @@ def test_every_vote_earns_the_same_increment():
 
 def test_one_more_vote_is_worth_something_to_a_drep_that_has_not_voted():
     r = make_round()
-    value = m.vote_value(m.preset("proportional", 1), r, 100.0)
+    value = m.vote_value(rule("proportional", 1), r, 100.0)
     assert value[3] > 0
     assert value[0] > value[2]
 
@@ -142,57 +144,29 @@ def test_a_fee_per_action_funds_the_pot_and_needs_a_hard_fork():
     fee = m.Scheme(name="fee", alpha=0.0, fee_ada=25_000)
     assert fee.paid and fee.income(36, 2) == 50_000 and fee.income(36, 0) == 0
     assert m.Scheme(name="mix", budget_ada=3.6e6, fee_ada=1e3).income(36, 1.5) == 101_500
-    assert fee.label() == "equal; 25k ADA proposer fee"
     flags = fee.feasibility()
     assert flags["requires_hard_fork"] and not flags["pilot_testable"]
     with pytest.raises(ValueError):
         m.Scheme(fee_ada=-1)
 
 
-def test_every_named_design_is_also_paid_by_each_fee():
-    variation = {"name": "capped_1m", "preset": "capped", "budget_ada": 1e6}
-    config = dict(experiment=dict(schemes=["unpaid", "capped", variation], fees_ada=[50_000]))
-    rows = m.experiment_rows(config)
-    assert rows[:3] == config["experiment"]["schemes"]
-    (fee,) = (m.from_config(row, 5e6) for row in rows[3:])
-    assert fee.name == "capped_fee_50k" and fee.budget_ada == 0 and fee.fee_ada == 50_000
-    assert fee.cap_ada == m.preset("capped", 5e6).cap_ada
-    assert m.experiment_rows(dict(experiment=dict(schemes=["capped"]))) == ["capped"]
-
-
-def test_labels_describe_the_rule():
-    assert m.preset("unpaid", 1).label() == "unpaid"
-    assert m.preset("capped", 5e6).label() == "linear, cap 20M; 5M ADA"
-    assert "pledge hard cap 1000x" in m.preset("pledge_hard_cap", 5e6).label()
-
-
 def test_a_pledge_holding_period_is_part_of_the_rule_only_where_pledge_counts():
     held = m.Scheme(budget_ada=5e6, min_pledge_ada=1e4, pledge_hold_epochs=18)
-    assert held.pledge_wait == 18 and "pledge held 18 epochs" in held.label()
+    assert held.pledge_wait == 18 and "held for 18 epochs" in designs.sentence(held)
     assert any("held for a time" in note for note in held.feasibility()["notes"])
     plain = m.Scheme(budget_ada=5e6, pledge_hold_epochs=18)  # nothing reads pledge
-    assert plain.pledge_wait == 0 and "held" not in plain.label()
+    assert plain.pledge_wait == 0 and "held" not in designs.sentence(plain)
     assert not any("held for a time" in note for note in plain.feasibility()["notes"])
     with pytest.raises(ValueError):
         m.Scheme(pledge_hold_epochs=-1)
 
 
-def test_from_config_accepts_names_and_overrides():
-    assert m.from_config("sqrt", 10).alpha == 0.5
-    custom = m.from_config({"preset": "sqrt", "name": "mine", "min_delegators": 5}, 10)
-    assert (custom.name, custom.alpha, custom.min_delegators, custom.budget_ada) == (
-        "mine",
-        0.5,
-        5,
-        10,
-    )
-    uncapped = m.from_config({"preset": "capped", "name": "uncapped", "cap_ada": None}, 10)
-    assert uncapped.cap_ada == float("inf")  # null removes the preset's cap
-    assert m.from_config({"preset": "capped", "name": "kept"}, 10).cap_ada == 20_000_000
+def test_a_rule_refuses_unknown_or_inconsistent_settings():
     with pytest.raises(ValueError):
-        m.preset("nope", 1)
+        m.scheme(nope=1)
     with pytest.raises(ValueError):
         m.Scheme(hard_cap=True)
+    assert m.scheme(cap_ada=None).cap_ada == float("inf")  # null: no cap
 
 
 def test_min_share_pays_only_dreps_over_that_share_of_all_power():
@@ -202,7 +176,7 @@ def test_min_share_pays_only_dreps_over_that_share_of_all_power():
 
 
 def test_threshold_k_pays_at_most_one_kth_each_and_keeps_the_rest():
-    scheme = m.preset("threshold_k", 1)
+    scheme = rule("threshold_k", 1)
     r = make_round()
     award, _ = m.allocate(m.replace(scheme, min_share=0.1, max_award_share=0.1), r, 100.0)
     assert award == pytest.approx([10, 10, 10, 0, 0])  # B/k each; 70 stays in the pot
@@ -256,9 +230,7 @@ def test_delegator_basis_weighs_by_delegator_count():
     award, _ = m.allocate(m.Scheme(budget_ada=1, alpha=1, basis="delegators"), r, 100)
     weights = r.delegators * r.activity
     assert award == pytest.approx(100 * weights / weights.sum())
-    assert "invites fake ones" in " ".join(
-        m.preset("delegator_count_sqrt", 1).feasibility()["notes"]
-    )
+    assert "invites fake ones" in " ".join(rule("delegator_count_sqrt", 1).feasibility()["notes"])
 
 
 def test_pledge_gain_counts_only_while_pledge_limits_the_reward():
@@ -306,21 +278,6 @@ def test_a_minimum_pledge_keeps_drep_and_delegators_unpaid():
     assert award[1] == 0 and yields[1] == 0  # 100k pledge: below the floor
     assert award[0] > 0 and yields[0] > 0
     assert "Pledge is not a ledger concept" in " ".join(scheme.feasibility()["notes"])
-
-
-def test_the_search_drops_delegator_settings_that_change_nothing():
-    from rss_gov import search
-
-    rng = np.random.default_rng(1)
-    options = {"budget_ada": [5e6], **search.CHOICES}
-    made = [search.random_scheme(rng, f"x{i}", options) for i in range(300)]
-    assert {s.delegator_mode for s in made} == {"passthrough", "flat", "per_drep"}
-    for s in made:
-        if not s.delegator_share:
-            assert s.delegator_mode == "passthrough" and s.delegator_alpha == 1.0
-        if s.delegator_mode != "per_drep":
-            assert s.delegator_alpha == 1.0
-    assert {s.delegator_alpha for s in made if s.delegator_mode == "per_drep"} == {0.0, 0.5, 1.0}
 
 
 def test_a_pot_that_grows_with_pledge_pays_a_yearly_rate_on_it_up_to_the_budget():

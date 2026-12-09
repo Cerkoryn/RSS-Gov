@@ -5,7 +5,9 @@ is always proportional to the share of recently closed actions it voted on. A `S
 a point in one parametric family that covers proportional, equal, power-law, capped,
 exclude-K/pay-N (middle-out, with or without roll-down), top-m and threshold-share,
 fixed pay per vote, equal-plus-power blends, activity-gated, rationale-bonus,
-delegator-count, pledge-weighted and delegator-sharing designs. Amounts are ADA (floats); a pilot would round at payout.
+delegator-count, pledge-weighted and delegator-sharing designs; designs.py builds the
+designs that are ranked from it and says each in words. Amounts are ADA (floats); a
+programme would round at payout.
 """
 
 from dataclasses import asdict, dataclass, fields, replace
@@ -179,68 +181,6 @@ class Scheme:
             notes=notes,
         )
 
-    def label(self):
-        """A short description of the rule, readable in a table."""
-        if not self.paid:
-            return "unpaid"
-        base = {0.0: "equal", 1.0: "linear"}.get(self.alpha, f"power^{self.alpha:g}")
-        if self.basis == "delegators" and self.alpha:
-            base = f"delegators^{self.alpha:g}"
-        parts = [base]
-        if self.per_vote_ada:
-            parts.append(f"{self.per_vote_ada:g} ADA per vote")
-        if self.equal_share:
-            parts.append(f"{self.equal_share:.0%} equal")
-        if not math.isinf(self.cap_ada):
-            parts.append(f"cap {_ada(self.cap_ada)}")
-        if self.max_award_share:
-            parts.append(f"award cap {self.max_award_share:.0%}")
-        if self.k_exclude or self.skip_share:
-            top = (
-                f"top {self.skip_share:.0%} of power"
-                if self.skip_share
-                else f"top {self.k_exclude}"
-            )
-            parts.append(f"{top} at {self.top_weight:.0%}" if self.top_weight else f"skip {top}")
-            if self.min_paid > self.k_exclude:
-                parts.append(f"pay at least {self.min_paid}")
-        if self.n_pay:
-            parts.append(f"pay {self.n_pay}" + (" (roll-down)" if self.roll_down else ""))
-        if self.min_power_ada:
-            parts.append(f"min {_ada(self.min_power_ada)}")
-        if self.min_share:
-            parts.append(f"min {self.min_share:.2%} of power")
-        if self.min_delegators:
-            parts.append(f"min {self.min_delegators} delegators")
-        if self.min_pledge_ada:
-            parts.append(f"min pledge {_ada(self.min_pledge_ada)}")
-        if self.activity_gate:
-            parts.append(f"gate {self.activity_gate:.0%}")
-        if self.rationale_bonus:
-            parts.append(f"rationale +{self.rationale_bonus:.0%}")
-        if self.delegator_share:
-            mode = self.delegator_mode
-            if mode == "per_drep":
-                mode = {0.0: "equal per DRep", 0.5: "sqrt per DRep", 1.0: "by counted power"}.get(
-                    self.delegator_alpha, f"power^{self.delegator_alpha:g} per DRep"
-                )
-            parts.append(f"{self.delegator_share:.0%} to delegators ({mode})")
-            if self.delegator_k_exclude:
-                parts.append(f"not via top {self.delegator_k_exclude}")
-            if self.delegator_yield_cap and self.delegator_mode != "flat":
-                parts.append(f"delegator yield at most {self.delegator_yield_cap:g}x flat")
-        if self.pledge_leverage:
-            kind = "hard" if self.hard_cap else "soft"
-            parts.append(f"pledge {kind} cap {self.pledge_leverage:g}x")
-        if self.pledge_rate:
-            parts.append(f"pot at most {self.pledge_rate:.0%} of pledge a year")
-        if self.pledge_wait:
-            parts.append(f"pledge held {self.pledge_wait} epochs")
-        money = [f"{_ada(self.budget_ada)} ADA"] if self.budget_ada else []
-        if self.fee_ada:
-            money.append(f"{_ada(self.fee_ada)} ADA proposer fee")
-        return ", ".join(parts) + "; " + " + ".join(money)
-
     def to_dict(self):
         d = asdict(self)
         d["cap_ada"] = None if math.isinf(self.cap_ada) else self.cap_ada
@@ -339,9 +279,9 @@ def _ranked(s, r, ok, expected):
     return keep
 
 
-# Bump when a change to the rules changes what existing designs pay, so that cached runs
-# keyed on a design's settings (ranking.py) are not reused.
-RULES_VERSION = 3
+# Bump when a change to the rules, or to what the model returns, changes what existing
+# designs give, so that runs kept under a design's key (experiment.py) are not reused.
+RULES_VERSION = 4
 
 
 def skipped(s, r, order):
@@ -507,125 +447,3 @@ def replace_activity(r, activity):
 def voting_power(s, power, pledge):
     """Power used for ratification and concentration. Only a hard cap changes it."""
     return np.minimum(power, s.pledge_leverage * pledge) if s.hard_cap else power
-
-
-PRESETS = {
-    "unpaid": dict(),
-    "proportional": dict(alpha=1.0),
-    "equal": dict(alpha=0.0),
-    "sqrt": dict(alpha=0.5),
-    "capped": dict(alpha=1.0, cap_ada=20_000_000),
-    "middle_out": dict(alpha=0.0, k_exclude=10, n_pay=100),
-    "activity_gate": dict(alpha=1.0, activity_gate=0.7),
-    "rationale_bonus": dict(alpha=0.5, rationale_bonus=1.0),
-    "small_drep_floor": dict(alpha=0.5, min_delegators=10, min_power_ada=100_000),
-    "delegator_flat": dict(alpha=1.0, delegator_share=0.8, delegator_mode="flat"),
-    "delegator_passthrough_sqrt": dict(alpha=0.5, delegator_share=0.8),
-    "pledge_soft_cap": dict(alpha=1.0, pledge_leverage=1000),
-    "pledge_hard_cap": dict(alpha=1.0, pledge_leverage=1000, hard_cap=True),
-    # Named designs from the literature and from other DAOs (METHODS.md lists the sources).
-    "top_m_equal": dict(alpha=0.0, n_pay=100),
-    "top_m_proportional": dict(alpha=1.0, n_pay=100),
-    "threshold_k": dict(alpha=0.0, min_share=0.01, max_award_share=0.01),
-    "threshold_k_proportional": dict(alpha=1.0, min_share=0.01),
-    "equal_plus_power": dict(alpha=1.0, equal_share=0.5),
-    "exclude_k_pay_n": dict(alpha=0.0, k_exclude=10, n_pay=200, roll_down=True, per_vote_ada=10),
-    "top_haircut": dict(
-        alpha=1.0, k_exclude=20, top_weight=0.25, activity_gate=0.7, min_delegators=10
-    ),
-    "top_100_gated": dict(alpha=0.0, n_pay=100, activity_gate=0.7),
-    "delegators_first": dict(
-        alpha=1.0,
-        activity_gate=0.7,
-        max_award_share=0.1,
-        delegator_share=0.9,
-        delegator_mode="flat",
-    ),
-    "delegator_count_sqrt": dict(alpha=0.5, basis="delegators", max_award_share=0.05),
-    # Simple pledge soft caps: pay for the pledge behind the votes (METHODS.md, "Named designs").
-    "pledge_soft_cap_skip20": dict(alpha=1.0, k_exclude=20, pledge_leverage=1.0),
-    "pledge_soft_cap_skip10": dict(alpha=1.0, k_exclude=10, pledge_leverage=2.0),
-    "pledge_soft_cap_capped": dict(alpha=1.0, cap_ada=5_000_000, pledge_leverage=1.0),
-    # Paying delegators to move away from the largest DReps (METHODS.md, "Named designs").
-    "pledge_backed_delegators": dict(
-        alpha=1.0, cap_ada=5_000_000, pledge_leverage=1.0, delegator_share=0.8
-    ),
-    "skip_top20_delegators": dict(
-        alpha=1.0,
-        k_exclude=20,
-        activity_gate=0.7,
-        pledge_leverage=2.0,
-        delegator_share=0.8,
-        delegator_mode="flat",
-    ),
-    "haircut_top20_delegators": dict(
-        alpha=1.0,
-        k_exclude=20,
-        top_weight=0.25,
-        activity_gate=0.7,
-        pledge_leverage=2.0,
-        delegator_share=0.8,
-        delegator_mode="flat",
-    ),
-    "small_drep_delegators": dict(
-        alpha=0.5,
-        min_delegators=10,
-        min_power_ada=100_000,
-        pledge_leverage=1.0,
-        delegator_share=0.8,
-    ),
-    "delegators_not_top20": dict(
-        alpha=1.0, delegator_share=0.5, delegator_mode="flat", delegator_k_exclude=20
-    ),
-    "top100_delegators_not_top20": dict(
-        alpha=1.0, n_pay=100, delegator_share=0.5, delegator_mode="flat", delegator_k_exclude=20
-    ),
-    # The 100 largest compete for the whole pot with their pledge: each is paid by its voting
-    # power counted only up to its pledge, so a DRep with no pledge earns nothing, and one
-    # pledged DRep alone would take everything.
-    "pledge_contest": dict(alpha=1.0, n_pay=100, pledge_leverage=1.0),
-    "pledge_contest_delegators": dict(
-        alpha=1.0, n_pay=100, pledge_leverage=1.0, delegator_share=0.5, delegator_mode="per_drep"
-    ),
-}
-
-
-def _ada(amount):
-    for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
-        if amount >= size:
-            return f"{amount / size:g}{unit}"
-    return f"{amount:g}"
-
-
-def preset(name, budget_ada):
-    if name not in PRESETS:
-        raise ValueError(f"unknown preset {name!r}; choose from {sorted(PRESETS)}")
-    return Scheme(name=name, budget_ada=0.0 if name == "unpaid" else budget_ada, **PRESETS[name])
-
-
-def experiment_rows(config):
-    """The config's schemes, plus every named design in it paid instead by each fee per
-    governance action in `experiment.fees_ada`, with no budget."""
-    rows = list(config["experiment"]["schemes"])
-    named = [r for r in rows if isinstance(r, str) and r != "unpaid"]
-    fees = config["experiment"].get("fees_ada") or []
-    return rows + [
-        dict(name=f"{n}_fee_{_ada(fee).lower()}", preset=n, budget_ada=0, fee_ada=fee)
-        for n in named
-        for fee in fees
-    ]
-
-
-def from_config(row, default_budget):
-    """A config entry is a preset name, or a mapping with optional `preset` and overrides."""
-    if isinstance(row, str):
-        return preset(row, default_budget)
-    row = dict(row)
-    base = (
-        preset(row.pop("preset"), default_budget)
-        if "preset" in row
-        else Scheme(budget_ada=default_budget)
-    )
-    if "cap_ada" in row and row["cap_ada"] is None:  # null: no cap, even over a preset's
-        row["cap_ada"] = math.inf
-    return replace(base, **row)

@@ -1,7 +1,7 @@
 // The proposal form. Fields, limits and help texts come from rss_gov/proposals.py via data.js.
 const F = D.form;
 const values = { ...F.defaults };
-const OPEN = new Set(["Budget", "How the money is split"]); // always shown; the other groups fold away
+const OPEN = new Set(["The building blocks"]); // always shown; the other groups fold away
 let previewTimer = null;
 const REPO = D.meta.repository ? D.meta.repository.replace(/\/$/, "") : null;
 const YEAR = D.meta.epochs_per_year;
@@ -68,31 +68,37 @@ function fill(from) {
   }
   changed();
 }
+// Every listed rule is a starting point: its settings without the budget.
+const RULES = new Map();
+for (const s of D.designs || []) if (!RULES.has(s.rule)) RULES.set(s.rule, s);
+const rule = (s) => Object.fromEntries(Object.entries(s.scheme).filter(([k]) => k !== "budget_ada"));
 function presets() {
   const sel = $("#preset");
-  const named = h("optgroup", { label: "Named schemes" }, sel);
-  for (const name of Object.keys(F.presets)) h("option", { value: "preset:" + name }, named, pretty(name));
-  const others = D.schemes.filter((s) => !F.presets[s.name]);
-  if (others.length) {
-    const group = h("optgroup", { label: "Variations, found by search, or proposed" }, sel);
-    for (const s of others) h("option", { value: "design:" + s.name }, group, pretty(s.name) + (s.breaks === "" ? " (inside every guardrail)" : ""));
+  const groups = [["idea", "Ideas"], ["grid", "The grid of building blocks"], ["proposal", "Proposals"]];
+  for (const [kind, label] of groups) {
+    const list = [...RULES.values()].filter((s) => s.kind === kind);
+    if (!list.length) continue;
+    const g = h("optgroup", { label }, sel);
+    for (const s of list) h("option", { value: s.rule }, g, kind === "idea" ? `${s.idea} (${s.rule})` : pretty(s.rule));
   }
-  sel.addEventListener("change", () => {
-    const [kind, name] = sel.value.split(/:(.*)/s);
-    fill(kind === "preset" ? F.presets[name] : D.schemes.find((s) => s.name === name).scheme);
-  });
+  sel.addEventListener("change", () => fill(rule(RULES.get(sel.value))));
   const m = /from=([^&]+)/.exec(location.hash);
-  const start = m && D.schemes.find((s) => s.name === decodeURIComponent(m[1]));
-  if (start) {
-    const key = F.presets[start.name] ? "preset:" + start.name : "design:" + start.name;
-    if ([...sel.options].some((o) => o.value === key)) sel.value = key;
-    $("#m-name").value = start.name + "_variant";
-    fill(start.scheme);
-  } else {
-    sel.value = "preset:proportional";
-    fill(F.presets.proportional);
+  const named = m && (D.designs || []).find((s) => s.name === decodeURIComponent(m[1]));
+  const start = named ? RULES.get(named.rule) : RULES.get("proportional") || RULES.values().next().value;
+  if (named) {
+    $("#m-name").value = named.rule + "_variant";
+    if (!named.fee) $("#budget").value = String(named.budget);
   }
+  if (start) { sel.value = start.rule; fill(rule(start)); } else fill({});
 }
+// The rule runs at every budget; the instant checks and the sentence show one of them.
+function budgets() {
+  const sel = $("#budget");
+  for (const b of D.meta.budgets) h("option", { value: String(b) }, sel, `${ada(b)} ADA a year`);
+  sel.value = String(D.meta.budgets[Math.floor(D.meta.budgets.length / 2)]);
+  sel.addEventListener("change", changed);
+}
+const previewed = (p) => ({ ...F.defaults, ...p, budget_ada: p.fee_ada > 0 ? 0 : Number($("#budget").value) });
 
 // ---------- what is sent ----------
 function payload() {
@@ -129,7 +135,9 @@ function changed() {
     note.textContent = OPEN.has(group) ? "" : changedHere ? `${changedHere} set` : "off";
   }
   const p = payload();
-  $("#plain").textContent = describe(p, true);
+  $("#plain").textContent = Checks.sentence(previewed(p), D.meta.period);
+  $("#budget-note").textContent = p.fee_ada > 0 ? "A rule with a proposer fee runs once, on the fee alone." : "It runs at every budget; shown at:";
+  $("#budget").hidden = p.fee_ada > 0;
   $("#yaml").textContent = yaml(p);
   clearTimeout(previewTimer);
   previewTimer = setTimeout(() => renderChecks(check(p)), 150);
@@ -144,7 +152,6 @@ function invalid(p) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max) return `${f.label}: between ${setting(f, f.min)} and ${setting(f, f.max)}.`;
     if (f.kind === "int" && v !== Math.round(v)) return `${f.label}: a whole number.`;
   }
-  if (!(p.budget_ada > 0 || p.fee_ada > 0)) return "Give the design a budget, a proposer fee, or both.";
   if (p.per_vote_ada && (p.alpha !== 0 || p.delegator_share)) return "Fixed pay per vote is the same for every DRep: set how pay grows with voting power to 0 and pay nothing to delegators.";
   if (p.skip_share && p.k_exclude) return "Skip the largest by number or by share of voting power, not both: set one of them to 0.";
   if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return "The delegator yield cap is 0 (off) or at least 1, the flat yield itself.";
@@ -152,12 +159,13 @@ function invalid(p) {
 }
 function sameAs(p) {
   const keys = F.fields.map((f) => f.name);
-  const same = D.schemes.find((s) => keys.every((k) => (s.scheme[k] ?? null) === (p[k] ?? null)));
-  return same ? same.name : null;
+  const same = [...RULES.values()].find((s) => keys.every((k) => ({ ...F.defaults, ...s.scheme })[k] === (p[k] ?? F.defaults[k])));
+  return same ? same.rule : null;
 }
 let accountsLoading = false;
 function check(p) {
   const today = window.RSS_TODAY;
+  p = previewed(p);
   if (!today) return { error: "The instant checks need today.js, which this copy of the site lacks." };
   const bad = invalid(p);
   if (bad) return { error: bad };
@@ -191,7 +199,7 @@ function renderChecks(r) {
     return;
   }
   h("span", { className: "badge" }, badges, r.pilot_testable ? "Needs only CIP-159" : "Needs another hard fork");
-  if (r.same_as) h("span", { className: "badge bad" }, badges, "Same rule as " + pretty(r.same_as));
+  if (r.same_as) h("span", { className: "badge bad" }, badges, "Already listed as " + r.same_as);
   const c = r.checks;
   const kpis = h("div", { className: "kpis" }, host);
   const kpi = (label, value) => { const k = h("div", { className: "kpi" }, kpis); h("div", { className: "k" }, k, label); h("div", { className: "v" }, k, value); };
@@ -199,10 +207,9 @@ function renderChecks(r) {
   kpi("Cost a year, about", ada(r.annual_cost) + " ADA");
   kpi("Largest award per epoch", c.max_award === null ? "–" : ada(c.max_award) + " ADA");
   kpi("Sybil risk", pct(c.split_gain));
-  const worst = AX.split_gain.scale[0];
   h("p", { className: "small" }, host, c.split_gain < 1e-9
     ? "Posing as several DReps would not pay with this rule."
-    : `Posing as several DReps would gain ${pct(c.split_gain)} of the budget. Like cost, this is weighed against the other measures, not pass or fail; ${c.split_gain >= worst ? "at" : "from"} ${pct(worst)} it counts as no Sybil resistance at all.`);
+    : `Posing as several DReps would gain ${pct(c.split_gain)} of the budget. Like cost, this is not pass or fail: the ranking counts what splitting could take as lost, on top of the cost.`);
   const more = h("details", { className: "more" }, host);
   h("summary", {}, more, "More exact checks");
   const dl = h("dl", { className: "facts" }, more);
@@ -232,13 +239,13 @@ function actions() {
       const p = payload();
       const bad = p.name ? invalid(p) : "Give the proposal a short name first (step 3).";
       if (bad) { e.preventDefault(); say(bad, "err"); return; }
-      const q = new URLSearchParams({ template: "proposal.yml", title: "Scheme proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
+      const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
       b.href = `${REPO}/issues/new?${q}`;
       say("Opened on GitHub: press “Create” there to send it. It is then simulated and added to this site, usually within ten minutes.", "ok");
     });
   }
   const dl = h("button", { className: "ghost", type: "button" }, host, "Download");
-  dl.title = "Download the proposal as a YAML file, for rss-gov try";
+  dl.title = "Download the proposal as a YAML file, for rss-gov submit";
   dl.addEventListener("click", () => {
     const p = payload();
     const blob = new Blob([yaml(p)], { type: "text/yaml" });
@@ -259,46 +266,29 @@ function say(message, kind = "") {
 }
 
 // ---------- the list of proposals ----------
-const STATE = {
-  queued: ["var(--neutral)", "Waiting"],
-  done: ["var(--good)", "Simulated"],
-  stale: ["var(--neutral)", "Needs re-running"],
-};
 function renderList(rows) {
   const host = $("#list");
   host.textContent = "";
   if (!rows.length) { h("p", { className: "empty" }, host, "No proposals yet. Be the first."); return; }
   const table = h("table", {}, host);
   const head = h("tr", {}, h("thead", {}, table));
-  const shown = ["participation", "tau67", "split_gain"].filter((a) => AX[a]);
   for (const c of ["Proposal", "State"]) h("th", {}, head, c);
-  for (const a of shown) { const th = h("th", { className: "num" }, head, AX[a].short); h("br", {}, th); h("span", { style: "font-weight:400; color:var(--muted)" }, th, AX[a].change); }
-  h("th", {}, head, "Adds a trade-off?");
   const body = h("tbody", {}, table);
   for (const p of rows) {
     const tr = h("tr", {}, body);
     const td = h("td", { style: "min-width:260px" }, tr);
-    const title = h("div", { className: "dname" }, td);
-    const name = p.title || pretty(p.name);
-    if (p.state === "done") h("a", { href: "index.html#design=" + encodeURIComponent(p.name) }, title, name);
-    else title.textContent = name;
+    const name = h("div", { className: "dname" }, td);
+    if (RULES.has(p.name)) h("a", { href: "index.html#rule=" + encodeURIComponent(p.name) }, name, pretty(p.name));
+    else name.textContent = pretty(p.name);
     const by = h("div", { className: "small" }, td, `${p.author || "Anonymous"} · ${date(p.submitted, false)}`);
     if (p.issue && REPO) {
       by.appendChild(document.createTextNode(" · "));
       h("a", { href: `${REPO}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, by, `the idea behind it (#${p.issue})`);
     }
     if (p.hypothesis) { const q = h("div", { className: "small", style: "max-width:460px; margin-top:4px; font-style:italic" }, td, "“" + (p.hypothesis.length > 220 ? p.hypothesis.slice(0, 219) + "…" : p.hypothesis) + "”"); q.title = p.hypothesis; }
-    const [colour, label] = STATE[p.state] || ["var(--neutral)", p.state];
-    const st = h("td", {}, tr);
-    const span = h("span", { className: "state" }, st);
-    h("span", { className: "dot", style: `background:${colour}` }, span);
-    span.appendChild(document.createTextNode(label));
-    if (p.state === "done" && !D.schemes.some((s) => s.name === p.name)) h("div", { className: "small" }, st, "reload the results page to see it");
-    for (const a of shown) {
-      const v = p.change ? p.change[a] : null;
-      h("td", { className: "num" }, tr, v === null || v === undefined ? "–" : fmt(a, v, !AX[a].exact));
-    }
-    h("td", { className: "small" }, tr, p.accepted === true ? "Yes" : p.accepted === false ? "No: " + (p.reason || "") : "–");
+    const span = h("span", { className: "state" }, h("td", {}, tr));
+    h("span", { className: "dot", style: `background:${RULES.has(p.name) ? "var(--good)" : "var(--neutral)"}` }, span);
+    span.appendChild(document.createTextNode(RULES.has(p.name) ? "Simulated" : "Waiting"));
   }
 }
 function showList() {
@@ -312,8 +302,9 @@ function showList() {
 
 function start() {
   buildForm();
+  budgets();
   presets();
-  if (D.search) $("#runs").textContent = num(D.search.holdout_seeds, 0); // proposals run on the holdout seeds
+  $("#runs").textContent = num(D.meta.seeds, 0);
   const mode = $("#mode");
   const badge = (text, cls = "") => h("span", { className: "badge " + cls }, mode, text);
   if (REPO) {

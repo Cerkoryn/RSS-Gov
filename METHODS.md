@@ -45,24 +45,32 @@ So RSS-Gov does three things:
 
 *How a simulation works*, below, explains each step in plain terms, with diagrams.
 
+**What is compared.** Every design is a rule and a budget. Rules are built from a few
+plain building blocks: who qualifies, whether the largest DReps are left out, how the
+money is split, and how much of it goes to delegators. Every combination is run, beside
+one rule for every idea tried so far (the published proposals, and dead ends kept so that
+the trade-off they make can be seen) and every rule people propose. Each rule runs at
+every budget from 1M to 20M ADA a year, on the same runs, so all are compared on the same
+footing.
+
 **What comes out.** No rule wins on every count. Paying in proportion to voting power
 draws more votes but, if awards help DReps attract delegation, concentrates power. Paying
 everyone the same invites fake DReps. Caps and "skip the largest" invite large DReps to
 split themselves. Paying delegators moves delegation toward the DReps they are paid
 through, which spreads power or concentrates it depending on which DReps those are. Tying
-pay to pledge shows how little pledge stands behind today's votes. The results
-page shows these trade-offs side by side, and which designs are not beaten on all five at
-once. It also ranks the designs by *net benefit*: what their gains are worth, minus what
-they cost, in ADA a year. What a gain is worth is a judgement, so the page shows the values
-it uses and lets anyone change them.
+pay to pledge shows how little pledge stands behind today's votes. The results page ranks
+every design by *net benefit*: what its gains are worth, minus what it costs, in ADA a
+year, and shows what it does on each of the five beside it. What a gain is worth is a
+judgement, so the page shows the values it uses and lets anyone change them.
 
 **What would settle it.** Only a real programme can measure how strongly people react. The
 last section describes how a programme could be set up to measure it.
 
-**How to take part.** Anyone can propose a reward rule on the "Propose a scheme" page; it
-is simulated exactly like the others and listed with its results. The method itself is
-open too: this page is generated from `METHODS.md`, and `CONTRIBUTING.md` explains how to
-suggest a change.
+**How to take part.** Anyone can propose a reward rule on the "Propose a rule" page: it is
+simulated at every budget, on the same runs as every other design, and ranked with them.
+An idea the building blocks cannot express can be added as a new one by pull request. The
+method itself is open too: this page is generated from `METHODS.md`, and
+`CONTRIBUTING.md` explains how to suggest a change.
 
 ## The question
 
@@ -71,8 +79,7 @@ Paying in proportion to voting power rewards the DReps who already hold the powe
 everyone the same invites fake DReps. Paying delegators can move idle ADA but spreads
 the money thin. Ignoring a DRep's pledge rewards power exercised with nothing at risk.
 The question is therefore not "which rule is best" but: **for each rule, what does it do
-on each of these dimensions, how sure are we, and which rules are not beaten on all of
-them at once?**
+on each of these dimensions, how sure are we, and is it worth what it costs?**
 
 Nobody has been paid yet, so history cannot say how people react to money. RSS-Gov
 separates three kinds of evidence and never mixes them:
@@ -364,15 +371,13 @@ Notes on the choices:
 - **Skin in the game** is the reciprocal of leverage. One DRep's surplus cannot cover
   another's shortfall. Today it is under 1%: see the data section for why that number is a
   proxy.
-- **Cost** is an axis because the budget is a design choice. Named schemes are compared
-  at one budget; the search varies it, and variations of named designs at other budgets
-  show what more money buys; each named design is also run paid by fees alone. It counts
-  every ADA paid out, whether it comes from a budget or from a proposer fee, and does
-  not say who bears it in the end.
+- **Cost** is an axis because the budget is a design choice. Every rule runs at every
+  budget, so what more money buys can be read off any rule. Cost counts every ADA paid
+  out, whether it comes from a budget or from a proposer fee, and does not say who bears
+  it in the end.
 - **Sybil resistance** is a measured quantity, not a pass/fail gate. Like cost, it is an
   exact property of a rule and is traded off against the other axes with no limit of its
-  own. Its `scale` in `config.yaml` sets how fast it counts against a design in the
-  hypervolume: a rule that lets splitting gain half the budget or more covers nothing on it.
+  own; the ranking counts what splitting could take as lost.
 
 Each axis has a `meaningful` difference in `config.yaml`: the smallest change worth acting
 on. A change smaller than that counts as "same as unpaid" even if it is statistically
@@ -406,7 +411,52 @@ for by the DRep key.
 Raw pages are cached, so a pull can be rebuilt offline; `manifest.json` records a hash per
 table and `calibration.json` copies those hashes.
 
-## The reward family (`mechanisms.py`)
+## The building blocks
+
+Every design is a rule and a budget. A rule is built from a few blocks, each a choice
+that can be said in a few words, and the site writes every rule out as one sentence made
+of them:
+
+> Pays 5M ADA a year. DReps that voted on at least 70% of recent actions qualify. The 30
+> largest DReps are not paid. 20% goes to DReps, split by voting power counted up to each
+> DRep's pledge. 80% goes to their delegators, split across the paid DReps the same way,
+> but not through the 70 largest.
+
+Rules come from three places, treated alike (`designs.py`). **The grid** is every
+combination of the blocks under `designs.grid` in `config.yaml`:
+
+| Block | Choices |
+|---|---|
+| Who qualifies | DReps that voted on at least 70% of the actions closed in the last 12 epochs |
+| Skip the largest | none, or the 10 or 30 largest DReps are not paid |
+| Pay only the next | all the others, or only the next 100 |
+| How the DReps' money is split | equally, by voting power, or by voting power counted up to the DRep's pledge |
+| Share to delegators | none, half or 80%, split across the paid DReps the same way as the DReps' money |
+| Not through the largest | delegators of every paid DRep, or not those of the 70 largest |
+
+A grid rule's name lists its blocks: `by_pledge_skip30_d80_not70` is split by pledge, the
+30 largest skipped, 80% to delegators, not through the 70 largest. Beside the grid:
+
+- **Ideas**: one rule for each idea tried so far, under `designs.ideas`, whether it led
+  anywhere or not, so that anyone can see the trade-off it makes. Some are the shapes
+  anyone would think of first (pay by voting power, pay every DRep the same), some are the
+  published proposals in the table below, and some change one block in a grid rule, or
+  add one setting to it (`base`), so that what that one change does is plain.
+  `LESSONS.md` says where the ideas led.
+- **Proposals**: rules people submitted (see *Proposing a rule, or a new block*).
+
+Every rule runs at every budget in `designs.budgets_ada`, 1M to 20M ADA a year, spread
+evenly over the programme, so no idea is judged at a budget that suits another. A design is
+named after its rule and budget (`by_pledge_skip30_d80_not70_5m`). A rule paid by a
+proposer fee runs once, on the fee alone. Two rules with the same settings are run once,
+under the first name: ideas before the grid, the grid before proposals. An idea that pays
+exactly what another rule pays, in every case, is not listed either: delegators sharing in
+their DRep's own pay (`passthrough`) is what the grid's delegator block already does.
+
+### Every setting (`mechanisms.py`)
+
+The blocks are settings of one family of rules. The family has more settings than the grid
+uses; ideas and proposals may use any of them.
 
 **Only explicit votes are paid.** Yes, No and Abstain count alike; not voting earns
 nothing; nothing is paid for merely being registered or holding delegation. Each epoch a
@@ -415,7 +465,7 @@ DRep's weight is
     eligible × rank × size^alpha × vote rate × (1 + bonus × rationale share)
 
 where `vote rate` is the share of actions closed in the last 12 epochs that the DRep voted
-on, and `size` is its voting power, limited by `cap` and by `leverage × pledge`, or,
+on, and `size` is its voting power, limited by `cap_ada` and by `pledge_leverage × pledge`, or,
 with `basis: delegators`, its number of delegating accounts. Weight is linear in the vote
 rate, so every vote earns the same increment.
 
@@ -480,7 +530,7 @@ hard fork; every design here assumes it is live, and every recipient is paid how
 little it earned. `pilot_testable` marks the designs that need no ledger change beyond it. Payments are scripted in batches; each
 deposit adds about 40 bytes to a transaction, about 0.002 ADA in fees.
 
-`leverage` ties the voting power that counts for rewards to the DRep's pledge: a pledge soft
+`pledge_leverage` ties the voting power that counts for rewards to the DRep's pledge: a pledge soft
 cap. With `hard_cap` it limits *voting power* itself: a pledge hard cap. That changes ratification
 and needs a hard fork; such schemes are simulated and flagged `pilot_testable: false`.
 
@@ -507,37 +557,15 @@ added to treasury requests, and fewer actions easing the load on DReps (a DRep's
 of voting does not depend on how many actions are open). The number of actions in a run
 is drawn from history whatever the fee.
 
-To compare the two sources, every named design is also simulated with no budget, paid by
-a 10,000 ADA proposer fee (`experiment.fees_ada` in `config.yaml`; named like
-`capped_fee_10k`, labelled "10k ADA proposer fee"). The report sets each beside its budget
-version. The search varies budgets, not fees, and does
-not start from these.
+To compare the two sources, one rule is also paid by a 10,000 ADA proposer fee and no
+budget (the idea `proposer_fee`); the site and the report set it beside the same rule
+paid from a budget.
 
-### Named designs
+### Published proposals
 
-Besides the generic shapes (`proportional`, `equal`, `sqrt`, `capped`, gates, floors,
-rationale bonus, delegator designs and pledge caps), the named designs come from published
-proposals. Each is the closest point in the family, not an exact copy. The `pledge_soft_cap_*`
-designs were found by hand: they have only two settings each, so they are easy to explain
-and to implement. The delegator designs at the end of the table pay delegators to move
-away from the largest DReps, by pledge, by rank or both.
+Each is the closest rule the settings can express, not an exact copy.
 
-`config.yaml` also runs variations: named designs with settings changed. Most are around
-the leading design, `skip_top30_by_power_1x_not_top50`: the 30 largest DReps skipped, the
-rest paid by voting power counted up to their pledge, 80% to delegators in pots by the same
-counted power, and none through the 50 largest. Its budget (1M to 20M ADA a year) is
-crossed with its share to delegators (80%, half, a quarter, or none). Its other settings
-are changed one at a time: skipping 20 or 50, leaving out the delegators of the largest 30
-or 70, a flat delegator yield, a pot that grows with pledge (at most 5% or 10% of it a
-year, `*_rate*`), pledge that counts only once held 3, 18 or 36 epochs (`*_hold*`), and a
-minimum pledge of 10,000 ADA. Around the pledge contest, the same growing pot at 2% to 10%
-a year, with delegators and with the 20 largest skipped. And a few designs that pay DReps
-only run on a small budget: `middle_out` at 0.5M to 5M ADA a year, and others at 1M, about
-what they spend when paid by a 10,000 ADA proposer fee. Earlier rounds ran many more
-variations, on other designs; `LESSONS.md` keeps what they showed and the round that
-showed it.
-
-| Name | Rule | Source |
+| Idea | Rule | Source |
 |---|---|---|
 | `middle_out` | equal pay, skip the 10 largest, pay the next 100 | [ExcludeKPayN](https://github.com/Cerkoryn/ExcludeKPayN/blob/main/paper.md) |
 | `exclude_k_pay_n` | 10 ADA per vote, skip 10, pay the next 200 with roll-down | ExcludeKPayN, per-proposal form |
@@ -549,19 +577,9 @@ showed it.
 | `top_100_gated` | the 100 largest with a 70% vote rate, equal pay | Optimism's top-100 participation rewards ([DAOstar survey](https://forum.scroll.io/t/delegate-incentive-programs-daostar-research/470)) |
 | `delegators_first` | 90% to delegators of DReps voting 70%, flat; DReps by voting power, at most 10% of their part each | ENS-style split (same forum post) |
 | `delegator_count_sqrt` | square root of the number of delegators, at most 5% each | the same forum post, experiment 4 |
-| `pledge_soft_cap_skip20` | by voting power, counting no more than the DRep's pledge, the 20 largest paid nothing | this project: simple pledge soft caps |
-| `pledge_soft_cap_skip10` | the same, counting up to twice the pledge, the 10 largest paid nothing | this project |
-| `pledge_soft_cap_capped` | by voting power, counting no more than the pledge or 5M ADA | this project |
-| `pledge_backed_delegators` | `pledge_soft_cap_capped` with 80% passed through to delegators: each delegated ADA earns in proportion to how much of its DRep's power is pledge | this project: paying delegators to move |
-| `skip_top20_delegators` | by voting power up to twice the pledge, 70% vote rate; the 20 largest and their delegators paid nothing; 80% to delegators, flat | this project |
-| `haircut_top20_delegators` | the same, but the 20 largest paid at a quarter | this project |
-| `small_drep_delegators` | square root of power up to the pledge, at least 100k ADA and 10 delegators; 80% passed through to delegators, so yield per ADA is higher at smaller DReps | this project |
-| `delegators_not_top20` | by voting power, half to delegators, flat, but not to delegators of the 20 largest (who are still paid themselves) | this project |
-| `top100_delegators_not_top20` | the same, paying only the 100 largest DReps: their delegators from rank 21 to 100 | this project |
-| `pledge_contest` | the 100 largest by voting power share the pot by voting power counted up to their pledge (L = 1): by pledge, so a DRep with no pledge earns nothing | this project: a contest for the pot with pledge |
-| `pledge_contest_delegators` | the same with half to delegators, in a pot per DRep by the same counted power | this project |
+| `pledge_soft_cap`, `pledge_hard_cap` | by voting power counted up to (soft) or limited to (hard) 1,000 times the pledge | pledge in stake-pool rewards ([Brünjes et al.](https://arxiv.org/abs/1807.11218)) |
 
-### What the family cannot express
+### What the settings cannot express
 
 - **Pay that depends on how a DRep voted**: rewarding the winning side
   ([Beccuti & Schneider](https://arxiv.org/abs/2610.07959)), prediction-market accuracy
@@ -708,15 +726,14 @@ the scenario values. The scenarios take theirs from the choice, by a rule fixed 
 estimate was first seen: `high` at the estimate, `central` at half and `low` at a quarter
 (had it been 2 or more, the earlier 0.5, 1 and 2 would have stood). The model uses one
 strength for choosing and for leaving; pool delegators leave a pool that pays less more
-readily than their choices alone suggest, so the last check of the leading designs also
-runs `central` at a strength of 2.
+readily than their choices alone suggest, so for leaving the strength is likely low.
 
 Two limits on the reactions are assumptions too, set under `assumptions`: pay raises an
 account's rate of moving at most `hazard_cap` (10) times, and the rate of DRep
-registrations at most `entry_cap` (8) times. The last check of the leading designs varies
-them (see *Ranking by net benefit*).
+registrations at most `entry_cap` (8) times. The runs do not vary them; earlier rounds
+that did are in `LESSONS-HISTORY.md`.
 
-Seven stress tests are reported but not ranked. Five are the `central` reactions with one
+Seven stress tests are run for every design, on its `check_seeds` runs, and reported but not ranked. Five are the `central` reactions with one
 thing changed; `low_whale_split` is `central_whale_split` (below) with the `low`
 reactions, where few DReps may vote enough to be paid; and `central_whale_stays` is
 `central_whale_split` with a newcomer that expects `whale_stays` (73) more epochs of pay
@@ -756,76 +773,45 @@ for delegation to reach a threshold. Rules that pay only above a size (`threshol
 top-m) are therefore judged without the climb they are meant to cause, beyond what movers
 already give DReps that vote more.
 
-## Comparing schemes fairly (`experiment.py`)
+## Comparing designs fairly (`experiment.py`)
 
-1. **Same start.** Every scheme starts from the same chain snapshot.
-2. **Same money.** Named schemes get the same budget and programme length. Where budget
-   varies (variations, the search) cost is an axis, so a cheaper design is not penalised
-   for buying less.
-3. **Same luck.** All schemes share seeds, and every random draw about the outside world
+1. **Same start.** Every design starts from the same chain snapshot.
+2. **Same money.** Every rule runs at every budget, over the same programme. Cost is an
+   axis and is counted in the score, so a cheap design is not penalised for buying less,
+   and a rule is not judged at a budget that happens to suit it.
+3. **Same luck.** All designs share seeds, and every random draw about the outside world
    (which actions arrive, who would register, which accounts move) is common across
-   schemes within a seed. Effects are mean paired differences from unpaid with a 95%
+   designs within a seed. Effects are mean paired differences from unpaid with a 95%
    interval across seeds.
-4. **Same yardstick.** Each axis gets a verdict against unpaid: better, worse, or no
-   meaningful difference. Verdicts are computed per scenario; the report marks a verdict
-   as solid only when it holds in `low`, `central` and `high`.
-5. **Measurements apart from judgement.** The axes are measured. Where to draw lines is in
-   `guardrails`: a design is *acceptable* when no axis other than cost and Sybil
-   resistance is worse than unpaid in any scenario. Those two are exact trade-offs every
-   paid rule makes to some degree, so they are weighed on the front instead. Changing a
-   guardrail re-labels designs without re-running anything.
-6. **The shortlist, and one score beside it.** A design is *shortlisted* when no other
-   acceptable design is at least as good on every axis and meaningfully better on one. Designs outside a
-   guardrail are not discarded: they are grouped by exactly which downside they accept,
-   and the unbeaten ones in each group are reported (`best_of_its_kind`). If nothing is
-   inside every guardrail, those groups are the result. What remains is a choice between
-   trade-offs, which is a governance decision, not a modelling one. To help make it, every
-   design is also ranked by its net benefit (see *Ranking by net benefit*), a score that
-   adds stated judgements to the measurements and is always shown with them.
+4. **Same runs.** Every design gets `designs.seeds` (100) runs in each of `low`, `central`
+   and `high`, which the ranking reads, and `designs.check_seeds` (10) in every other
+   scenario: each reaction alone and the stress tests. The first six months are read from
+   the same runs. No design gets more runs, other seeds or a second look.
+5. **Same yardstick.** Each axis gets a verdict against unpaid: better, worse, or no
+   meaningful difference. Verdicts are computed per scenario, and a verdict counts as
+   solid only when it holds in `low`, `central` and `high`.
 
-Hard-fork-only designs go through the same comparison and get their own shortlist. They
-cannot be tried without a ledger change, so for them tiers A and B are all the evidence
-there will be before one.
+Designs that need a hard fork are compared the same way and marked; the site can hide
+them. They cannot be tried without a ledger change, so for them tiers A and B are all the
+evidence there will be before one.
 
-## Search and hypervolume (`search.py`)
+**Enumerated, not searched.** Designs are listed, not searched for. A search over noisy
+simulations always finds something, and what it finds needs fresh seeds to be judged.
+Every combination of a few plain blocks, run on the same seeds, needs neither, and every
+design it yields reads as one sentence. Earlier rounds searched; `LESSONS-HISTORY.md`
+keeps what the search found.
 
-An evolutionary search over the family, budget included, with no language model in the
-loop. Each generation mutates designs on the current front and adds random ones.
-
-The search climbs the front in the `central` scenario only (`search.scenarios`), where the
-ranking reads its score; an average over scenarios would favour designs that need strong
-reactions.
-
-A search over noisy simulations always finds something. So the finalists are re-run on
-100 seeds the search never saw, in `low`, `central` and `high`, and only those numbers are
-reported.
-
-With five axes almost any design is unbeaten on something, so the front is thinned: two
-designs that differ by less than the `meaningful` amount on every axis count as one.
-
-Hypervolume is used for one thing: a single number for "how much of the trade-off space
-does this set of designs cover". Each axis is rescaled to 0–1 between the `scale` bounds
-in `config.yaml`, expressed as a difference from unpaid, and the volume is exact. Unpaid is
-always a member, since doing nothing is always available. The 95% interval comes from
-resampling seeds. The report also gives what the search adds over the named schemes; if
-that interval includes zero, the search found nothing the named schemes did not offer.
-
-Hypervolume depends on the chosen scales and rewards coverage of every corner, including
-corners nobody wants (a very cheap programme that does nothing much). It tracks search
-progress. It does not rank designs: net benefit, below, does.
-
-The site splits the coverage into families: the designs that answer the same to three
-questions (does it leave out the largest DReps or their delegators, does it tie pay to
-pledge, does it pay delegators). Families are taken in the order that adds the most
-coverage on top of the families already taken, so the parts add up to the total; inside a
-family, designs are taken the same way. A design near the bottom adds little because
-designs above it already reach what it reaches, which the site names when one design
-matches it on every axis. The order says what each adds given the ones above it, not how
-good a design is on its own. The same three questions filter the designs on every chart.
+**Stored runs.** A design's runs are kept under a key: a hash of everything they depend on
+(the calibration, the scenarios and assumptions, the programme, the seeds, and the rule's
+settings, but not its name). `rss-gov run` simulates only designs that have no runs under
+their current key and drops designs no longer listed. A proposal costs only its own runs,
+a renamed design keeps its runs, a changed one is run again, and new chain data runs
+everything again. The runs are in git (`results/runs.parquet`, `results/summary.parquet`),
+so GitHub's runners reuse them.
 
 ## Ranking by net benefit (`ranking.py`)
 
-Only one design can be tried at a time, so designs are also put in order by one score: their
+Only one design can be tried at a time, so designs are put in order by one score: their
 *net benefit*, in ADA a year.
 
     net benefit = Σ value of a unit × change, over participation, decentralisation
@@ -839,10 +825,9 @@ Only one design can be tried at a time, so designs are also put in order by one 
   (`split_gain`) is counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
-- Every design is run over the programme, 72 epochs (about a year), in `low`, `central` and
-  `high`, on the same holdout seeds; what follows is read over that year. Pledge,
-  delegation and registrations take time to move, so six months shows mostly the start of
-  what a design does, and a programme worth trying is one worth keeping.
+- Every design is run over the programme, 72 epochs (about a year), and read over that
+  year. Pledge, delegation and registrations take time to move, so six months shows mostly
+  the start of what a design does, and a programme worth trying is one worth keeping.
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
@@ -853,13 +838,13 @@ Only one design can be tried at a time, so designs are also put in order by one 
   pays off. `low` is a harsh case: its reaction to yield is a quarter of what stake-pool
   delegators show when choosing a pool. `high` is shown as the upside.
 - *Over six months*: the net benefit over the programme's first 36 epochs
-  (`ranking.short_epochs`), paying at the same rate, with the `central` reactions is
-  reported beside the score: what an interim review would see. The two can put designs in
+  (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
+  beside the score: what an interim review would see. The two can put designs in
   different orders (`LESSONS.md`).
 
 What a gain is worth is a judgement, not a measurement. The starting values give each
-axis's whole `scale` range the same worth as the whole cost range, 25M ADA a year: 1M ADA
-a year for one point of participation, 1.25M for one more DRep among those holding two
+axis's plausible range the same worth as the whole cost range, 25M ADA a year: 1M ADA a
+year for one point of participation, 1.25M for one more DRep among those holding two
 thirds of the power, 4.5M for one point of voting power backed by pledge. That makes no
 axis count for more than another to begin with. It is not a claim about what Cardano
 should pay, and the results page lets anyone set their own values and see the order change.
@@ -872,16 +857,12 @@ known to be applied without enough regard to the range of each measure
 forget. The same form, *net monetary benefit*, is used in health economics to choose one
 treatment among several ([Stinnett and Mullahy 1998](https://doi.org/10.1177/0272989X98018002S09)).
 
-The guardrail stays as it is: a design that is worse than paying nothing on
-participation, decentralisation or skin in the game under some reaction is ranked like
-any other, and marked. No other penalty is added.
+A design that is worse than paying nothing on participation, decentralisation or skin in
+the game under some reaction is ranked like any other, and the site shows it. No other
+penalty is added.
 
-Every design is scored on the same holdout seeds, so differences are paired and the 95%
-interval comes from the spread across seeds. The search's finalists and the proposals are
-simulated on them already; `rss-gov rank` simulates every other design in the experiment
-on them too, every design on them over the first six months, and a design again when the
-calibration, the holdout seeds or its rule change. Three checks show how firm the order
-is:
+Every design is scored on the same runs, so differences are paired and the 95% interval
+comes from the spread across seeds. Three checks show how firm the order is:
 
 - *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
   falls short of the best design for that scenario; the largest of those. A design with little regret is a safe
@@ -899,68 +880,36 @@ is:
   stated values at which the design *pays off*, and the results page draws the lines of the
   leading designs so that one can see where the leader changes.
 
-The search still maximises hypervolume. That keeps every kind of trade-off on the table, so
-the ranking stays meaningful when someone changes the values.
+Each design also shows its net benefit with each reaction alone (`voting_only` and the
+others), on its `check_seeds` runs: which reactions its gains rest on, and so which a real
+programme would have to measure to confirm them.
 
-### The leading designs, checked again (`shortlist.py`)
+## Proposing a rule, or a new block
 
-The ranking reads one model, refined over many rounds, on one set of holdout seeds, and the
-designs at its top were in part found by searching that model. So `rss-gov shortlist`
-takes the 12 best designs inside the floor that need only CIP-159 and simulates them
-again, with paying nothing, on 100 seeds no earlier step uses (from 2,000,000), each over
-the programme:
+Anyone can propose a rule, on the "Propose a rule" page or as a YAML file. The page starts
+from the building blocks and offers every other setting below them; while the rule is
+built it is written out as a sentence, and the exact static checks are shown at once (the
+page computes them in the browser with the same formulas as `static.py`, and a test keeps
+the two equal). A proposal sets no budget: like every rule, it runs at every budget. A rule
+that is already listed is refused, with the name it is listed under.
 
-- with `low`, `central` and `high`;
-- with each reaction alone (`voting_only` and the others): which reactions a design's gains
-  rest on, and so which a real programme would have to measure to confirm them;
-- with `central` under other rules of behaviour that no history can fit: pay at most
-  triples how often an account moves (`hazard_cap` 3, against 10), delegators ignore yield
-  beyond 10 points a year (`max_yield_pp`, against 50), pay at most doubles registrations
-  (`entry_cap` 2, against 8), and a considered vote costs 200 ADA of effort (against 50);
-- with `central` but delegators chasing yield as readily as stake-pool delegators leave a
-  pool that pays less (`delegator_response` 2, see *Response channels*).
+A proposal submitted as a GitHub issue is simulated and published as soon as it arrives,
+with no human step, up to three a day per person. `rss-gov run` simulates only the new
+rule, on the same runs every other design has, so it is ranked with them on equal footing
+and nothing about it is judged differently. Every proposal is kept in `results/proposals/`
+and listed on the results page. The site titles it from its rule and links to the issue
+for the idea behind it rather than repeating the issue's text.
 
-Only designs that beat paying nothing are taken. Each check gives every design's net
-benefit and its rank among these. The report lists each design's worst rank over the
-checks with the `low` and `central` reactions, as the ranking judges them (`high` is the
-upside; a single reaction shows what the gains rest on): a design whose lead holds only in
-the model it was tuned in shows it here.
+An idea the settings cannot express needs a new one: a change to `mechanisms.py`, and to
+`web/checks.js`, which mirrors it, proposed as a pull request by a person or an AI agent.
+`program.md` says what such a change needs. Once it is merged, the setting is on the form
+and one rule that uses it is listed among the ideas.
 
-## Proposed designs: community and agents
-
-Every design is a point in one family, so every setting of every design can be changed.
-The site lists the settings each design was simulated with, and gives a design that
-differs from a named one in one or two settings a short name of that kind ("Middle out ·
-skip 20"). Variations listed in `config.yaml` (a named design with some settings changed)
-are simulated like the named designs.
-
-Anyone can propose a design in the same family, through the "Propose a scheme" page or
-as a YAML file. A proposal gets the exact static checks at once (the page computes them in
-the browser with the same formulas, and a test keeps the two implementations equal) and is
-then simulated on the holdout seeds by `rss-gov try`, so its numbers are directly
-comparable with the search finalists. A proposal submitted as a GitHub issue is simulated
-and published as soon as it arrives, with no human step, up to three a day per person.
-Every proposal is kept in `results/proposals/` with its verdict and its runs, and shown on
-the results page whether or not it joins the front. The site titles it from its rule and
-links to the issue for the idea behind it rather than repeating the issue's text.
-Proposals simulated under an older calibration are marked as needing a rerun.
-
-An AI agent can propose designs the same way, following `program.md`. Only `rss-gov
-research --rounds N` starts it; nothing else does. Its designs are judged exactly like a
-proposal, and those accepted join the search's finalists and are shown as found by
-search. Its rejected attempts are kept only in the ledger.
-The evaluator is frozen. A proposal is accepted only if it differs from every design on
-the front by a meaningful amount without being beaten by one, and raises the holdout
-hypervolume by an amount whose 95% interval excludes zero. Every proposal is logged in
-`results/ledger.jsonl` with its change on each axis, accepted or not.
-
-Repeated proposals against the same holdout seeds will eventually fit them, and nobody
-reviews a proposal before it can join the front. So after `search.tries_per_holdout` new
-designs have been simulated on a set of holdout seeds (community or agent; re-running a
-stored proposal does not count), the set counts as used. The next `rss-gov try` first
-re-runs the search's finalists on a fresh set and judges them again, then tries every
-stored proposal again against them (the agent's only if it was accepted). A design that
-was accepted on luck then drops out.
+Every design is ranked on the same seeds. The top of a long list ranked on the same luck
+is flattered by that luck (the winner's curse), and more so the longer the list. The
+interval beside each score and the checks under *Ranking by net benefit* show how firm the
+order is; before any design is acted on, it should be run again on seeds no ranking has
+used.
 
 ## Tier C: measuring real reactions
 
@@ -976,7 +925,7 @@ different status there:
 | Sybil resistance | Not directly. Watch for new DReps near the minimum voting power with identical votes, and for large DReps' delegation splitting across new DReps. |
 
 - **Pre-register.** Before launch, record the rule, the model's predicted change on each
-  axis under each scenario (`results/experiment_summary.csv`), and the analysis.
+  axis under each scenario (`results/summary.parquet`), and the analysis.
   Afterwards, the scenario closest to the outcome replaces the guess.
 - **Randomise.** Before/after comparison of turnout is weak: turnout varied by 9 points
   between actions over the last 80 epochs, so detecting a 5-point change needs about 49

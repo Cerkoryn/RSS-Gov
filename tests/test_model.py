@@ -4,13 +4,15 @@ import pytest
 import numpy as np
 
 from rss_gov import mechanisms, model
+from tests.conftest import RULES, rule
+
+IDEAS = [n for n in RULES if not n.startswith(("equally", "by_"))]
 
 
 def run(world, params, scheme="unpaid", response=(0.0, 0.0), seed=3, budget=200_000.0, **kw):
     scenario = model.Scenario("s", *response)
-    return model.run(
-        world, params, mechanisms.preset(scheme, budget), scenario, epochs=12, seed=seed, **kw
-    )
+    scheme = mechanisms.Scheme() if scheme == "unpaid" else rule(scheme, budget)
+    return model.run(world, params, scheme, scenario, epochs=12, seed=seed, **kw)
 
 
 def test_same_seed_same_result(world, params):
@@ -28,9 +30,19 @@ def test_without_a_response_paying_changes_nothing(world, params):
 
 
 def test_the_budget_is_never_overspent(world, params):
-    for name in mechanisms.PRESETS:
+    for name in [n for n in IDEAS if not RULES[n].get("fee_ada")]:  # a fee adds to the pot
         out = run(world, params, name, response=(1.0, 2.0, 0.5, 0.5))
         assert out["spent_ada"] <= 200_000.0 + 1e-6, name
+
+
+def test_the_first_months_are_read_from_the_same_run(world, params):
+    """`interim`: the measures after the first epochs of the run, not a run of their own."""
+    whole = run(world, params, "proportional", response=(1.0, 0.5))
+    both = run(world, params, "proportional", response=(1.0, 0.5), interim=6)
+    assert {k: v for k, v in both.items() if not k.startswith("short_")} == whole
+    # the budget is spread evenly: half the programme costs the same a year
+    assert both["short_annual_cost_ada"] == pytest.approx(whole["annual_cost_ada"], rel=0.05)
+    assert 0 <= both["short_participation"] <= 1 and both["short_tau67"] > 0
 
 
 def test_a_stronger_drep_response_never_lowers_ballots_under_an_activity_scheme(world, params):

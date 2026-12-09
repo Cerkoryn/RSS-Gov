@@ -2,9 +2,9 @@
 #
 # A proposal arrives as an issue labelled `proposal` (the issue form adds the label, usually
 # from the site's "Submit on GitHub" button). The label starts this workflow: it checks the
-# rule, runs `rss-gov try`, `rss-gov rank` and `rss-gov site`, commits the result to main,
-# has the site republished and comments on the issue. Any proposal can be undone by
-# reverting its commit.
+# rule, runs `rss-gov run` (which simulates only the new rule, at every budget, on the same
+# runs as every other design) and `rss-gov site`, commits the result to main, has the site
+# republished and comments on the issue. Any proposal can be undone by reverting its commit.
 #
 # Safeguards, because nobody reviews a proposal before it is published:
 # - The issue's text is untrusted. It is only ever read from a file and checked by
@@ -15,10 +15,6 @@
 # - Each author gets PER_AUTHOR automatic runs a day and the repository PER_DAY. Above that
 #   the issue waits; a maintainer adds the label `approved` (or runs this workflow by hand
 #   with the issue number) to simulate it anyway.
-# - `rss-gov try` moves the front to fresh holdout seeds once enough new designs have been
-#   judged on them (search.tries_per_holdout), so a design accepted on luck drops out.
-#   `rss-gov rank` then simulates every other design on the new seeds too, so that all
-#   designs stay ranked on the same seeds; for any other proposal it has nothing to do.
 name: Simulate a proposal
 
 on:
@@ -119,8 +115,7 @@ jobs:
             name=$(uv run rss-gov submit "$RUNNER_TEMP/issue.md" --name "issue_$ISSUE" --author "$AUTHOR" --source "issue #$ISSUE" 2> "$RUNNER_TEMP/refused.txt") \
               || { cat "$RUNNER_TEMP/refused.txt" >&2; exit 1; }
             [[ $name =~ ^[a-z][a-z0-9_]*$ ]] || { echo "unexpected name: $name" >&2; exit 1; }
-            uv run rss-gov try "results/proposals/$name.yaml" | tee "$RUNNER_TEMP/try.log"
-            uv run rss-gov rank
+            uv run rss-gov run | tee "$RUNNER_TEMP/run.log"
             uv run rss-gov site
             outside=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -v '^results/' || true)
             [[ -z $outside ]] || { echo "refusing to commit files outside results/: $outside" >&2; exit 1; }
@@ -143,15 +138,14 @@ jobs:
         env:
           NAME: ${{ steps.proposal.outputs.name }}
         run: |
-          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/index.html#design=$NAME"
-          verdict=$(jq -r 'if .accepted then "it adds a trade-off no other design offers, so it joins the best trade-offs on the site" else "it does not add a new trade-off (\(.reason))" end' "results/proposals/$NAME.json")
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/index.html#rule=$NAME"
           {
-            echo "Simulated: $verdict."
+            echo "Simulated at every budget, on the same runs as every other design, and ranked with them."
             echo
-            echo "It is on the site, next to every other design, a minute or two after this comment: $url"
+            echo "It is on the site a minute or two after this comment, at its best budget: $url"
             echo
             echo '```'
-            { grep -v '^wrote ' "$RUNNER_TEMP/try.log" || true; } | tail -n 40
+            { grep -v '^wrote ' "$RUNNER_TEMP/run.log" || true; } | tail -n 20
             echo '```'
           } > "$RUNNER_TEMP/comment.md"
           gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"

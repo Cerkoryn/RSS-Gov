@@ -1,0 +1,114 @@
+"""Every design: the grid, ideas and proposals, each at every budget, and the rule in words."""
+
+import json
+import shutil
+import subprocess
+
+import pytest
+import yaml
+
+from rss_gov import designs, mechanisms, proposals, website
+
+CONFIG = yaml.safe_load(open("config.yaml"))
+
+
+def test_every_rule_runs_at_every_budget_once():
+    every = designs.every(CONFIG)
+    budgets = CONFIG["designs"]["budgets_ada"]
+    by_rule = {}
+    for d in every:
+        by_rule.setdefault(d.rule, []).append(d)
+    for rule, items in by_rule.items():
+        if items[0].scheme.fee_ada:
+            assert len(items) == 1 and items[0].name.startswith(rule + "_fee_")
+        else:
+            assert sorted(d.scheme.budget_ada for d in items) == sorted(map(float, budgets))
+    names = [d.name for d in every]
+    assert len(names) == len(set(names))
+    # no rule twice under two names
+    marks = {
+        designs._signature(mechanisms.scheme(**{**d.scheme.to_dict(), "name": ""}))
+        for d in every
+        if d.scheme.budget_ada == budgets[0]
+    }
+    assert len(marks) == len([r for r in by_rule if not by_rule[r][0].scheme.fee_ada])
+
+
+def test_grid_has_every_combination():
+    g = CONFIG["designs"]["grid"]
+    rules = designs.grid_rules(CONFIG)
+    paid = sum(1 for s in g["delegators"] if s) * len(g["not_via"])
+    assert len(rules) == len(g["split"]) * len(g["skip"]) * len(g["next"]) * (paid + 1)
+    rule = rules["by_pledge_skip30_d80_not70"]
+    assert rule["pledge_leverage"] == 1 and rule["k_exclude"] == 30
+    assert rule["delegator_share"] == 0.8 and rule["delegator_k_exclude"] == 70
+
+
+def test_an_idea_changes_one_thing_in_its_base():
+    ideas = {i["name"]: i for i in CONFIG["designs"]["ideas"]}
+    rules = {name: rule for name, rule, _ in designs.rules(CONFIG)}
+    for name, idea in ideas.items():
+        if idea.get("base"):
+            assert rules[name] == {**rules[idea["base"]], **idea.get("rule", {})}
+
+
+def test_an_idea_must_change_a_grid_rule():
+    config = {**CONFIG, "designs": {**CONFIG["designs"], "ideas": [
+        dict(name="x", idea="x", base="no_such_rule", rule={})
+    ]}}  # fmt: skip
+    with pytest.raises(ValueError, match="not a grid rule"):
+        designs.every(config)
+
+
+def test_a_proposal_repeating_a_rule_is_left_out(tmp_path):
+    config = {**CONFIG, "results": str(tmp_path)}
+    scheme = mechanisms.scheme(name="mine", alpha=0.5)  # the idea `sqrt`
+    proposals.submit(tmp_path, scheme, {}, "test")
+    names = {d.rule for d in designs.every(config, tmp_path)}
+    assert "sqrt" in names and "mine" not in names
+    with pytest.raises(ValueError, match="already listed as sqrt"):
+        proposals.accept(config, dict(name="again", alpha=0.5))
+
+
+def test_sentence():
+    s = designs.every(CONFIG)
+    by = {d.name: d.scheme for d in s}
+    assert designs.sentence(by["by_pledge_skip30_d80_not70_10m"]) == (
+        "Pays 10M ADA a year. DReps that voted on at least 70% of recent actions qualify. "
+        "The 30 largest DReps are not paid. 20% goes to DReps, split by voting power counted "
+        "up to each DRep's pledge. 80% goes to their delegators, split across the paid DReps "
+        "the same way, but not through the 70 largest."
+    )
+    assert designs.sentence(mechanisms.Scheme()) == "Pays nothing."
+
+
+RULES = [
+    dict(alpha=0.25, k_exclude=3, n_pay=20, cap_ada=2e6, top_weight=0.5),
+    dict(alpha=1.0, activity_gate=0.5, rationale_bonus=2.0, min_power_ada=50_000),
+    dict(alpha=0.75, delegator_share=0.5, delegator_mode="flat", min_delegators=3),
+    dict(alpha=0.0, k_exclude=2, n_pay=15, roll_down=True, per_vote_ada=3.0),
+    dict(alpha=0.5, equal_share=0.3, min_share=0.002, max_award_share=0.05),
+    dict(alpha=0.75, basis="delegators", delegator_share=0.4, rationale_bonus=1.0),
+    dict(alpha=0.5, fee_ada=20_000.0, max_award_share=0.05),
+    dict(alpha=1.0, n_pay=30, pledge_leverage=2.0, pledge_rate=0.1, pledge_hold_epochs=18),
+    dict(alpha=1.0, skip_share=0.8, min_paid=5, delegator_share=0.8, pledge_leverage=1.0),
+    dict(alpha=1.0, pledge_leverage=10, hard_cap=True, delegator_share=0.3),
+    dict(alpha=0.5, delegator_share=0.5, delegator_mode="per_drep", delegator_alpha=0.0),
+    dict(alpha=1.0, delegator_share=0.6, delegator_yield_cap=1.5, pledge_hold_epochs=3),
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_browser_sentence_matches_python(tmp_path):
+    schemes = [d.scheme for d in designs.every(CONFIG)]
+    schemes += [mechanisms.scheme(name=f"r{i}", budget_ada=3e6, **r) for i, r in enumerate(RULES)]
+    schemes.append(mechanisms.Scheme())
+    (tmp_path / "in.json").write_text(json.dumps([s.to_dict() for s in schemes]))
+    script = (
+        f"const C = require({json.dumps(str(website.WEB / 'checks.js'))});"
+        f"const d = JSON.parse(require('fs').readFileSync({json.dumps(str(tmp_path / 'in.json'))}));"
+        "console.log(JSON.stringify(d.map((s) => C.sentence(s, 'over 36 epochs'))));"
+    )
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
+    for scheme, words in zip(schemes, out):
+        assert words == designs.sentence(scheme, "over 36 epochs"), scheme.name

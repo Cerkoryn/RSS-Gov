@@ -7,9 +7,9 @@ const AX = Object.fromEntries((D.axes || []).map((a) => [a.name, a]));
 const SCEN = { low: "Weak reaction", central: "Medium reaction", high: "Strong reaction" };
 const SCEN_SHORT = { low: "Weak", central: "Medium", high: "Strong" };
 const KIND = {
-  named: { label: "Named scheme", plural: "Named designs", color: "var(--c1)" },
-  search: { label: "Found by the search", plural: "Found by search", color: "var(--c2)" },
-  proposed: { label: "Community proposal", plural: "Community", color: "var(--c3)" },
+  grid: { label: "Grid design", plural: "Grid", color: "var(--c1)", about: "Every combination of a few building blocks" },
+  idea: { label: "Idea", plural: "Ideas", color: "var(--c2)", about: "One rule for each idea tried so far, whether it led anywhere or not" },
+  proposal: { label: "Proposal", plural: "Proposals", color: "var(--c3)", about: "Rules people proposed" },
 };
 
 function el(tag, attrs = {}, parent) {
@@ -81,14 +81,9 @@ function tickLabel(v, step) {
 }
 
 // ---------- words for designs ----------
-// Names the search gives its own designs (proposals.GENERATED); the first number is the round.
-const GENERATED = /^g(\d+)_\d+$/;
-// A design's name as people read it: "middle_out" becomes "Middle out".
-const TITLES = Object.fromEntries((D.schemes || []).filter((s) => s.title).map((s) => [s.name, s.title]));
+// A name as people read it: "middle_out" becomes "Middle out".
 function pretty(name) {
   if (!name) return "";
-  if (TITLES[name]) return TITLES[name];
-  if (GENERATED.test(name)) return "Search design " + name;
   const s = name.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -112,84 +107,6 @@ function setting(field, v) {
   }
   return num(v, 0);
 }
-// One setting, briefly, as in titles ("skip 20", "1M ADA", "no cap"); proposals.tag in Python.
-function tag(field, v) {
-  const key = typeof v === "number" ? String(+v.toPrecision(6)) : v;
-  if (field.tags && key in field.tags) return field.tags[key];
-  if (v === null || v === undefined || (field.kind === "bool" && !v)) return "no " + field.tag.replace("{}", "").trim();
-  if (field.kind === "bool") return field.tag;
-  if ((field.kind === "ada" || field.name === "pledge_leverage") && !v) return "no " + field.short.toLowerCase();
-  const g = (x) => String(+x.toPrecision(6));
-  const shown = field.kind === "ada" ? (v >= 1e6 ? g(v / 1e6) + "M" : v >= 1e3 ? g(v / 1e3) + "k" : g(v))
-    : field.kind === "share" ? g(Math.round(v * 10000) / 100) + "%"
-    : field.kind === "int" ? num(v, 0) : field.kind === "number" ? g(v) : v;
-  return field.tag.replace("{}", shown);
-}
-// The rule in plain words, from its parameters. Used for every design and for the proposal form.
-function describe(s, always = false) {
-  if (!s || !(s.budget_ada || s.fee_ada)) return "Pays nothing. This is what every design is compared with.";
-  const who = [];
-  if (s.activity_gate) who.push(`voted on at least ${pct(s.activity_gate)} of recent actions`);
-  if (s.min_delegators) who.push(`have at least ${num(s.min_delegators, 0)} delegators`);
-  if (s.min_power_ada) who.push(`hold at least ${ada(s.min_power_ada)} ADA of voting power`);
-  if (s.min_share) who.push(`hold at least ${pct(s.min_share, 1)} of all DRep voting power`);
-  if (s.min_pledge_ada) who.push(`pledge at least ${ada(s.min_pledge_ada)} ADA of their own`);
-  let first = "Pays DReps for their votes";
-  if (who.length) first = `Pays DReps that ${who.join(" and ")}`;
-  const largest = s.skip_share ? `largest DReps that together hold up to ${pct(s.skip_share)} of voting power` : `${num(s.k_exclude, 0)} largest`;
-  const skip = s.top_weight ? `paying the ${largest} only ${pct(s.top_weight)} of their share` : `skipping the ${largest}`;
-  const skips = s.k_exclude || s.skip_share;
-  if (skips && s.n_pay) first += `, ${skip} and paying only the next ${num(s.n_pay, 0)}`;
-  else if (skips) first += `, ${skip}`;
-  else if (s.n_pay) first += `, only the ${num(s.n_pay, 0)} largest that qualify`;
-  if (skips && !s.top_weight) {
-    const floor = s.skip_share ? (s.min_paid ? `as many as are skipped, and at least ${num(s.min_paid, 0)}` : "as many as are skipped")
-      : num(Math.max(s.min_paid || 0, s.k_exclude), 0);
-    first += ` (but at least ${floor} are paid: if fewer qualify below them, the smallest that qualify among them are paid too)`;
-  }
-  const a = s.alpha;
-  const size = s.basis === "delegators" ? "the number of delegators" : "voting power";
-  let split;
-  if (s.per_vote_ada) split = `${ada(s.per_vote_ada)} ADA for every vote, up to the budget`;
-  else if (a === 0) split = "everyone paid gets the same share";
-  else if (a === 1) split = `in proportion to ${size}`;
-  else if (a === 0.5) split = `by the square root of ${size}, which tilts pay towards smaller DReps`;
-  else if (a < 1) split = `by ${size} to the power ${num(a, 2)}, between equal and proportional pay`;
-  else split = `by ${size} to the power ${num(a, 2)}, favouring the largest DReps even more than proportional pay`;
-  if (s.equal_share && a !== 0 && !s.per_vote_ada) split = `${pct(s.equal_share)} in equal shares, the rest ${split}`;
-  const out = [`${first}: ${split}.`];
-  if (s.roll_down) out.push("When a paid DRep does not vote on an action, its place passes to the next one down.");
-  if (s.max_award_share) out.push(`No DRep gets more than ${pct(s.max_award_share)} of the DReps' money; the rest is not spent.`);
-  if (s.cap_ada !== null && s.cap_ada !== undefined && Number.isFinite(s.cap_ada)) out.push(`Voting power above ${ada(s.cap_ada)} ADA earns nothing extra.`);
-  if (s.rationale_bonus) out.push(`Votes with a published rationale count ${num(1 + s.rationale_bonus, 2).replace(/\.?0+$/, "")}× as much.`);
-  if (s.pledge_leverage) {
-    out.push(`Pledge soft cap: pay counts at most ${num(s.pledge_leverage, 0)}× the DRep's pledge.`);
-    if (s.hard_cap) out.push("Pledge hard cap: voting power itself is limited the same way, which needs a hard fork.");
-  }
-  if (s.pledge_rate) out.push(`The pot grows with pledge: each epoch pays at most ${pct(s.pledge_rate)} a year on the pledge of the paid DReps that vote, up to the budget; the rest is not spent.`);
-  if (s.pledge_hold_epochs > 0 && (s.pledge_leverage || s.min_pledge_ada || s.pledge_rate)) {
-    const n = num(s.pledge_hold_epochs, 0);
-    out.push(`Pledge counts only once the DRep has held it for ${n} epoch${s.pledge_hold_epochs === 1 ? "" : "s"}: ADA added waits that long, ADA taken out stops counting at once.`);
-  }
-  if (s.delegator_share) {
-    const b = s.delegator_alpha ?? 1;
-    const perDrep = b === 1 ? "in proportion to its counted voting power (so the pledge soft cap and any cap apply)"
-      : b === 0 ? "the same for every DRep, however large"
-      : b === 0.5 ? "by the square root of its counted voting power, which tilts it towards smaller DReps"
-      : `by its counted voting power to the power ${num(b, 2)}`;
-    out.push(s.delegator_mode === "flat"
-      ? `${pct(s.delegator_share)} of the budget goes to delegators of DReps that vote, at the same rate per ADA whichever DRep they chose.`
-      : s.delegator_mode === "per_drep"
-      ? `${pct(s.delegator_share)} of the budget goes to delegators. Each paid DRep's delegators get a pot ${perDrep}, times its vote rate, shared per ADA delegated.`
-      : `${pct(s.delegator_share)} of the budget goes to delegators, each sharing in their DRep's award.`);
-    if (s.delegator_k_exclude) out.push(`Delegators of the ${num(s.delegator_k_exclude, 0)} largest DReps get nothing, though those DReps can still be paid; their part goes to the other delegators (but delegators are paid through at least ${num(s.delegator_k_exclude, 0)} DReps: if fewer are paid below them, the delegators of the smallest paid among them are paid too).`);
-    if (s.delegator_yield_cap && s.delegator_mode !== "flat") out.push(`No DRep's delegators earn more than ${num(s.delegator_yield_cap, 1)} times the yield one flat rate for all would pay; the excess goes to the other delegators.`);
-  }
-  if (s.budget_ada && (always || s.fee_ada || !D.meta || s.budget_ada !== D.meta.budget)) out.push(`Budget: ${ada(s.budget_ada)} ADA over the programme.`);
-  if (s.fee_ada) out.push(`${s.budget_ada ? "On top of that, each" : "Paid by fees alone: each"} governance action that closes adds a ${ada(s.fee_ada)} ADA proposer fee, kept from its deposit instead of returned.`);
-  return out.join(" ");
-}
-
 // ---------- tooltip ----------
 let tip;
 function showTip(evt, lines) {
@@ -280,7 +197,7 @@ function footer() {
   if (!f || !D.meta) return;
   h("span", {}, f, `Chain data to epoch ${D.meta.tip_epoch}`);
   if (D.meta.built) h("span", {}, f, `Built ${date(D.meta.built, false)}`);
-  for (const [href, label] of [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Propose a scheme"]]) h("a", { href }, f, label);
+  for (const [href, label] of [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Propose a rule"]]) h("a", { href }, f, label);
   if (D.meta.repository) h("a", { href: D.meta.repository }, f, "Source code");
 }
 
