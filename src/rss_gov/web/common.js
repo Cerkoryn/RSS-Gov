@@ -99,7 +99,7 @@ function setting(field, v) {
     const word = ALPHA_WORDS.find(([a]) => Math.abs(a - v) < 1e-9);
     return num(v, 2) + (word ? ` (${word[1]})` : v > 1 ? " (favours the largest)" : "");
   }
-  if (field.name === "pledge_leverage") return v ? `${num(v, 0)}×` : "off";
+  if (field.name === "pledge_leverage") return v ? `L = ${v.toLocaleString("en-US")}` : "off";
   if (field.name === "delegator_yield_cap") return v ? `${num(v, 1)}× flat` : "off";
   if (field.name === "delegator_alpha") {
     const word = [[0, "equal per DRep"], [0.5, "square root"], [1, "in proportion"]].find(([a]) => Math.abs(a - v) < 1e-9);

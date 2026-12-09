@@ -9,7 +9,9 @@ A design is a rule and a budget. The rules come from three places, treated alike
 
 Every rule runs at every budget in `designs.budgets_ada`, so no idea is judged at a budget
 that suits another; a rule paid by a proposer fee runs at every fee in `designs.fees_ada`
-instead, on the fee alone. Rules that are the same are run once, under the first name: ideas
+instead, on the fee alone. A rule with `pledge_leverage: true` counts voting power up to L
+times the DRep's pledge at each L in `designs.L`, each its own rule; a number is a rule's own
+L, as in a proposal. Rules that are the same are run once, under the first name: ideas
 before the grid, the grid before proposals.
 """
 
@@ -24,7 +26,7 @@ NAMES = {"equal": "equally", "power": "by_power", "pledge": "by_pledge"}
 SPLITS = {
     "equal": dict(alpha=0.0, delegator_alpha=0.0),
     "power": dict(alpha=1.0),
-    "pledge": dict(alpha=1.0, pledge_leverage=1.0),
+    "pledge": dict(alpha=1.0, pledge_leverage=True),  # up to L times the pledge, at each L
 }
 
 
@@ -89,6 +91,27 @@ def _at_budgets(config, name, rule, **meta):
     ]
 
 
+def leverage_tag(L):
+    """What a rule's name gets at pledge leverage L: nothing at 1, "_L2" at 2."""
+    return "" if L == 1 else "_L" + f"{float(L):g}".replace(".", "_")
+
+
+def _at_leverage(config, grid, name, rule, meta):
+    """A rule with `pledge_leverage: true` once at each L; with a number, or none, as it is."""
+    if rule.get("pledge_leverage") is not True:
+        return [(name, rule, meta)]
+    base = meta.get("base", "")
+    tied = bool(base and grid[base].get("pledge_leverage"))  # its base runs at each L too
+    return [
+        (
+            name + leverage_tag(L),
+            {**rule, "pledge_leverage": float(L)},
+            dict(meta, base=base + leverage_tag(L)) if tied else meta,
+        )
+        for L in config["designs"]["L"]
+    ]
+
+
 def rules(config, results=None):
     """(name, settings, meta) for every rule: ideas, the grid, then stored proposals."""
     grid = grid_rules(config)
@@ -108,7 +131,7 @@ def rules(config, results=None):
         for name, row in proposals.submitted(results).items():
             rule = {k: v for k, v in proposals.split(row)[0].items() if k != "name"}
             out.append((name, rule, dict(kind="proposal")))
-    return out
+    return [x for name, rule, meta in out for x in _at_leverage(config, grid, name, rule, meta)]
 
 
 def every(config, results=None):

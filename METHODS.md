@@ -17,8 +17,8 @@ by anyone, so that the choice between them can be made in the open.
 1. *Participation*: how much of all delegated ADA ends up casting a vote.
 2. *Decentralisation*: how many DReps it takes to hold two thirds of the voting power. More
    is better: power is spread wider.
-3. *Skin in the game*: how much of the voting power is backed by the DRep's own ADA, its *pledge*, so
-   that those who decide also bear the consequences.
+3. *Skin in the game*: how much of the ADA delegated to DReps is their own, their *pledge*,
+   so that those who decide also bear the consequences.
 4. *Cost*: how much ADA a year the rewards cost, whoever pays it.
 5. *Sybil risk*: how much of the budget someone gains by pretending to be several DReps
    (a Sybil attack). Lower is better.
@@ -237,16 +237,27 @@ hard cap takes far less voting power away. Designs that pay no attention to pled
 unaffected.
 
 A rule can use pledge in three ways. A *minimum pledge* (`min_pledge_ada`) pays only DReps
-with at least that much, and their delegators. Or, set by a *leverage* L:
+with at least that much, and their delegators. Or, set by the *pledge leverage* L, the
+same L as [CIP-50](https://cips.cardano.org/cip/CIP-0050) proposes for stake pools:
 
 - **A pledge soft cap**, for pay. Only up to L times its pledge counts toward the DRep's
   reward. With L = 2, a DRep with 10M ADA of voting power and 1M of pledge is paid as if
   it had 2M. It still votes with all 10M. Rewards are shares of the pot, so what one DRep
   does not count goes to the others: the pot is paid in full, and DReps compete for it with
   their pledge. A lone pledged DRep among the paid would take all of it. Pledge is part of
-  voting power, so with L = 1 (or less) every DRep is simply paid by its pledge.
+  voting power, so with L = 1 every DRep is simply paid by its pledge.
 - **A pledge hard cap** on voting power itself: that DRep would vote with 2M. This needs a
   change to the ledger.
+
+Every grid rule and idea with a soft cap runs at each L in `designs.L` (1 and 2), each its
+own rule, so no idea is judged at an L that suits another. A proposal sets its own L, from 1
+to 10,000, the range CIP-50 allows; there, stake above L times the pledge earns no rewards, a
+second soft cap beside the one set by k. A larger L counts more of the ADA delegators bring
+and makes the DRep's own ADA matter less.
+
+Traced pledge is a small part of today's voting power (*Pledge*, above). Under a soft cap at a
+small L, most voting power is therefore not counted for pay; under a hard cap it would not
+vote at all. So the one idea with a hard cap runs at an L of its own, 1,000.
 
 A pot can also *grow with pledge* (`pledge_rate`): each epoch it pays at most this yearly
 rate on all the pledge of the paid DReps that vote (each counted up to its voting power,
@@ -326,10 +337,11 @@ no simulation.
    down, and the measure is how many it takes to pass two thirds of all DRep voting power
    (after any hard cap). It is averaged over the second half of the programme, when
    rewards have had time to move delegation.
-3. **Skin in the game.** At the end of each epoch: for each DRep, the part of its voting
-   power covered by its pledge, including any top-ups; summed over DReps and divided
-   by all DRep voting power. A DRep with more pledge than voting power does not make up
-   for another's shortfall. It is averaged over the second half of the programme.
+3. **Skin in the game.** At the end of each epoch: for each DRep, the part of the ADA
+   delegated to it (before any hard cap) covered by its pledge, including any top-ups; summed
+   over DReps and divided by all ADA delegated to them. A DRep with more pledge than
+   delegated ADA does not make up for another's shortfall. It is averaged over the second
+   half of the programme.
 4. **Cost.** All ADA paid out during the run, to DReps and to delegators, plus about
    0.002 ADA for each payment (`payout_fee_ada`), turned into ADA a year. Each recipient
    gets one payment for the whole programme, however small (see *How payments are made*).
@@ -360,7 +372,7 @@ history and reported as `supported_ratified` in the run tables.
 |---|---|---|---|
 | Participation | Share of all delegated ADA, including always-abstain and no-confidence, that casts an explicit vote on an action (`participation`) | higher | B |
 | Decentralisation | DReps needed to exceed two thirds of DRep voting power (`tau67`) | higher | B |
-| Skin in the game | Share of DRep voting power backed by the DRep's pledge: Σ min(power, pledge) / Σ power (`backing`) | higher | B, from an on-chain start |
+| Skin in the game | Share of the ADA delegated to DReps that is backed by the DRep's pledge: Σ min(delegated, pledge) / Σ delegated (`backing`) | higher | B, from an on-chain start |
 | Reward sustainability | Cost a year: what is paid out, from a budget or from fees, plus a small fee per payment (`annual_cost_ada`) | lower | A |
 | Sybil resistance | Largest share of the budget gained by splitting one identity into several (`split_gain`) | lower | A |
 
@@ -372,7 +384,9 @@ Notes on the choices:
   suggests. Turnout among DReps is still reported.
 - **Skin in the game** is the reciprocal of leverage. One DRep's surplus cannot cover
   another's shortfall. Today it is under 1%: see the data section for why that number is a
-  proxy.
+  proxy. It is a share of the ADA delegated, which is the same as voting power unless a pledge
+  hard cap limits that. As a share of voting power it would rise under a hard cap with no
+  pledge added (to 100% at L = 1), only because the rest of the voting power was taken away.
 - **Cost** is an axis because the budget is a design choice. Every rule runs at every
   budget, so what more money buys can be read off any rule. Cost counts every ADA paid
   out, whether it comes from a budget or from a proposer fee. Who pays is weighed in the
@@ -433,12 +447,13 @@ combination of the blocks under `designs.grid` in `config.yaml`:
 | Who qualifies | DReps that voted on at least 70% of the actions closed in the last 12 epochs |
 | Skip the largest | none, or the 10 or 30 largest DReps are not paid |
 | Pay only the next | all the others, or only the next 100 |
-| How the DReps' money is split | equally, by voting power, or by voting power counted up to the DRep's pledge |
+| How the DReps' money is split | equally, by voting power, or by voting power counted up to L times the DRep's pledge |
 | Share to delegators | none, half or 80%, split across the paid DReps the same way as the DReps' money |
 | Not through the largest | delegators of every paid DRep, or not those of the 70 largest |
 
 A grid rule's name lists its blocks: `by_pledge_skip30_d80_not70` is split by pledge, the
-30 largest skipped, 80% to delegators, not through the 70 largest. Beside the grid:
+30 largest skipped, 80% to delegators, not through the 70 largest; `_L2` after them means
+L = 2, and none means L = 1. Beside the grid:
 
 - **Ideas**: one rule for each idea tried so far, under `designs.ideas`, whether it led
   anywhere or not, so that anyone can see the trade-off it makes. Some are the shapes
@@ -452,10 +467,12 @@ Every rule runs at every budget in `designs.budgets_ada`, 1M to 20M ADA a year, 
 evenly over the programme, so no idea is judged at a budget that suits another. A design is
 named after its rule and budget (`by_pledge_skip30_d80_not70_5m`). A rule paid by a
 proposer fee runs at every fee in `designs.fees_ada` instead, on the fee alone, whether it
-is an idea or a proposal. Two rules with the same settings are run once,
-under the first name: ideas before the grid, the grid before proposals. An idea that pays
-exactly what another rule pays, in every case, is not listed either: delegators sharing in
-their DRep's own pay (`passthrough`) is what the grid's delegator block already does.
+is an idea or a proposal. A grid rule or idea with a pledge soft cap runs at every L in
+`designs.L` as well, each its own rule; an idea that changes one block in such a grid rule
+changes it at the same L. Two rules with the same settings are run once, under the first
+name: ideas before the grid, the grid before proposals. An idea that pays exactly what
+another rule pays, in every case, is not listed either: delegators sharing in their DRep's
+own pay (`passthrough`) is what the grid's delegator block already does.
 
 ### Every setting (`mechanisms.py`)
 
@@ -469,7 +486,7 @@ DRep's weight is
     eligible × rank × size^alpha × vote rate × (1 + bonus × rationale share)
 
 where `vote rate` is the share of actions closed in the last 12 epochs that the DRep voted
-on, and `size` is its voting power, limited by `cap_ada` and by `pledge_leverage × pledge`, or,
+on, and `size` is its voting power, limited by `cap_ada` and by L × pledge (`pledge_leverage`), or,
 with `basis: delegators`, its number of delegating accounts. Weight is linear in the vote
 rate, so every vote earns the same increment.
 
@@ -534,9 +551,11 @@ hard fork; every design here assumes it is live, and every recipient is paid how
 little it earned. `pilot_testable` marks the designs that need no ledger change beyond it. Payments are scripted in batches; each
 deposit adds about 40 bytes to a transaction, about 0.002 ADA in fees.
 
-`pledge_leverage` ties the voting power that counts for rewards to the DRep's pledge: a pledge soft
-cap. With `hard_cap` it limits *voting power* itself: a pledge hard cap. That changes ratification
-and needs a hard fork; such schemes are simulated and flagged `pilot_testable: false`.
+`pledge_leverage` ties the voting power that counts for rewards to L times the DRep's pledge: a
+pledge soft cap. It is 0 (off) or an L of at least 1; `true` in `config.yaml` means each L in
+`designs.L`. With `hard_cap` it limits *voting power* itself: a pledge hard cap. That changes
+ratification and needs a hard fork; such schemes are simulated and flagged
+`pilot_testable: false`.
 
 ### Paying from a proposer fee
 
@@ -607,7 +626,7 @@ Each is the closest rule the settings can express, not an exact copy.
 | `top_100_gated` | the 100 largest with a 70% vote rate, equal pay | Optimism's top-100 participation rewards ([DAOstar survey](https://forum.scroll.io/t/delegate-incentive-programs-daostar-research/470)) |
 | `delegators_first` | 90% to delegators of DReps voting 70%, flat; DReps by voting power, at most 10% of their part each | ENS-style split (same forum post) |
 | `delegator_count_sqrt` | square root of the number of delegators, at most 5% each | the same forum post, experiment 4 |
-| `pledge_soft_cap`, `pledge_hard_cap` | by voting power counted up to (soft) or limited to (hard) 1,000 times the pledge | pledge in stake-pool rewards ([Brünjes et al.](https://arxiv.org/abs/1807.11218)) |
+| `pledge_soft_cap`, `pledge_hard_cap` | by voting power counted up to L times the pledge (soft), or limited to 1,000 times it (hard) | pledge in stake-pool rewards ([Brünjes et al.](https://arxiv.org/abs/1807.11218)); L as in [CIP-50](https://cips.cardano.org/cip/CIP-0050) |
 
 ### What the settings cannot express
 
@@ -888,7 +907,7 @@ Only one design can be tried at a time, so designs are put in order by one score
 What a gain is worth is a judgement, not a measurement. The starting values give each
 axis's plausible range the same worth as the whole cost range, 25M ADA a year: 1M ADA a
 year for one point of participation, 1.25M for one more DRep among those holding two
-thirds of the power, 4.5M for one point of voting power backed by pledge. That makes no
+thirds of the power, 4.5M for one point of delegated ADA backed by pledge. That makes no
 axis count for more than another to begin with. It is not a claim about what Cardano
 should pay, and the results page lets anyone set their own values and see the order change.
 
@@ -933,8 +952,10 @@ Anyone can propose a rule, on the "Propose a rule" page or as a YAML file. The p
 from the building blocks and offers every other setting below them; while the rule is
 built it is written out as a sentence, and the exact static checks are shown at once (the
 page computes them in the browser with the same formulas as `static.py`, and a test keeps
-the two equal). A proposal sets no budget: like every rule, it runs at every budget, or at every fee if a
-fee pays it. A rule that is already listed is refused, with the name it is listed under.
+the two equal). A proposal sets no budget: like every rule, it runs at every budget, or at
+every fee if a fee pays it. It can set its own pledge leverage L, so any idea tied to pledge
+can be tried at another L. A rule that is already listed is refused, with the name it is
+listed under.
 
 A proposal submitted as a GitHub issue is simulated and published as soon as it arrives,
 with no human step, up to three a day per person. `rss-gov run` simulates only the new

@@ -91,6 +91,8 @@ class Scheme:
             raise ValueError("alpha and rationale_bonus must be non-negative")
         if self.basis not in {"power", "delegators"}:
             raise ValueError("basis must be 'power' or 'delegators'")
+        if 0 < self.pledge_leverage < 1:
+            raise ValueError("pledge_leverage is 0 (off) or at least 1")
         if self.hard_cap and self.pledge_leverage <= 0:
             raise ValueError("a hard cap needs pledge_leverage > 0")
         if self.roll_down and not self.n_pay:

@@ -140,6 +140,8 @@ def test_a_hard_cap_cuts_voting_power_even_without_a_response(world, params):
     scheme = mechanisms.Scheme(name="cap", budget_ada=1.0, pledge_leverage=10, hard_cap=True)
     capped = model.run(world, params, scheme, model.Scenario(), epochs=12, seed=3)
     assert capped["represented_share"] < base["represented_share"]
+    # taking voting power away is not backing: at L = 10 a tenth of what is left is pledge
+    assert capped["backing"] == pytest.approx(base["backing"], rel=0.1)
 
 
 def test_trace_returns_one_row_per_epoch(world, params):

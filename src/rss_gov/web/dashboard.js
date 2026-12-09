@@ -15,8 +15,8 @@ const MONTHS = (epochs) => Math.round((epochs * 12) / D.meta.epochs_per_year);
 const full = (s) => ({ ...D.form.defaults, ...s.scheme });
 
 // ---------- a design in words ----------
-// A grid rule's name says its blocks: by_pledge_skip30_d80_not70.
-const GRID = /^(equally|by_power|by_pledge)(?:_skip(\d+))?(?:_next(\d+))?(?:_d(\d+)(?:_not(\d+))?)?$/;
+// A grid rule's name says its blocks: by_pledge_skip30_d80_not70_L2; `pays` says its L.
+const GRID = /^(equally|by_power|by_pledge)(?:_skip(\d+))?(?:_next(\d+))?(?:_d(\d+)(?:_not(\d+))?)?(?:_L[\d_]+)?$/;
 const SPLIT_WORDS = { equally: "Equal pay", by_power: "By voting power", by_pledge: "By pledge-backed power" };
 function title(s, brief = false) {
   if (s.kind === "idea") return s.idea;
@@ -29,8 +29,9 @@ function title(s, brief = false) {
   if (m[4]) parts.push(`${m[4]}% to delegators` + (m[5] ? ` not via ${the}${m[5]} largest` : ""));
   return parts.join(", ");
 }
-const pays = (s) => (s.fee ? `${ada(s.fee)} ADA fee per action` : `${ada(s.budget)} ADA a year`);
-const paysShort = (s) => (s.fee ? `${ada(s.fee)} fee` : `${ada(s.budget)}/yr`);
+const leverage = ({ scheme: { pledge_leverage: L } }) => (L ? `, L = ${L.toLocaleString("en-US")}` : "");
+const pays = (s) => (s.fee ? `${ada(s.fee)} ADA fee per action` : `${ada(s.budget)} ADA a year`) + leverage(s);
+const paysShort = (s) => (s.fee ? `${ada(s.fee)} fee` : `${ada(s.budget)}/yr`) + leverage(s);
 const wordsCache = new Map();
 function words(s) {
   if (!wordsCache.has(s.name)) wordsCache.set(s.name, Checks.sentence(full(s), D.meta.period));
@@ -210,7 +211,7 @@ function measures() {
       ["The share of all delegated ADA, always-abstain included, whose DRep voted on a governance action.", `Mainnet average over the ${t.participation_actions} actions that closed in the last ${t.recent_epochs} epochs.`, sim(pct(b.participation, 1))]],
     tau67: ["Mainnet today", num(t.tau67, 0), "DReps hold two thirds of the power",
       [`The fewer DReps it takes to reach two thirds, the more concentrated power is. There are ${num(t.dreps, 0)} DReps with voting power.`, sim(num(b.tau67, 1) + " DReps")]],
-    backing: ["Mainnet today", pct(t.backing, 2), "of voting power is DReps' pledge",
+    backing: ["Mainnet today", pct(t.backing, 2), "of the ADA delegated to DReps is their own pledge",
       ["Skin in the game: DReps who pledge their own ADA bear the consequences of what they vote for.", "Pledge is estimated from accounts linked to each DRep on chain, such as the one that funded its registration.", sim(pct(b.backing, 2))]],
     annual_cost_ada: ["Mainnet today", "0 ADA", "paid in governance rewards",
       [`Every rule is simulated at ${budgets} ADA a year, so no idea is judged at a budget that suits another.`, m.treasury ? `The treasury holds ${ada(m.treasury)} ADA.` : ""].filter(Boolean)],
@@ -656,7 +657,7 @@ function effect(s, axis) {
       return small ? `About the same: ${num(base, 0)} DReps hold two thirds of the power.`
         : `${num(base, 1)} → ${num(base + q, 1)} DReps hold two thirds of the power: power is ${q > 0 ? "more spread out" : "more concentrated"}.`;
     case "backing":
-      return small ? `No clear change: ${pct(base, 2)} of voting power is the DReps' pledge.` : `${pct(base, 2)} → ${pct(base + q, 2)} of voting power is the DReps' pledge.`;
+      return small ? `No clear change: ${pct(base, 2)} of the ADA delegated to DReps is their own pledge.` : `${pct(base, 2)} → ${pct(base + q, 2)} of the ADA delegated to DReps is their own pledge.`;
     case "annual_cost_ada":
       return `${ada(q)} ADA a year` + (D.meta.treasury ? `: ${pct(q / D.meta.treasury, 2)} of what the treasury holds.` : ".");
     case "split_gain":
@@ -1025,6 +1026,7 @@ function glossary() {
     ["Exact versus assumed", "Cost and Sybil risk are exact properties of a rule applied to today's DReps. The other three measures depend on the assumed reactions."],
     ["Sybil tests", `Sybil risk is the larger of two tests: an outsider bringing ${ada(m.capital)} ADA as many look-alike DReps, and an existing DRep splitting into 2–20 with its delegators following. The second is an upper bound.`],
     ["Pledge", "The ADA a DRep owns itself and delegates to itself, estimated from accounts linked to it on chain (the funder of its registration, its declared payment address). It misses ADA held elsewhere; a real programme would need signed declarations."],
+    ["Pledge leverage L", `A rule that counts voting power up to the DRep's pledge counts at most L times the pledge, the same L as CIP-50 proposes for stake pools. The grid rules and ideas that tie pay to pledge this way are simulated at L = ${m.L.join(" and ")}, each its own rule; a proposal sets its own L. A larger L counts more of the ADA delegators bring, so the pledge matters less.`],
     ["Hard fork", "Limiting voting power itself, or keeping part of a proposer's deposit, changes the ledger's rules and needs a hard fork beyond CIP-159."],
   ];
   const dl = $("#glossary");

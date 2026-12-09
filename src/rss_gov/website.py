@@ -50,7 +50,7 @@ DISPLAY = dict(
         "change in DReps", "", 1,
     ),
     backing=(
-        "Skin in the game", "How much voting power is backed by DReps' pledge",
+        "Skin in the game", "How much of the ADA delegated to DReps is their own pledge",
         "change in points", " pts", 2,
     ),
     annual_cost_ada=("Cost", "ADA paid out each year, from a budget or from fees", "M ADA a year", "M", 1),
@@ -158,9 +158,11 @@ def stress(study):
 
 
 def _sources(config, design):
-    """Links for a design: its idea's sources, and the proposer fee's where it has one."""
+    """Links for a design: its idea's sources, the proposer fee's where it has one, and
+    CIP-50's where it counts voting power up to L times the pledge."""
     table = config.get("sources") or {}
     keys = list(design.sources) + (["cip1117", "fee", "benefit"] if design.scheme.fee_ada else [])
+    keys += ["cip50"] if design.scheme.pledge_leverage else []
     return [dict(title=table[k][0], url=table[k][1]) for k in dict.fromkeys(keys) if k in table]
 
 
@@ -266,6 +268,7 @@ def build(study):
                 check_seeds=int(config["designs"]["check_seeds"]),
                 budgets=config["designs"]["budgets_ada"],
                 fees=config["designs"]["fees_ada"],
+                L=config["designs"]["L"],
                 listed=len(listed),
                 scenarios=ranked,
                 channels=[

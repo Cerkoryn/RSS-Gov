@@ -27,6 +27,9 @@ def test_a_valid_proposal_becomes_a_rule():
         (dict(hard_cap=1), "true or false"),
         (dict(delegator_mode="weird"), "one of"),
         (dict(surprise=1), "unknown fields"),
+        (dict(pledge_leverage=True), "number"),
+        (dict(pledge_leverage=0.5), "at least 1"),
+        (dict(pledge_leverage=10_001), "between"),
         (dict(hard_cap=True, pledge_leverage=0.0), "pledge_leverage"),
         (dict(author="x" * 81), "longer than"),
     ],
@@ -99,6 +102,15 @@ def test_accept_refuses_a_rule_that_is_already_listed(tmp_path):
     proposals.submit(tmp_path, fee, {}, "issue #0")  # runs at every fee, like the fee ideas
     listed = [d.scheme.fee_ada for d in designs.every(config, tmp_path) if d.rule == "fee"]
     assert listed == list(map(float, config["designs"]["fees_ada"]))
+    with pytest.raises(ValueError, match="already listed as pledge_soft_cap"):
+        proposals.accept(config, dict(name="copy", alpha=1.0, pledge_leverage=1))
+    with pytest.raises(ValueError, match="already listed as pledge_soft_cap_L2"):
+        proposals.accept(config, dict(name="copy", alpha=1.0, pledge_leverage=2))
+    own, _ = proposals.accept(config, dict(name="own", alpha=1.0, pledge_leverage=25))
+    proposals.submit(tmp_path, own, {}, "issue #2")  # a listed idea at its own L, and only that
+    mine = [d.scheme for d in designs.every(config, tmp_path) if d.rule.startswith("own")]
+    assert [s.budget_ada for s in mine] == list(map(float, config["designs"]["budgets_ada"]))
+    assert {s.pledge_leverage for s in mine} == {25.0}
     scheme, _ = proposals.accept(config, VALID)
     proposals.submit(tmp_path, scheme, {}, "issue #1")
     with pytest.raises(ValueError, match="already listed as my_idea"):

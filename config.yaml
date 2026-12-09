@@ -139,7 +139,7 @@ axes:
     meaningful: 1
   backing:
     family: Skin in the game
-    label: Voting power backed by the DRep's pledge
+    label: Delegated ADA backed by the DRep's pledge
     better: higher
     meaningful: 0.002
   annual_cost_ada:
@@ -172,7 +172,7 @@ ranking:
   value:                                     # ADA a year that `per` more of an axis is worth
     participation: {per: 0.01, ada: 1000000} #   1 point more of delegated ADA voting
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold 2/3 of the power
-    backing: {per: 0.01, ada: 4500000}       #   1 point more of the power backed by pledge
+    backing: {per: 0.01, ada: 4500000}       #   1 point more of delegated ADA backed by pledge
   sybil_loss: 1.0
   treasury_weight: 1.2     # an ADA paid from the treasury counts as 1.2 ADA of cost; an ADA
                            # from a proposer fee counts as one (METHODS: who pays)
@@ -189,6 +189,11 @@ designs:
   # A rule paid by a proposer fee (`fee_ada: true`) runs at each of these instead, ADA per
   # action: 1% to 10% of the 100,000 ADA deposit.
   fees_ada: [1000, 5000, 10000]
+  # Pledge leverage L: voting power counts only up to L times the DRep's pledge, as CIP-50
+  # proposes for stake pools (1 <= L <= 10,000). Every grid rule and idea below that says
+  # `pledge_leverage: true` runs at each L here, each its own rule, named with `_L2` for L = 2
+  # (nothing for 1). A number instead of `true` is a rule's own L, as in a proposal.
+  L: [1, 2]
   seeds: 100
   check_seeds: 10
   # The grid: every combination of these building blocks.
@@ -197,7 +202,7 @@ designs:
     skip: [0, 10, 30]         # the largest this many DReps are not paid
     next: [0, 100]            # of the others, only the largest this many are paid (0: all)
     split: [equal, power, pledge]  # DReps' money: equally, by voting power, or by voting
-                              # power counted up to the DRep's pledge
+                              # power counted up to L times the DRep's pledge
     delegators: [0, 0.5, 0.8] # share paid to delegators, split across paid DReps the same way
     not_via: [0, 70]          # delegators of the largest this many DReps are not paid
   # One rule for each idea tried, whether it led anywhere or not (LESSONS.md says where it
@@ -240,12 +245,13 @@ designs:
               delegator_mode: flat}}
     - {name: delegator_count_sqrt, idea: Pay by the number of delegators, sources: [forum],
        rule: {alpha: 0.5, basis: delegators, max_award_share: 0.05}}
-    - {name: pledge_soft_cap, idea: Count voting power only up to 1000 times the DRep's pledge,
-       sources: [pledge], rule: {alpha: 1, pledge_leverage: 1000}}
+    - {name: pledge_soft_cap, idea: Count voting power only up to L times the DRep's pledge,
+       sources: [pledge], rule: {alpha: 1, pledge_leverage: true}}
+    # Its own L: a hard cap at 1 or 2 would take away about 99% of today's voting power.
     - {name: pledge_hard_cap, idea: Cap voting power itself at 1000 times pledge (hard fork),
        sources: [pledge], rule: {alpha: 1, pledge_leverage: 1000, hard_cap: true}}
     - {name: pledge_contest, idea: The largest 100 compete with their pledge, sources: [own, pledge],
-       rule: {alpha: 1, n_pay: 100, pledge_leverage: 1}}
+       rule: {alpha: 1, n_pay: 100, pledge_leverage: true}}
     # One block changed in the grid rule that led in R14.
     - {name: no_vote_minimum, idea: No minimum vote rate, base: by_pledge_skip30_d80_not70,
        rule: {activity_gate: 0}}
@@ -257,8 +263,6 @@ designs:
        base: by_pledge_skip30_d80_not70, rule: {top_weight: 0.25}}
     - {name: min_pledge, idea: A minimum pledge to be paid, base: by_pledge_skip30_d80_not70,
        rule: {min_pledge_ada: 10000}}
-    - {name: pledge_twice, idea: Count voting power up to twice the pledge,
-       base: by_pledge_skip30_d80_not70, rule: {pledge_leverage: 2}}
     - {name: pledge_held, idea: Pledge counts only once held for three months,
        base: by_pledge_skip30_d80_not70, rule: {pledge_hold_epochs: 18}}
     - {name: pot_grows_with_pledge, idea: The pot grows with the pledge behind paid votes,
@@ -292,6 +296,7 @@ sources:
   daostar: ["DAOstar: delegate incentive programs (Optimism's top 100)",
             "https://forum.scroll.io/t/delegate-incentive-programs-daostar-research/470"]
   pledge: ["Brünjes et al.: Reward Sharing Schemes for Stake Pools (pledge)", "https://arxiv.org/abs/1807.11218"]
+  cip50: ["CIP-50: Pledge Leverage-Based Staking Rewards (L)", "https://cips.cardano.org/cip/CIP-0050"]
   own: ["How it works: the building blocks", "methods.html#the-building-blocks"]
   fee: ["How it works: paying from a proposer fee", "methods.html#paying-from-a-proposer-fee"]
   benefit: ["The benefit principle: those who use a service pay for it", "https://en.wikipedia.org/wiki/Benefit_principle"]

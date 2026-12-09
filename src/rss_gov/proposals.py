@@ -2,10 +2,11 @@
 
 A proposal is a rule in the reward family of `mechanisms.py`, plus a name, the idea behind
 it and, optionally, who proposed it. Like every rule it runs at every budget in
-`designs.budgets_ada` (or every fee in `designs.fees_ada`), so it is ranked with everything else
-on the same footing. `FIELDS` is the single description of what a proposal may set: the web
-form is generated from it and every submission is checked against it. Each proposal is kept
-as `results/proposals/<name>.yaml`; `rss-gov run` simulates it.
+`designs.budgets_ada` (or every fee in `designs.fees_ada`), so it is ranked with everything
+else on the same footing. It sets its own pledge leverage L, if it uses one. `FIELDS` is the
+single description of what a proposal may set: the web form is generated from it and every
+submission is checked against it. Each proposal is kept as `results/proposals/<name>.yaml`;
+`rss-gov run` simulates it.
 """
 
 from dataclasses import replace
@@ -44,11 +45,13 @@ FIELDS = [
         group="The building blocks",
         kind="number",
         min=0,
-        max=1_000_000,
-        step=10,
-        label="Pledge soft cap: count at most this many times the DRep's pledge (0: off)",
-        help="Ties pay to the ADA the DRep owns itself, its pledge: with 100, a DRep with 1,000 ADA of "
-        "own counts at most 100,000 ADA of voting power. Needs DReps to declare their accounts.",
+        max=10_000,
+        step=1,
+        label="Pledge leverage L: count voting power only up to L times the DRep's pledge (0: off)",
+        help="A pledge soft cap: it ties pay to the ADA the DRep owns itself, its pledge. L is "
+        "like L in CIP-50 for stake pools, from 1 to 10,000: at L = 2, a DRep with 1,000 ADA of "
+        "its own counts at most 2,000 ADA of voting power. A larger L lets delegated ADA count "
+        "for more. Needs DReps to declare their accounts.",
     ),
     dict(
         name="activity_gate",
@@ -336,8 +339,9 @@ FIELDS = [
         group="Pledge",
         kind="bool",
         label="Pledge hard cap: also limit voting power itself (needs a hard fork)",
-        help="Applies the pledge cap to voting power, not only to pay. This changes how "
-        "actions are ratified, so it needs a hard fork.",
+        help="Applies the pledge soft cap to voting power, not only to pay: no DRep votes with "
+        "more than L times its pledge. This changes how actions are ratified, so it needs a "
+        "hard fork.",
     ),
     dict(
         name="delegator_alpha",

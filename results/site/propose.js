@@ -164,6 +164,7 @@ function invalid(p) {
   if (p.per_vote_ada && (p.alpha !== 0 || p.delegator_share)) return "Fixed pay per vote is the same for every DRep: set how pay grows with voting power to 0 and pay nothing to delegators.";
   if (p.skip_share && p.k_exclude) return "Skip the largest by number or by share of voting power, not both: set one of them to 0.";
   if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return "The delegator yield cap is 0 (off) or at least 1, the flat yield itself.";
+  if (p.pledge_leverage && p.pledge_leverage < 1) return "The pledge leverage L is 0 (off) or at least 1.";
   return null;
 }
 function sameAs(p) {

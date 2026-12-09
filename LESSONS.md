@@ -37,6 +37,14 @@ ADA of cost and each ADA from a fee as one (`ranking.treasury_weight`); the floo
 counts every ADA as one. Numbers marked R15 count every ADA as one. (R16, the same day, ran
 fees up to 100,000 ADA with no proposals put off; it was replaced by R17.)
 
+**R18** = 2026-12-09, the runs of R17 with the pledge leverage L as a setting (`designs.L`), 857
+designs in all. Every grid rule and idea with a pledge soft cap runs at L = 1 and, with `_L2`
+in its name, at L = 2 (`pledge_soft_cap` used 1,000 before); `pledge_hard_cap` stays at 1,000.
+Skin in the game (`backing`) is now a share of the ADA delegated to DReps instead of their
+voting power. The two differ only under a hard cap. The change was made after a trial of the
+hard cap at L = 1 came first by 440M ADA: all the voting power left was pledge, so it counted
+as 100% backed. Treasury ADA counts as 1.2, as in R17.
+
 ## What money buys
 
 **C1. With weak reactions, nothing that spends more than about 1M ADA a year is worth its
@@ -121,8 +129,8 @@ L27, L32, L37, L38, L42, L44.
   rate −5.24M ± 0.49M; one delegator yield for all −4.54M ± 0.50M; delegator pots by the
   square root of power −7.06M ± 0.48M; a cap on any DRep's delegator yield −3.81M ±
   0.47M; the skipped DReps paid at a quarter −4.56M ± 0.53M; at most 5M ADA counted per
-  DRep −1.33M ± 0.41M; pledge counting only after three months −1.90M ± 0.45M; power
-  counted up to twice the pledge −1.05M ± 0.46M.
+  DRep −1.33M ± 0.41M; pledge counting only after three months −1.90M ± 0.45M. For a larger
+  pledge leverage see C13.
 - No difference: a rationale bonus −0.11M ± 0.43M, skipping by share of power −0.34M ±
   0.37M and paying at least 60 DReps +0.04M ± 0.08M. Delegators sharing their DRep's own
   award gave the same numbers to the last digit: it is what the grid's delegator block
@@ -139,9 +147,12 @@ budget.** *Holds (R15).* History: L11, L13, L47.
   `exclude_k_pay_n` +0.28M (10 ADA a vote spends about 0.14M a year at any budget). Below
   zero at every budget: `threshold_k`, `threshold_k_proportional`, `equal_plus_power`,
   `top_m_proportional`, `top_haircut`, `delegators_first`, `delegator_count_sqrt`,
-  `pledge_soft_cap`, `pledge_contest` (best −0.11M at 2M). `pledge_hard_cap` (a hard fork)
-  is −16.4M at 1M: limiting voting power to 1,000 times traced pledge takes 17 points off
-  participation.
+  `pledge_soft_cap`, `pledge_contest` (best −0.11M at 2M). The last two stay below zero at
+  L = 1 and L = 2 (R18).
+- `pledge_hard_cap` (a hard fork; R18) is −22.1M ± 0.5M at 1M: limiting voting power to 1,000
+  times traced pledge takes 17 points off participation, and pledge hardly grows (0.59% to
+  0.61% of the ADA delegated). At a smaller L it takes away more: all but 17% of today's voting
+  power at 1,000, all but 1% at 1 or 2.
 - Why: they pay DReps only, so they stop buying at 1M to 2M (C2), or pay delegators
   through the largest DReps (C4).
 
@@ -157,6 +168,7 @@ in proposals.* History: L11.
   1M budget scores 0.46M ± 0.32M more, for 2.4 times the money.
 - Evidence (R17, DReps and delegators, `proposer_fee_delegators`): +0.05M / +0.24M / +0.34M,
   1.18M ± 0.26M behind the DReps-only rule at 10K.
+- At L = 2 the DReps-only rule at 10K scores 0.21M ± 0.22M more (R18): no clear difference.
 - Every fee design needs a hard fork. In R16, with no proposals put off, the leading rule
   paid by a 100K fee (8.5M a year) bought about what the same rule buys from a budget of
   that size.
@@ -190,8 +202,9 @@ L31, L34, L36, L43.
 - With treasury ADA counted as 1.2 (R17), the first four are the leading rule and its ideas
   at 10M, within 0.4M of each other (`pay_at_least_10m` +5.36M ± 0.52M). When the values
   are shaken, first place goes to `pay_at_least_10m` in 33% of draws, `skip_by_share_20m`
-  in 32% and the leading rule at 20M in 11%.
-- Why: 631 designs ranked on the same seeds put at the top those the seeds favour. A
+  in 32% and the leading rule at 20M in 11%. Adding L = 2 (R18) leaves the first eight as they
+  were, all at L = 1; the best at L = 2 is `rationale_L2_10m`, 9th at +4.55M ± 0.51M.
+- Why: 857 designs ranked on the same seeds put at the top those the seeds favour. A
   design picked from this list should be run again on fresh seeds first.
 
 **C12. How much more a treasury ADA counts than a fee ADA decides between budgets of 10M
@@ -201,8 +214,28 @@ and 20M, and a small fee leads only when it counts for much more.** *Holds (R17)
   and the best fee design (`proposer_fee_fee_10k`, +1.52M) is 52nd. At 1.2 the leader is at
   10M (+5.36M) and the fee design 39th. It is first only from a weight of about 1.6, where
   every design paid from a budget has fallen below it.
-- The floor and the stress tests do not use the weight: the 108 designs inside the floor
-  are the same at any weight.
+- With the designs at L = 2 (R18) the best fee design is `proposer_fee_L2_fee_10k`, +1.73M,
+  52nd at 1.2 and first from 1.6; `proposer_fee_fee_10k` is 61st and then second.
+- The floor and the stress tests do not use the weight: the designs inside the floor (108 in
+  R17, 160 in R18) are the same at any weight.
 - Why: the weight raises the cost of designs paid from the treasury and leaves fee
   designs as they are. Fees of up to 10,000 ADA buy too little to pass the large budgets
   until those count for much more than they cost.
+
+**C13. Counting voting power up to twice the pledge instead of once changes little on small
+budgets and costs a little on large ones.** *Holds (R18); rests on the pledge reaction.* New
+in R18.
+- Evidence (R18, each rule at L = 2 against itself at L = 1, paired; 231 pairs): worse in 111, better in 4, no clear difference in 116. About 6 of 231 would look
+  better by luck alone. Median by budget: +0.03M at 1M, −0.11M at 2M, −0.32M at 5M, −0.55M at
+  10M, −0.85M at 20M.
+- The leading rule: +0.05M ± 0.23M at 1M, −0.13M ± 0.24M at 2M, −0.38M ± 0.29M at 5M, −1.05M ±
+  0.46M at 10M, −0.59M ± 0.51M at 20M. At 10M it adds 0.11 points less backing and 0.41 ± 0.37
+  fewer DReps; participation does not change.
+- Splitting gains and a wealthy newcomer's share of the pay hardly move on the leading rule
+  (29% against 30% at 10M).
+- Larger L costs more, with shrinking steps (the leading rule at 10M against L = 1; run beside
+  the study on the same seeds, not ranked): −1.91M at L = 5, −2.52M at 20, −2.99M at 100,
+  −3.76M at 1,000.
+- Why: the larger L is, the less pledge a DRep must add to be paid for the same voting power,
+  so it adds less. A community that wants delegated ADA to count for more can have L = 2 at
+  this price; whether it is worth it is not something the score measures.

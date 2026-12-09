@@ -497,7 +497,9 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                 abstain=acct_ada[target == ABSTAIN].sum(),
                 no_confidence=no_confidence,
                 represented_share=power[registered & (activity >= 0.5)].sum() / everything,
-                backing=np.minimum(live_power, pledge[registered]).sum() / live_power.sum(),
+                # of the ADA delegated, so a hard cap taking voting power away adds no backing
+                backing=np.minimum(delegated, pledge)[registered].sum()
+                / delegated[registered].sum(),
                 voting_dreps=int((registered & (activity >= 0.5)).sum()),
                 whale_pledge=float(added[ws].sum()),
                 whale_dreps=int((added[ws] > 0).sum()),

@@ -58,7 +58,10 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     names = {d.name for d in listed}
     grid = len(designs.grid_rules(study.config))
     fees = len(study.config["designs"]["fees_ada"])
-    assert len(names) == (grid + len(IDEAS) - 1) * 2 + fees  # each budget; each fee
+    twins = {n for n in names if "_L2" in n}  # each L: a rule tied to pledge again at L = 2
+    assert len(names - twins) == (grid + len(IDEAS) - 1) * 2 + fees  # each budget; each fee
+    tied = {d.name for d in listed if d.scheme.pledge_leverage == 1}
+    assert tied and {n.replace("_L2", "") for n in twins} == tied
     assert set(summary.scheme) == names | {experiment.BASELINE}
     seeds = dict((name, len(s)) for name, s in experiment.plan(study))
     for (name, scenario), group in summary.groupby(["scheme", "scenario"]):
@@ -77,7 +80,8 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
     fee = [d for d in data["designs"] if d["fee"]]
-    assert len(fee) == fees and all(d["fork"] for d in fee)
+    assert len(fee) == fees * len(study.config["designs"]["L"])  # its base is tied to pledge
+    assert all(d["fork"] for d in fee)
     assert all(
         "methods.html#paying-from-a-proposer-fee" in [r["url"] for r in d["refs"]] for d in fee
     )
