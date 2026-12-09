@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RSS-Gov results</title>
-<meta name="description" content="What happens if Cardano DReps are paid to vote? Reward designs compared on participation, decentralisation, skin in the game, cost and Sybil risk.">
-<link rel="stylesheet" href="site.css?v=e4cb3b212b">
+<meta name="description" content="What happens if Cardano DReps are paid to vote? Every reward design simulated the same way and ranked by net benefit: participation, decentralisation, skin in the game, cost and Sybil risk.">
+<link rel="stylesheet" href="site.css?v=04f24fa28b">
 </head>
 <body>
-<a href="#best" class="skip">Skip to the results</a>
+<a href="#ranking" class="skip">Skip to the results</a>
 <nav class="site" aria-label="Site">
   <div class="inner">
     <a class="brand" href="index.html"><span class="logo" aria-hidden="true">R</span><span class="word">RSS-Gov</span></a>
     <a class="page" href="index.html" aria-current="page">Results</a>
     <a class="page" href="methods.html"><span class="long">How it works</span><span class="short">Method</span></a>
-    <a class="page" href="propose.html"><span class="long">Propose a scheme</span><span class="short">Propose</span></a>
+    <a class="page" href="propose.html"><span class="long">Propose a rule</span><span class="short">Propose</span></a>
     <span class="spacer"></span>
     <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
   </div>
@@ -22,51 +22,52 @@
 <main>
   <header class="hero">
     <h1>What happens if DReps are paid to vote?</h1>
-    <p class="lead">We simulated many ways Cardano could reward governance. Each one gains something and gives something up.</p>
+    <p class="lead">Every reward design we could think of, and every one proposed, simulated the same way and ranked by one score. Each gains something and gives something up.</p>
     <div class="meta" id="meta"></div>
   </header>
   <div id="banner"></div>
 
-  <section class="block" id="best" aria-labelledby="best-title">
+  <section class="block" id="ranking" aria-labelledby="ranking-title">
     <div class="section-head title-row">
-      <h2 id="best-title">The best trade-offs found so far</h2>
-      <button class="info" type="button" aria-label="About this chart" data-info="Ranking puts every design in order of its net benefit over a year of paying: what its gains are worth, minus its cost, in ADA a year. What a gain is worth is a judgement; set it yourself on the right of that tab.||The switches above the chart pick which designs count, in every tab. “Only designs that…” keeps the designs that do every one of the things switched on.||Each dot is one reward design, simulated over a year and placed by how much it changes two measures compared with paying nothing. In the Comparison tab you pick the two measures; each one keeps the same scale whichever axis it is on and whatever the reaction strength.||The line joins the designs that no other design beats on both measures at once: the best trade-offs on offer. Anything inside the shaded area is beaten by something on the line.||Designs that need another hard fork are left out at first. Switch them on above the chart.||The line only looks at the two measures shown. Check the other three in the table further down."></button>
+      <h2 id="ranking-title">Every design, ranked</h2>
+      <button class="info" type="button" aria-label="About the ranking" data-info="A design is a rule and a budget. Every rule is simulated at every budget, on the same random runs, so all of them are compared on the same footing.||Net benefit is what a design's gains are worth, minus its cost and what one actor could take by splitting into many DReps, in ADA a year. What a gain is worth is a judgement; set it yourself with the sliders.||The filters only hide rows: a design's rank is always among all designs. “Best budget of each rule” keeps one row per rule.||Click a design to read it in plain words, with what it would take to run and how it does under each reaction and stress test."></button>
     </div>
     <div class="card">
       <div class="card-head">
-        <div class="control-group" id="lead-tabs">
-          <div class="chips" id="presets" role="group" aria-label="Chart"></div>
-          <div class="control-group" id="axis-pick"></div>
+        <div class="control-group">
+          <input type="search" id="find" placeholder="Find a design: pledge, delegators, skip…" aria-label="Find a design" style="min-width:16em">
+          <select id="budget" aria-label="Budget"></select>
         </div>
-        <div class="control-group" id="best-scenario">
-          <span class="label">Reaction to rewards</span>
-          <span class="seg scenario"></span>
-          <button class="info" type="button" aria-label="What is the reaction to rewards?" data-info="Nobody knows yet how strongly DReps and delegators will react to being paid.||So every design is simulated three times: with a weak, a medium and a strong reaction. Switch between them to see how much a result depends on it.||Only real-world data can say which is right."></button>
+        <span class="seg" id="view" role="group" aria-label="View">
+          <button type="button" data-v="rank">Net benefit</button>
+          <button type="button" data-v="measures">Each measure</button>
+        </span>
+      </div>
+      <div class="card-head">
+        <div class="control-group">
+          <span class="control-group" id="kinds"></span>
+          <button class="toggle" id="pilot-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Needs only CIP-159</button>
+          <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best budget of each rule</button>
         </div>
       </div>
-      <div class="legend" id="best-legend"></div>
-      <div class="lead-grid" id="pair">
-        <div>
-          <div class="legend" id="pair-key"></div>
-          <div id="scatter"></div>
+      <div id="view-rank">
+        <div class="lead-grid">
+          <div>
+            <div id="rank-chart"></div>
+            <div class="table-tools"><span class="small count-note" id="rank-count"></span></div>
+            <div id="rank-list"></div>
+            <div class="pager" id="rank-pager"></div>
+          </div>
+          <aside class="side"><div class="coverage" id="rank-side"></div></aside>
         </div>
-        <aside class="side">
-          <div id="frontier-list"></div>
-        </aside>
       </div>
-      <div class="lead-grid" id="ranking" hidden>
-        <div>
-          <div id="rank-chart"></div>
-          <div id="rank-list"></div>
+      <div id="view-measures" hidden>
+        <div class="table-tools">
+          <span class="control-group"><span class="label">Reaction to rewards</span><span class="seg" id="scenario" role="group" aria-label="Reaction to rewards"></span></span>
+          <span class="small count-note" id="measure-count"></span>
         </div>
-        <aside class="side"><div class="coverage" id="rank-side"></div></aside>
-      </div>
-      <div class="lead-grid" id="combined" hidden>
-        <div>
-          <div id="coverage-chart"></div>
-          <div id="contrib"></div>
-        </div>
-        <aside class="side"><div class="coverage" id="coverage"></div></aside>
+        <div class="tablewrap" id="measure-table"></div>
+        <div class="pager" id="measure-pager"></div>
       </div>
     </div>
   </section>
@@ -82,35 +83,6 @@
     <div class="measures" id="measures"></div>
   </section>
 
-  <section class="block" id="compare" aria-labelledby="compare-title">
-    <div class="section-head title-row">
-      <h2 id="compare-title">Compare all designs</h2>
-      <button class="info" type="button" aria-label="How to read the table" data-info="Each cell is the change compared with paying nothing.||Green is better, red is worse, grey is no clear difference. A solid arrow (▲▼) holds under every reaction strength; a hollow one (△▽) only under some.||Click a column heading, or use Sort by, to reorder the designs. Click a design to see what it does, in plain words."></button>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="control-group">
-          <span class="control-group" id="kinds"></span>
-          <button class="toggle" id="pilot-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>No other hard fork needed</button>
-        </div>
-        <div class="control-group">
-          <span class="seg scenario"></span>
-          <span class="seg" id="view" role="group" aria-label="View">
-            <button type="button" data-v="table">Table</button>
-            <button type="button" data-v="chart">Chart</button>
-          </span>
-        </div>
-      </div>
-      <div class="table-tools" id="table-tools"></div>
-      <div id="view-table" class="tablewrap"></div>
-      <div id="view-chart" hidden>
-        <div class="legend" id="score-legend"></div>
-        <div id="scorecard"></div>
-      </div>
-      <div class="pager" id="pager"></div>
-    </div>
-  </section>
-
   <section class="block" id="deeper" aria-labelledby="deeper-title">
     <div class="section-head">
       <h2 id="deeper-title">Behind the numbers</h2>
@@ -124,7 +96,7 @@
       <div class="tabpanel" role="tabpanel" data-panel="assumptions">
         <div class="card-head" style="margin-bottom:6px">
           <div class="chips" id="heat-axis"></div>
-          <button class="info" type="button" aria-label="About this table" data-info="There are four ways people might react to rewards. Each column switches on just one of them; the last switches on all four.||If a result shows up in only one column, it rests on that single assumption.||Grey: smaller than a meaningful change. Darker colour: a larger change.||Click a column heading to sort by it."></button>
+          <button class="info" type="button" aria-label="About this table" data-info="There are four ways people might react to rewards. Each column switches on just one of them; the last switches on all four.||If a result shows up in only one column, it rests on that single assumption.||Grey: smaller than a meaningful change. Darker colour: a larger change.||The filters above the ranking pick the designs. Click a column heading to sort by it."></button>
         </div>
         <div class="legend" id="heat-legend"></div>
         <div class="table-tools"><span class="small count-note" id="heat-count"></span></div>
@@ -143,7 +115,7 @@
       </div>
       <div class="tabpanel" role="tabpanel" data-panel="glossary" hidden>
         <dl class="glossary" id="glossary"></dl>
-        <p class="small"><a href="methods.html">The full methodology</a> · <a href="propose.html">Propose a scheme of your own</a></p>
+        <p class="small"><a href="methods.html">The full methodology</a> · <a href="propose.html">Propose a rule of your own</a></p>
       </div>
     </div>
   </section>
@@ -158,9 +130,10 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=81b0c840b3"></script>
-<script src="common.js?v=e3c60eb4f9"></script>
-<script src="ranking.js?v=bca8e0ced0"></script>
-<script src="dashboard.js?v=05bef67728"></script>
+<script src="data.js?v=4e9c295bbc"></script>
+<script src="common.js?v=caca607f93"></script>
+<script src="checks.js?v=08831115bc"></script>
+<script src="ranking.js?v=766985f207"></script>
+<script src="dashboard.js?v=78a99d929e"></script>
 </body>
 </html>

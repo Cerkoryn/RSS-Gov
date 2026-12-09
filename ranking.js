@@ -83,7 +83,9 @@ const Ranking = (() => {
       r.worthFrom = r.name === null ? null : gains > 0 ? (a[3] * (1 + loss * split[i])) / gains : Infinity;
       r.first = first[i] / n;
     });
-    return rows.sort((p, q) => (q.floor - p.floor) || (q.score - p.score));
+    // equal scores (two rules that pay the same) are put in order of name, as in ranking.py
+    const key = (r) => r.name ?? "";
+    return rows.sort((p, q) => (q.floor - p.floor) || (q.score - p.score) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
   }
 
   return { score, table };

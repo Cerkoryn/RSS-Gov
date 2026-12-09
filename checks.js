@@ -1,7 +1,7 @@
 // The exact checks of a rule on today's DReps, run in the browser: a line-by-line port of
-// weights/allocate in mechanisms.py and analyse in static.py. No simulation and no
-// assumptions about behaviour. tests/test_checks.py runs both on the same world and
-// requires the same answers, so change the two together.
+// weights/allocate in mechanisms.py and analyse in static.py, and the rule in words
+// (designs.sentence). No simulation and no assumptions about behaviour. tests/test_checks.py
+// and tests/test_designs.py run both and require the same answers, so change them together.
 const Checks = (() => {
   const NEWCOMER_SPLITS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
   const INCUMBENT_SPLITS = [2, 5, 10, 20];
@@ -278,6 +278,73 @@ const Checks = (() => {
     return row;
   }
 
-  return { weights, allocate, analyse, notes };
+  // The rule in plain words: a line-by-line port of designs.sentence, which
+  // tests/test_designs.py keeps equal. `s` holds every setting.
+  const g6 = (x) => String(+Number(x).toPrecision(6));
+  const wPct = (x) => g6(Math.round(x * 10000) / 100) + "%";
+  const wAda = (x) => (x >= 1e6 ? g6(x / 1e6) + "M" : x >= 1e3 ? g6(x / 1e3) + "k" : g6(x)) + " ADA";
+  const wTimes = (x) => (x === 1 ? "" : x === 2 ? "twice " : g6(x) + " times ");
+  const capped = (v) => v !== null && v !== undefined && Number.isFinite(v);
+  function wSize(s) {
+    let what = s.basis === "delegators" ? "the number of delegators" : "voting power";
+    if (s.basis === "power") {
+      const limits = [];
+      if (s.pledge_leverage) limits.push(`up to ${wTimes(s.pledge_leverage)}each DRep's pledge`);
+      if (capped(s.cap_ada)) limits.push(`up to ${wAda(s.cap_ada)}`);
+      if (limits.length) what += " counted " + limits.join(" and ");
+    }
+    return what;
+  }
+  const wBy = (alpha, size) => (alpha === 0 ? "equally" : alpha === 1 ? `by ${size}` : alpha === 0.5 ? `by the square root of ${size}` : `by ${size} to the power ${g6(alpha)}`);
+  function sentence(s, period = "a year") {
+    if (!(s.budget_ada > 0 || s.fee_ada > 0)) return "Pays nothing.";
+    const money = s.budget_ada ? [`${wAda(s.budget_ada)} ${period}`] : [];
+    if (s.fee_ada) money.push(`a ${wAda(s.fee_ada)} fee kept from each governance action that closes`);
+    const out = ["Pays " + money.join(" plus ") + "."];
+    const votes = s.activity_gate ? `voted on at least ${wPct(s.activity_gate)} of recent actions` : "vote";
+    const needs = [];
+    if (s.min_power_ada) needs.push(`${wAda(s.min_power_ada)} of voting power`);
+    if (s.min_share) needs.push(`${wPct(s.min_share)} of all DRep voting power`);
+    if (s.min_delegators) needs.push(`${s.min_delegators} delegators`);
+    if (s.min_pledge_ada) needs.push(`${wAda(s.min_pledge_ada)} of pledge`);
+    out.push(needs.length ? `DReps qualify if they ${votes} and have at least ${needs.join(" and ")}.` : `DReps that ${votes} qualify.`);
+    const ranks = [];
+    if (s.skip_share) ranks.push(`The largest DReps that together hold up to ${wPct(s.skip_share)} of voting power`);
+    else if (s.k_exclude) ranks.push(`The ${s.k_exclude} largest DReps`);
+    if (ranks.length) {
+      ranks[0] += s.top_weight ? ` are paid at ${wPct(s.top_weight)} of the rate` : " are not paid";
+      if (s.min_paid > s.k_exclude) ranks[0] += `, but at least ${s.min_paid} DReps are paid`;
+    }
+    if (s.n_pay) {
+      ranks.push(ranks.length ? `of the others, only the ${s.n_pay} largest are paid` : `Only the ${s.n_pay} largest of them are paid`);
+      if (s.roll_down) ranks[ranks.length - 1] += ", a place passing down whenever a DRep above does not vote";
+    }
+    if (ranks.length) out.push(ranks.join("; ") + ".");
+    const reps = s.delegator_share ? `${wPct(1 - s.delegator_share)} goes to DReps` : "All of it goes to DReps";
+    let how = "split " + wBy(s.alpha, wSize(s));
+    if (s.equal_share) how = `${wPct(s.equal_share)} of it split equally and the rest ${wBy(s.alpha, wSize(s))}`;
+    const extras = [];
+    if (s.rationale_bonus) extras.push(`a vote with a published rationale counting ${g6(1 + s.rationale_bonus)} times`);
+    if (s.per_vote_ada) extras.push(`at most ${wAda(s.per_vote_ada)} a vote`);
+    if (s.max_award_share) extras.push(`no DRep getting more than ${wPct(s.max_award_share)} of it`);
+    out.push(`${reps}, ${how}` + extras.map((x) => ", " + x).join("") + ".");
+    if (s.delegator_share) {
+      if (s.delegator_mode === "flat") how = "at the same yield per ADA through every paid DRep";
+      else if (s.delegator_mode === "passthrough") how = "through each paid DRep in proportion to its own pay";
+      else if (s.delegator_alpha === s.alpha && s.basis === "power" && !s.equal_share) how = "split across the paid DReps the same way";
+      else how = "split across the paid DReps " + wBy(s.delegator_alpha, wSize({ ...s, basis: "power" }));
+      let line = `${wPct(s.delegator_share)} goes to their delegators, ${how}`;
+      if (s.delegator_k_exclude) line += `, but not through the ${s.delegator_k_exclude} largest`;
+      if (s.delegator_yield_cap && s.delegator_mode !== "flat") line += `, no DRep's delegators earning more than ${g6(s.delegator_yield_cap)} times the even yield`;
+      out.push(line + ".");
+    }
+    if (s.pledge_rate) out.push(`Each round pays at most ${wPct(s.pledge_rate)} a year of the pledge behind paid votes; the rest is not spent.`);
+    const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
+    if (readsPledge && s.pledge_hold_epochs) out.push(`Pledge counts once held for ${s.pledge_hold_epochs} epochs.`);
+    if (s.hard_cap) out.push(`Voting power itself is capped at ${wTimes(s.pledge_leverage)}pledge.`);
+    return out.join(" ");
+  }
+
+  return { weights, allocate, analyse, notes, sentence };
 })();
 if (typeof module !== "undefined") module.exports = Checks;

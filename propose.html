@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Propose a reward scheme</title>
-<meta name="description" content="Propose a reward scheme for Cardano governance and have it simulated against the same baseline as every other design.">
-<link rel="stylesheet" href="site.css?v=e4cb3b212b">
+<title>Propose a reward rule</title>
+<meta name="description" content="Propose a reward rule for Cardano governance and have it simulated and ranked on the same footing as every other design.">
+<link rel="stylesheet" href="site.css?v=04f24fa28b">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -13,15 +13,15 @@
     <a class="brand" href="index.html"><span class="logo" aria-hidden="true">R</span><span class="word">RSS-Gov</span></a>
     <a class="page" href="index.html">Results</a>
     <a class="page" href="methods.html"><span class="long">How it works</span><span class="short">Method</span></a>
-    <a class="page" href="propose.html" aria-current="page"><span class="long">Propose a scheme</span><span class="short">Propose</span></a>
+    <a class="page" href="propose.html" aria-current="page"><span class="long">Propose a rule</span><span class="short">Propose</span></a>
     <span class="spacer"></span>
     <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
   </div>
 </nav>
 <main>
   <header class="hero">
-    <h1>Propose a reward scheme</h1>
-    <p class="lead">Build your own reward design. It is simulated exactly like every other one and listed with its results, whether or not it beats them.</p>
+    <h1>Propose a reward rule</h1>
+    <p class="lead">Build your own rule from the same building blocks. It is simulated at every budget exactly like every other design and ranked with them, whether or not it beats them.</p>
     <div class="meta" id="mode"></div>
   </header>
 
@@ -29,13 +29,13 @@
     <section class="card" style="margin:0">
       <div class="form-step">
         <span class="n">1</span>
-        <div class="title-row"><h2>Start from a known design</h2><button class="info" type="button" aria-label="About starting points" data-info="Pick the closest design, then change what you like.||Every design pays only for votes: Yes, No and Abstain alike."></button></div>
+        <div class="title-row"><h2>Start from any rule</h2><button class="info" type="button" aria-label="About starting points" data-info="Pick the closest rule, then change what you like.||Every design pays only for votes: Yes, No and Abstain alike."></button></div>
       </div>
       <select id="preset" class="wide" aria-label="Start from"></select>
 
       <div class="form-step">
         <span class="n">2</span>
-        <div class="title-row"><h2>Set the rule</h2><button class="info" type="button" aria-label="About the rule" data-info="The first two groups are the heart of a design. The others are optional refinements; open one to change it."></button></div>
+        <div class="title-row"><h2>Set the rule</h2><button class="info" type="button" aria-label="About the rule" data-info="The building blocks are the ones the grid combines: how the money is split, a minimum vote rate, skipping the largest DReps, paying only the next ones, and a share for delegators. The other groups are optional refinements; open one to change it.||The sentence on the right says the rule in plain words as you go. There is no budget to set: every rule runs at every budget."></button></div>
       </div>
       <form id="fields" onsubmit="return false"></form>
 
@@ -52,6 +52,7 @@
       <section class="card" style="margin:0" aria-live="polite">
         <div class="eyebrow" style="margin-bottom:4px">Your proposal</div>
         <p class="plain" id="plain">–</p>
+        <div class="control-group" style="margin:0 0 10px"><span class="small" id="budget-note"></span><select id="budget" aria-label="Budget shown"></select></div>
         <div id="badges" class="meta" style="margin:0 0 4px"></div>
         <div id="checks"></div>
         <div class="actions" id="actions"></div>
@@ -66,7 +67,7 @@
 
   <section class="block" aria-labelledby="list-title">
     <div class="section-head">
-      <div class="title-row"><h2 id="list-title">Community proposals</h2><button class="info" type="button" aria-label="About this list" data-info="Changes compared with paying nothing, averaged over the weak, medium and strong reactions.||A proposal adds a trade-off when it does something no other design already does. Every proposal is on the results page either way."></button></div>
+      <div class="title-row"><h2 id="list-title">Community proposals</h2><button class="info" type="button" aria-label="About this list" data-info="Every proposal is ranked on the results page with every other design, at every budget."></button></div>
     </div>
     <div class="card"><div class="tablewrap" id="list"></div></div>
   </section>
@@ -77,17 +78,17 @@
     </div>
     <div class="steps">
       <div><h3>Instant checks</h3>The rule is applied to today's real DReps, right here in your browser: who would be paid, how much, and how much someone gains by posing as several DReps. These numbers are exact.</div>
-      <div><h3>Simulation</h3>Your proposal opens as an issue on GitHub. GitHub's servers then run the programme <span id="runs">100</span> times under each of three reaction strengths and add the result to this site, usually within ten minutes. The site shows the rule, its numbers and your GitHub name, and links to your issue for the idea behind it. Each person can submit three proposals a day.</div>
-      <div><h3>Comparison</h3>The result is compared with every known design. Once merged, it is listed here and on the results page with its numbers, whether it adds a new trade-off or not.</div>
-      <div><h3>Beyond this form</h3>An idea the form cannot express, or a doubt about the method itself, is just as welcome: see <a href="methods.html">How it works</a> and <code>CONTRIBUTING.md</code>.</div>
+      <div><h3>Simulation</h3>Your proposal opens as an issue on GitHub. GitHub's servers then run it at every budget, <span id="runs">100</span> times under each of three reaction strengths and a few times under each single reaction and stress test, exactly like every other design, and add the result to this site. The site shows the rule, its numbers and your GitHub name, and links to your issue for the idea behind it. Each person can submit three proposals a day.</div>
+      <div><h3>Ranking</h3>Once merged, it is ranked with every other design by net benefit and listed here and on the results page with its numbers, whether it leads or not.</div>
+      <div><h3>Beyond this form</h3>An idea the form cannot express needs a new building block: propose one in a pull request, by hand or with an AI agent (see <code>program.md</code>). A doubt about the method itself is just as welcome: see <a href="methods.html">How it works</a> and <code>CONTRIBUTING.md</code>.</div>
     </div>
   </section>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=81b0c840b3"></script>
+<script src="data.js?v=4e9c295bbc"></script>
 <script src="today.js?v=0e315546e7"></script>
-<script src="common.js?v=e3c60eb4f9"></script>
-<script src="checks.js?v=287691f694"></script>
-<script src="propose.js?v=e7cb28a32a"></script>
+<script src="common.js?v=caca607f93"></script>
+<script src="checks.js?v=08831115bc"></script>
+<script src="propose.js?v=6666cae1bb"></script>
 </body>
 </html>
