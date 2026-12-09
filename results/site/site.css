@@ -213,6 +213,7 @@ svg text.ink2 { fill: var(--ink-2); }
 svg .grid { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
 svg .base { stroke: var(--baseline); stroke-width: 1; shape-rendering: crispEdges; }
 svg .hit { fill: transparent; cursor: pointer; }
+svg .rowsel { fill: var(--wash); }
 
 /* ---------- tabs ---------- */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--grid); margin: -4px -4px 18px; padding: 0 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

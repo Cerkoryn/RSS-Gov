@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RSS-Gov results</title>
 <meta name="description" content="What happens if Cardano DReps are paid to vote? Every reward design simulated the same way and ranked by net benefit: participation, decentralisation, skin in the game, cost and Sybil risk.">
-<link rel="stylesheet" href="site.css?v=04f24fa28b">
+<link rel="stylesheet" href="site.css?v=aba8c16a0c">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -46,7 +46,6 @@
       <div class="card-head">
         <div class="control-group">
           <span class="control-group" id="kinds"></span>
-          <button class="toggle" id="pilot-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Needs only CIP-159</button>
           <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best budget of each rule</button>
         </div>
       </div>
@@ -64,8 +63,15 @@
       <div id="view-measures" hidden>
         <div class="table-tools">
           <span class="control-group"><span class="label">Reaction to rewards</span><span class="seg" id="scenario" role="group" aria-label="Reaction to rewards"></span></span>
+          <label class="control-group"><span class="label">Sort by</span><select id="measure-sort"></select></label>
+          <span class="seg" id="measure-as" role="group" aria-label="Show as">
+            <button type="button" data-m="chart">Chart</button>
+            <button type="button" data-m="table">Table</button>
+          </span>
           <span class="small count-note" id="measure-count"></span>
         </div>
+        <div class="legend" id="score-legend"></div>
+        <div id="measure-chart"></div>
         <div class="tablewrap" id="measure-table"></div>
         <div class="pager" id="measure-pager"></div>
       </div>
@@ -130,10 +136,10 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=4e9c295bbc"></script>
+<script src="data.js?v=97b68878b5"></script>
 <script src="common.js?v=caca607f93"></script>
 <script src="checks.js?v=08831115bc"></script>
 <script src="ranking.js?v=766985f207"></script>
-<script src="dashboard.js?v=78a99d929e"></script>
+<script src="dashboard.js?v=1d1bb3028e"></script>
 </body>
 </html>

@@ -46,7 +46,6 @@
       <div class="card-head">
         <div class="control-group">
           <span class="control-group" id="kinds"></span>
-          <button class="toggle" id="pilot-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Needs only CIP-159</button>
           <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best budget of each rule</button>
         </div>
       </div>
@@ -64,8 +63,15 @@
       <div id="view-measures" hidden>
         <div class="table-tools">
           <span class="control-group"><span class="label">Reaction to rewards</span><span class="seg" id="scenario" role="group" aria-label="Reaction to rewards"></span></span>
+          <label class="control-group"><span class="label">Sort by</span><select id="measure-sort"></select></label>
+          <span class="seg" id="measure-as" role="group" aria-label="Show as">
+            <button type="button" data-m="chart">Chart</button>
+            <button type="button" data-m="table">Table</button>
+          </span>
           <span class="small count-note" id="measure-count"></span>
         </div>
+        <div class="legend" id="score-legend"></div>
+        <div id="measure-chart"></div>
         <div class="tablewrap" id="measure-table"></div>
         <div class="pager" id="measure-pager"></div>
       </div>

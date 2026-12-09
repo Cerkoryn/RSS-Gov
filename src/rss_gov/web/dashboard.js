@@ -5,9 +5,9 @@ const BY = Object.fromEntries(DES.map((s) => [s.name, s]));
 const IX = Object.fromEntries(D.axes.map((a, i) => [a.name, i]));
 const state = {
   scenario: "central", view: "rank", selected: null, focusRow: null,
-  find: "", kinds: { grid: true, idea: true, proposal: true }, budget: "all", pilot: false, best: false,
+  find: "", kinds: { grid: true, idea: true, proposal: true }, budget: "all", best: false,
   rank: { pos: [0, 0, 0, 0], page: 0, per: 25, sig: "" }, // pos: the weight sliders
-  cmp: { sort: "net", dir: 1, page: 0, per: 25, sig: "" },
+  cmp: { sort: "net", dir: 1, page: 0, per: 25, sig: "" }, measureAs: "chart",
   heat: "participation", heatv: { sort: null, dir: 1, page: 0, per: 25, sig: "" }, tab: "assumptions",
 };
 const YEAR = D.meta.epochs_per_year / D.meta.epochs; // programmes per year
@@ -18,14 +18,15 @@ const full = (s) => ({ ...D.form.defaults, ...s.scheme });
 // A grid rule's name says its blocks: by_pledge_skip30_d80_not70.
 const GRID = /^(equally|by_power|by_pledge)(?:_skip(\d+))?(?:_next(\d+))?(?:_d(\d+)(?:_not(\d+))?)?$/;
 const SPLIT_WORDS = { equally: "Equal pay", by_power: "By voting power", by_pledge: "By pledge-backed power" };
-function title(s) {
+function title(s, brief = false) {
   if (s.kind === "idea") return s.idea;
   const m = s.kind === "grid" && GRID.exec(s.rule);
   if (!m) return pretty(s.rule);
+  const the = brief ? "" : "the ";
   const parts = [SPLIT_WORDS[m[1]]];
-  if (m[2]) parts.push(`skip the ${m[2]} largest`);
-  if (m[3]) parts.push(`pay the next ${m[3]}`);
-  if (m[4]) parts.push(`${m[4]}% to delegators` + (m[5] ? ` not via the ${m[5]} largest` : ""));
+  if (m[2]) parts.push(`skip ${the}${m[2]} largest`);
+  if (m[3]) parts.push(`pay ${the}next ${m[3]}`);
+  if (m[4]) parts.push(`${m[4]}% to delegators` + (m[5] ? ` not via ${the}${m[5]} largest` : ""));
   return parts.join(", ");
 }
 const pays = (s) => (s.fee ? `${ada(s.fee)} ADA fee per action` : `${ada(s.budget)} ADA a year`);
@@ -77,8 +78,7 @@ function netParts(r) {
 function visible() {
   const q = state.find.trim().toLowerCase();
   let list = DES.filter((s) => state.kinds[s.kind]
-    && (state.budget === "all" || (state.budget === "fee" ? s.fee > 0 : !s.fee && s.budget === +state.budget))
-    && (!state.pilot || !s.fork));
+    && (state.budget === "all" || (state.budget === "fee" ? s.fee > 0 : !s.fee && s.budget === +state.budget)));
   if (q) list = list.filter((s) => [title(s), s.rule, s.name, words(s)].join(" ").toLowerCase().includes(q));
   if (state.best) {
     const by = ranked().by, best = new Map();
@@ -250,9 +250,15 @@ function controls() {
   for (const x of D.meta.budgets) h("option", { value: String(x) }, budget, `${ada(x)} ADA a year`);
   if (DES.some((s) => s.fee)) h("option", { value: "fee" }, budget, "Paid by a proposer fee");
   budget.addEventListener("change", () => { state.budget = budget.value; renderAll(); });
-  $("#pilot-only").addEventListener("click", () => { state.pilot = !state.pilot; renderAll(); });
   $("#best-only").addEventListener("click", () => { state.best = !state.best; renderAll(); });
   for (const b of $("#view").children) b.addEventListener("click", () => { state.view = b.dataset.v; renderAll(); });
+  for (const b of $("#measure-as").children) b.addEventListener("click", () => { state.measureAs = b.dataset.m; renderAll(); });
+  const sort = $("#measure-sort");
+  h("option", { value: "net" }, sort, "Rank");
+  for (const a of D.axes) h("option", { value: a.name }, sort, a.short);
+  h("option", { value: "name" }, sort, "Design name");
+  sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
+  scoreLegend();
   const seg = $("#scenario");
   for (const s of D.meta.scenarios) {
     const b = h("button", { type: "button", title: SCEN[s] }, seg, SCEN_SHORT[s] || s);
@@ -262,9 +268,10 @@ function controls() {
 }
 function syncControls() {
   for (const b of $("#kinds").children) b.setAttribute("aria-pressed", !!state.kinds[b.dataset.k]);
-  $("#pilot-only").setAttribute("aria-pressed", state.pilot);
   $("#best-only").setAttribute("aria-pressed", state.best);
   for (const b of $("#view").children) b.setAttribute("aria-pressed", b.dataset.v === state.view);
+  for (const b of $("#measure-as").children) b.setAttribute("aria-pressed", b.dataset.m === state.measureAs);
+  $("#measure-sort").value = state.cmp.sort;
   for (const b of $("#scenario").children) b.setAttribute("aria-pressed", b.dataset.s === state.scenario);
   $("#view-rank").hidden = state.view !== "rank";
   $("#view-measures").hidden = state.view !== "measures";
@@ -438,17 +445,16 @@ function rankChart(rows) {
     "A line above “paying nothing” is worth its cost. Bigger budgets give steeper lines, so they pull ahead when improvements are worth more.");
 }
 
-// ---------- each measure: the same designs, one column per measure ----------
+// ---------- each measure: the same designs, as a chart or a table ----------
 function sortValue(s, key) {
   if (key === "name") return title(s).toLowerCase();
   if (key === "net") return ranked().by[s.name].rank;
   const q = val(s, key);
   return q === null ? null : AX[key].better === "higher" ? -q : q;
 }
-function measureTable() {
-  const host = $("#measure-table");
-  host.textContent = "";
-  const v = state.cmp;
+const cellText = (a, q) => (a.name === "annual_cost_ada" ? ada(q) + "/yr" : fmt(a.name, q, !a.exact));
+function measureView() {
+  const v = state.cmp, chart = state.measureAs === "chart";
   const byName = (p, q) => title(p).localeCompare(title(q));
   const all = [...visible()].sort((p, q) => {
     const a = sortValue(p, v.sort), b = sortValue(q, v.sort);
@@ -457,9 +463,17 @@ function measureTable() {
   });
   const list = page(all, v, state.focusRow);
   $("#measure-count").textContent = shown(v, list.length, all.length);
-  pager($("#measure-pager"), all.length, v, measureTable, $("#ranking"));
+  pager($("#measure-pager"), all.length, v, measureView, $("#ranking"));
+  const host = $(chart ? "#measure-chart" : "#measure-table");
+  for (const id of ["#measure-chart", "#measure-table"]) { $(id).textContent = ""; $(id).hidden = $(id) !== host; }
+  $("#score-legend").hidden = !chart;
   if (!all.length) { h("p", { className: "empty" }, host, "No design matches the filters above."); return; }
-  const onSort = (key, dir) => { v.sort = key; v.dir = dir; measureTable(); };
+  if (chart) scorecard(host, list);
+  else measureTable(host, list);
+}
+function measureTable(host, list) {
+  const v = state.cmp;
+  const onSort = (key, dir) => { v.sort = key; v.dir = dir; renderAll(); };
   const table = h("table", { className: "compare" }, host);
   const head = h("tr", {}, h("thead", {}, table));
   sortHeading(h("th", {}, head), "Design", "name", v, onSort, true);
@@ -484,9 +498,134 @@ function measureTable() {
       const span = h("span", { className: "cell " + t }, cell);
       const sym = symbol(s, a.name, t);
       if (sym) h("span", { className: "sym", "aria-hidden": "true" }, span, sym);
-      span.appendChild(document.createTextNode(a.name === "annual_cost_ada" ? ada(q) + "/yr" : fmt(a.name, q, !a.exact)));
+      span.appendChild(document.createTextNode(cellText(a, q)));
     }
   }
+}
+// One panel per measure, the designs in the table's order, on a scale fitted to the page:
+// the mark at the reaction picked, its 95% interval, and a band from weak to strong.
+const TONES = [["good", "better under every reaction"], ["good-some", "better under some"], ["flat", "no clear difference"], ["bad-some", "worse under some"], ["bad", "worse under every reaction"]];
+const toneColour = (t) => (t.startsWith("good") ? "var(--good)" : t.startsWith("bad") ? "var(--bad)" : "var(--neutral)");
+function markShape(g, x, y, t, size = 5) {
+  const up = t.startsWith("good"), down = t.startsWith("bad"), s = size * 1.25, d = up ? 1 : -1;
+  const shape = up || down
+    ? el("path", { d: `M${x},${y - d * s} L${x + s},${y + d * s * 0.75} L${x - s},${y + d * s * 0.75} Z` }, g)
+    : el("circle", { cx: x, cy: y, r: size - 0.5 }, g);
+  const look = t.endsWith("some")
+    ? { fill: "var(--surface)", stroke: toneColour(t), "stroke-width": 1.75 }
+    : { fill: toneColour(t), stroke: "var(--surface)", "stroke-width": 2 };
+  for (const [k, v] of Object.entries({ ...look, "stroke-linejoin": "round" })) shape.setAttribute(k, v);
+}
+function scoreLegend() {
+  const host = $("#score-legend");
+  for (const [t, label] of TONES) {
+    const span = h("span", {}, host);
+    markShape(el("svg", { width: 14, height: 14 }, span), 7, 7.5, t, 4.6);
+    span.appendChild(document.createTextNode(label));
+  }
+  const band = h("span", {}, host);
+  el("line", { x1: 4, x2: 22, y1: 6, y2: 6, stroke: "var(--neutral)", "stroke-width": 8, "stroke-linecap": "round", style: "opacity:var(--band)" }, el("svg", { width: 26, height: 12 }, band));
+  band.appendChild(document.createTextNode("weak to strong reaction"));
+  const ci = h("span", {}, host);
+  el("line", { x1: 2, x2: 24, y1: 6, y2: 6, stroke: "var(--ink-2)", "stroke-width": 1.25 }, el("svg", { width: 26, height: 12 }, ci));
+  ci.appendChild(document.createTextNode("95% interval"));
+}
+function hbar(x0, x1, y, hgt, r = 4) {
+  const dir = x1 >= x0 ? 1 : -1, len = Math.abs(x1 - x0);
+  r = Math.min(r, len, hgt / 2);
+  const top = y - hgt / 2, bot = y + hgt / 2, end = x1 - dir * r;
+  if (len < 0.5) return "";
+  return `M${x0},${top} H${end} Q${x1},${top} ${x1},${top + r} V${bot - r} Q${x1},${bot} ${end},${bot} H${x0} Z`;
+}
+function domainFor(a, list) {
+  const i = IX[a.name], vals = [0];
+  for (const s of list) {
+    const q = s.results[state.scenario];
+    if (!q) continue;
+    vals.push(q.d[i]);
+    if (a.exact) continue;
+    if (q.c && q.c[i]) vals.push(q.d[i] - q.c[i], q.d[i] + q.c[i]);
+    for (const sc of D.meta.scenarios) { const w = val(s, a.name, sc); if (w !== null) vals.push(w); }
+  }
+  const scaled = vals.map((w) => w * a.factor);
+  let lo = Math.min(...scaled), hi = Math.max(...scaled);
+  // at least ten meaningful changes wide, so a change too small to matter never fills a panel
+  const short = 10 * a.threshold - (hi - lo);
+  if (short > 0) {
+    if (lo >= 0) hi += short;
+    else if (hi <= 0) lo -= short;
+    else { lo -= short / 2; hi += short / 2; }
+  }
+  const pad = (hi - lo) * 0.04 || 1;
+  if (lo < 0) lo -= pad;
+  if (hi > 0) hi += pad;
+  const t = ticks(lo, hi, 3);
+  return { lo: Math.min(lo, t[0]), hi: Math.max(hi, t[t.length - 1]), t };
+}
+// A label in two lines of at most n characters, the second ending with `tail`.
+function twoLines(str, n, tail) {
+  if (str.length <= n) return [str, "", tail];
+  let cut = str.lastIndexOf(" ", n);
+  if (cut < n / 2) cut = n;
+  const rest = str.slice(cut).trim(), room = n - tail.length - 3;
+  return [str.slice(0, cut), (rest.length > room ? rest.slice(0, room - 1).trimEnd() + "…" : rest) + " · ", tail];
+}
+function scorecard(host, list) {
+  const W = host.clientWidth, wide = W >= 940, by = ranked().by;
+  const rowH = 38, top = 46, bottom = 30, gap = 28, lx = 34;
+  const labelW = wide ? Math.min(290, W * 0.25) : Math.min(200, W * 0.5);
+  const maxChars = Math.floor((labelW - lx) / 5.8);
+  const height = top + rowH * list.length + bottom;
+  const pw = wide ? (W - labelW - gap * (D.axes.length - 1)) / D.axes.length : W - labelW - 8;
+  const sel = list.findIndex((s) => s.name === state.selected);
+  let svg;
+  D.axes.forEach((a, i) => {
+    if (!svg || !wide) {
+      svg = el("svg", { width: W, height, role: "img", "aria-label": `${wide ? "Every measure" : a.short} for the designs on this page, in the order picked; the table has the same numbers` }, host);
+      if (!wide) svg.style.marginBottom = "18px";
+    }
+    const x0 = wide ? labelW + i * (pw + gap) : labelW + 4, labels = !wide || i === 0;
+    const dom = domainFor(a, list), x = scale(dom.lo, dom.hi, x0, x0 + pw);
+    const g = el("g", {}, svg);
+    text(g, x0, 14, a.short, { class: "ink", "font-weight": 650, "font-size": 13 });
+    text(g, x0, 30, `${a.change} · ${a.better === "higher" ? "more" : "less"} is better`, { "font-size": 11 });
+    if (sel >= 0) el("rect", { x: labels ? 0 : x0 - 6, y: top + sel * rowH, width: labels ? x0 + pw + 6 : pw + 12, height: rowH, rx: 5, class: "rowsel" }, g);
+    for (const t of dom.t) {
+      if (t < dom.lo - 1e-9 || t > dom.hi + 1e-9) continue;
+      el("line", { x1: x(t), x2: x(t), y1: top - 4, y2: top + rowH * list.length, class: "grid" }, g);
+      text(g, x(t), height - 10, tickLabel(t, dom.t.step), { "text-anchor": "middle" });
+    }
+    el("line", { x1: x(0), x2: x(0), y1: top - 4, y2: top + rowH * list.length, class: "base", "stroke-width": 1.5 }, g);
+    list.forEach((s, r) => {
+      const y = top + r * rowH + rowH / 2, mine = r === sel;
+      if (labels) {
+        const [first, rest, tail] = twoLines(title(s, true), maxChars, paysShort(s));
+        const look = { class: mine ? "ink" : "ink2", "font-size": 12, "font-weight": mine ? 650 : 400 };
+        text(g, 20, y + 4, String(by[s.name].rank), { "text-anchor": "end", "font-size": 11 });
+        el("circle", { cx: 27, cy: y - 6, r: 3.5, fill: KIND[s.kind].color }, g);
+        text(g, lx, y - 2, first, look);
+        const second = text(g, lx, y + 12, "", look);
+        if (rest) el("tspan", {}, second).textContent = rest;
+        el("tspan", { fill: "var(--muted)", "font-weight": 400 }, second).textContent = tail;
+      }
+      const q = s.results[state.scenario];
+      if (!q) return;
+      const v = q.d[IX[a.name]] * a.factor;
+      if (a.exact) el("path", { d: hbar(x(0), x(v), y, 10), fill: "var(--neutral)" }, g);
+      else {
+        const t = tone(s, a.name), ci = q.c ? q.c[IX[a.name]] : null;
+        const xs = D.meta.scenarios.map((sc) => val(s, a.name, sc)).filter((w) => w !== null).map((w) => x(w * a.factor));
+        el("line", { x1: Math.min(...xs), x2: Math.max(...xs), y1: y, y2: y, stroke: toneColour(t), "stroke-width": 8, "stroke-linecap": "round", style: "opacity:var(--band)" }, g);
+        if (ci) el("line", { x1: x(v - ci * a.factor), x2: x(v + ci * a.factor), y1: y, y2: y, stroke: "var(--ink-2)", "stroke-width": 1.25 }, g);
+        markShape(g, x(v), y, t);
+      }
+      const hit = el("rect", { x: labels ? 0 : x0 - gap / 2, y: y - rowH / 2, width: labels ? x0 + pw : pw + gap, height: rowH, class: "hit" }, g);
+      const range = a.exact ? cellText(a, val(s, a.name)) : D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${fmt(a.name, val(s, a.name, sc))}`).join(" · ");
+      hit.addEventListener("pointermove", (e) => showTip(e, [{ value: `${by[s.name].rank}. ${title(s)}` }, { label: pays(s) }, { label: `${a.short}: ${range}` }]));
+      hit.addEventListener("pointerleave", hideTip);
+      hit.addEventListener("click", () => openDesign(s.name));
+    });
+  });
 }
 
 // ---------- the drawer: one design ----------
@@ -564,9 +703,7 @@ function detail() {
     h("div", { className: "what" }, box, what);
     if (say) h("div", { className: "say" }, box, say);
   };
-  item(!s.fork, s.fork ? "Needs another hard fork" : "Needs only CIP-159", s.fork
-    ? "It changes the ledger's rules beyond CIP-159 direct deposits."
-    : "Besides CIP-159 direct deposits for its payments, everything it reads is on chain or declared.");
+  if (s.fork) item(false, "Needs another hard fork", "It changes the ledger's rules beyond the direct deposits every design needs to pay out.");
   item(null, "Reads", s.inputs.join("; ") + ".");
   item(s.pledge ? false : true, s.pledge ? "DReps must declare their pledge accounts" : "No pledge declarations", s.pledge
     ? "Pledge is not a ledger concept: each DRep signs for the accounts it counts as its own."
@@ -881,7 +1018,7 @@ function renderAll() {
     const rows = rankRows();
     rankChart(rows);
     rankList(rows);
-  } else measureTable();
+  } else measureView();
   state.focusRow = null;
   renderTab();
 }

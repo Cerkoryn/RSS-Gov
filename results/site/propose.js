@@ -198,7 +198,7 @@ function renderChecks(r) {
     h("p", { className: "status err" }, host, r.error);
     return;
   }
-  h("span", { className: "badge" }, badges, r.pilot_testable ? "Needs only CIP-159" : "Needs another hard fork");
+  if (!r.pilot_testable) h("span", { className: "badge" }, badges, "Needs another hard fork");
   if (r.same_as) h("span", { className: "badge bad" }, badges, "Already listed as " + r.same_as);
   const c = r.checks;
   const kpis = h("div", { className: "kpis" }, host);
