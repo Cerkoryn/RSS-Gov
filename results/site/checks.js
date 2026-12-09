@@ -249,8 +249,11 @@ const Checks = (() => {
 
   // The facts static.analyse gives for one rule. `accounts` is needed only when the rule
   // pays delegators; without it the delegator facts are null.
+  // Today's pace of closing actions, less those a fee puts off (model.proposals_made).
+  const actions = (s, t) => t.actions * 0.5 ** ((s.fee_ada || 0) / t.fee_halving);
+
   function analyse(s, t, accounts) {
-    const r = t;
+    const r = { ...t, actions: actions(s, t) };
     const power = s.hard_cap ? r.power.map((v, i) => Math.min(v, s.pledge_leverage * r.pledge[i])) : r.power;
     const row = {
       paid_dreps: 0, max_award: null, top10_award_share: null, power_kept: sum(power) / sum(r.power),
@@ -258,7 +261,7 @@ const Checks = (() => {
       incumbent_parts: null, split_gain: 0, paid_delegators: null, fee_share: 0,
     };
     if (!isPaid(s)) return row;
-    // Scheme.income: a fee per action is counted at the average pace of closing actions.
+    // Scheme.income: a fee per action is counted at that pace.
     const pot = s.budget_ada / t.epochs + (s.fee_ada || 0) * r.actions;
     const [award, yields] = allocate(s, r, pot);
     const paid = [...award].filter((v) => v > 0);
@@ -345,6 +348,6 @@ const Checks = (() => {
     return out.join(" ");
   }
 
-  return { weights, allocate, analyse, notes, sentence };
+  return { weights, allocate, analyse, notes, sentence, actions };
 })();
 if (typeof module !== "undefined") module.exports = Checks;

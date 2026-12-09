@@ -8,9 +8,9 @@ A design is a rule and a budget. The rules come from three places, treated alike
 - proposals: rules people submitted (results/proposals/).
 
 Every rule runs at every budget in `designs.budgets_ada`, so no idea is judged at a budget
-that suits another. A rule paid by a proposer fee runs once, on the fee alone. Rules that
-are the same are run once, under the first name: ideas before the grid, the grid before
-proposals.
+that suits another; a rule paid by a proposer fee runs at every fee in `designs.fees_ada`
+instead, on the fee alone. Rules that are the same are run once, under the first name: ideas
+before the grid, the grid before proposals.
 """
 
 from dataclasses import dataclass, field, replace
@@ -74,11 +74,15 @@ def budget_tag(ada):
 
 
 def _at_budgets(config, name, rule, **meta):
-    """One design per budget, or a single one paid by its fee."""
+    """One design per budget, or per fee for a rule paid by a proposer fee."""
     base = mechanisms.scheme(name=name, **{k: v for k, v in rule.items() if k != "budget_ada"})
     if base.fee_ada:
-        named = f"{name}_fee_{budget_tag(base.fee_ada)}"
-        return [Design(replace(base, name=named), name, **meta)]
+        return [
+            Design(
+                replace(base, name=f"{name}_fee_{budget_tag(f)}", fee_ada=float(f)), name, **meta
+            )
+            for f in config["designs"]["fees_ada"]
+        ]
     return [
         Design(replace(base, name=f"{name}_{budget_tag(b)}", budget_ada=float(b)), name, **meta)
         for b in config["designs"]["budgets_ada"]

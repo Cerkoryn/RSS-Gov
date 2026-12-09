@@ -56,6 +56,7 @@ class Params:
     entry_cap: float = 8.0  # registrations rise to at most this multiple of the fitted rate
     hazard_cap: float = 10.0  # an account's re-delegation rate, likewise
     payout_fee_ada: float = 0.002  # cost of one payment: a CIP-159 direct deposit
+    fee_halving_ada: float = 10_000.0  # each this much proposer fee halves the actions made
 
     def to_dict(self):
         return asdict(self)
@@ -133,6 +134,12 @@ class World:
         return float(max(self.closes.mean(), 0.05))
 
 
+def proposals_made(scheme, params):
+    """Share of governance actions still made under a proposer fee: it halves with every
+    `fee_halving_ada` of fee. No proposer has faced a fee, so this is an assumption."""
+    return 0.5 ** (scheme.fee_ada / params.fee_halving_ada)
+
+
 def logit(x):
     return np.log(x / (1 - x))
 
@@ -147,12 +154,19 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     With `interim`, also the ranked measures over the first `interim` epochs of the same
     run, prefixed `short_`: what a review part-way through the programme would see.
     """
-    streams = np.random.SeedSequence(seed).spawn(5)
-    r_action, r_vote, r_move, r_balance, r_entry = (np.random.default_rng(s) for s in streams)
+    streams = np.random.SeedSequence(seed).spawn(6)
+    r_action, r_vote, r_move, r_balance, r_entry, r_fee = map(np.random.default_rng, streams)
 
     # Everything random about the outside world is drawn up front, identically per seed.
     n_closing = r_action.choice(world.closes, epochs).astype(int)
     drawn = world.actions[r_action.integers(0, len(world.actions), n_closing.sum())]
+    # A proposer fee puts some proposals off: each action history would bring is made or not.
+    made = proposals_made(scheme, params)
+    if made < 1:
+        kept = r_fee.random(len(drawn)) < made
+        n_closing = np.bincount(np.repeat(np.arange(epochs), n_closing)[kept], minlength=epochs)
+        drawn = drawn[kept]
+    action_rate = world.action_rate * made  # actions closing per epoch on average
     n_candidates = r_entry.poisson(params.entry_rate * params.entry_cap, epochs)
     n_new = int(n_candidates.sum())
     marks = r_entry.random(n_new)
@@ -249,7 +263,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         # A fee per action arrives with the actions that close, in lumps; behaviour (step 4)
         # follows the steady flow a DRep can count on: the fee times the average closings.
         pot = scheme.income(epochs, n_closing[t]) + carry
-        seen = scheme.income(epochs, world.action_rate) + carry if scheme.fee_ada else pot
+        seen = scheme.income(epochs, action_rate) + carry if scheme.fee_ada else pot
         delegators = np.zeros(len(live))  # read only through min_delegators or basis
         held_pledge = pledge  # the pledge the rules may count
         if hold:
@@ -268,7 +282,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             rationale=rationale_share[live],
             delegators=delegators,
             pledge=held_pledge[live],
-            actions=world.action_rate,
+            actions=action_rate,
         )
         award, yields = mechanisms.allocate(scheme, rnd, pot)
         received = award + yields * rnd.power
@@ -293,7 +307,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         # 4. DReps respond to what one more vote is worth to them.
         shift, shift_rationale = np.zeros(D), np.zeros(D)
         reach = np.ones(D)
-        upkeep = params.vote_cost_ada * world.action_rate  # voting on everything, per epoch
+        upkeep = params.vote_cost_ada * action_rate  # voting on everything, per epoch
         left = epochs - 1 - t  # rounds still to come
         # Pledge added now first counts `hold` rounds after the next: a DRep looks at what it
         # earns once all its pledge counts, in the share of the rounds left after the wait.

@@ -6,7 +6,7 @@ const IX = Object.fromEntries(D.axes.map((a, i) => [a.name, i]));
 const state = {
   scenario: "central", view: "rank", selected: null, focusRow: null,
   find: "", kinds: { grid: true, idea: true, proposal: true }, budget: "all", best: false,
-  rank: { pos: [0, 0, 0, 0], page: 0, per: 25, sig: "" }, // pos: the weight sliders
+  rank: { pos: [0, 0, 0, 0], treasury: D.ranking.treasury, page: 0, per: 25, sig: "" }, // pos: the weight sliders
   cmp: { sort: "net", dir: 1, page: 0, per: 25, sig: "" }, measureAs: "chart",
   heat: "participation", heatv: { sort: null, dir: 1, page: 0, per: 25, sig: "" }, tab: "assumptions",
 };
@@ -44,13 +44,15 @@ const weight = (p) => (p <= LOW ? 0 : 2 ** p);
 const weightText = (p) => (p <= LOW ? "left out" : Math.abs(p) < 0.01 ? "starting weight" : `${num(weight(p), weight(p) < 1 ? 2 : 1)}× weight`);
 const netValue = () => NET.value.map((v, i) => v * weight(state.rank.pos[i]));
 const netLoss = () => NET.sybil_loss * weight(state.rank.pos[3]);
+// ADA of cost one ADA paid out counts as: the treasury's share at the slider, a fee's as one
+const costWeight = (name) => Ranking.costWeight(NET.designs[name], state.rank.treasury);
 // Every design ranked among all of them at the current weights; filters only hide rows.
 // Paying nothing is the row named null and has no rank of its own.
 const allCache = { key: null, rows: null, by: null };
 function ranked() {
-  const value = netValue(), key = value.join(",") + "#" + netLoss();
+  const value = netValue(), key = value.join(",") + "#" + netLoss() + "#" + state.rank.treasury;
   if (allCache.key !== key) {
-    const rows = Ranking.table(NET.designs, value, netLoss(), NET.shake, NET.rule);
+    const rows = Ranking.table(NET.designs, value, netLoss(), NET.shake, NET.rule, state.rank.treasury);
     allCache.key = key;
     allCache.rows = rows;
     allCache.by = Object.fromEntries(rows.filter((r) => r.name !== null).map((r, i) => [r.name, { ...r, rank: i + 1 }]));
@@ -64,13 +66,13 @@ function netIn(s, scen) {
   if (!r) return null;
   const v = netValue(), d = r.d;
   const gains = NET.gains.reduce((t, a, i) => t + v[i] * d[IX[a]], 0);
-  return gains - d[IX.annual_cost_ada] * (1 + netLoss() * NET.designs[s.name].s);
+  return gains - costWeight(s.name) * d[IX.annual_cost_ada] * (1 + netLoss() * NET.designs[s.name].s);
 }
 // What a design's gains are worth, and what it costs, a year: net benefit = k × gains − cost.
 function netParts(r) {
   if (r.name === null) return { gains: 0, cost: 0 };
   const d = NET.designs[r.name];
-  const cost = d.m[NET.rule.score][3] * (1 + netLoss() * d.s);
+  const cost = costWeight(r.name) * d.m[NET.rule.score][3] * (1 + netLoss() * d.s);
   return { gains: r.score + cost, cost };
 }
 
@@ -286,13 +288,27 @@ function rankSide() {
   info(row, [
     "Net benefit is what a design's gains are worth, minus what it costs, in ADA a year. How much a gain is worth is a judgement, not a measurement: these sliders set it.",
     `At the starting weights, 1 point of participation is worth ${ada(NET.value[0] / 100)} ADA a year, 1 more DRep holding two thirds of the power ${ada(NET.value[1])}, and 1 point of pledge backing ${ada(NET.value[2] / 100)}. Each step right doubles a measure's weight; each step left halves it; all the way left leaves it out.`,
-    "Sybil risk counts the ADA one actor could take by posing as many DReps as lost, on top of the cost. Cost itself stays fixed.",
+    "Sybil risk counts the ADA one actor could take by posing as many DReps as lost, on top of the cost.",
+    `Treasury money: each ADA paid from the treasury counts as ${num(NET.treasury, 2)} ADA of cost to begin with, and each ADA from a proposer fee as one. Money from the treasury could have paid for something else. A fee is a price paid by those who choose to propose, and the fees here are about what an action costs its voters in effort. ${num(NET.treasury, 2)} is the premium Norway's official cost-benefit guidance puts on public money.`,
   ]);
   h("p", { className: "small", style: "margin:2px 0 12px" }, side, "Slide right to count a measure for more, left for less. The ranking follows.");
   NET.gains.forEach((a, i) => weightSlider(side, AX[a].family, i));
   weightSlider(side, "Sybil risk", 3);
+  treasurySlider(side);
   const reset = h("button", { className: "ghost small-btn", type: "button" }, side, "Back to the middle");
-  reset.addEventListener("click", () => { state.rank.pos = [0, 0, 0, 0]; rankSide(); renderAll(); });
+  reset.addEventListener("click", () => { state.rank.pos = [0, 0, 0, 0]; state.rank.treasury = NET.treasury; rankSide(); renderAll(); });
+}
+// What an ADA from the treasury counts as, against one from a proposer fee.
+function treasurySlider(side) {
+  const box = h("label", { className: "rank-slider" }, side);
+  h("span", { className: "what" }, box, "Treasury money");
+  const say = (v) => `1 ADA counts as ${num(v, 2)}`;
+  const out = h("output", {}, box, say(state.rank.treasury));
+  const input = h("input", { type: "range", min: 0.5, max: 2.5, step: 0.05, value: state.rank.treasury }, box);
+  input.addEventListener("input", () => { state.rank.treasury = +input.value; out.textContent = say(+input.value); renderAll(); });
+  const ends = h("span", { className: "ends", "aria-hidden": "true" }, box);
+  h("span", {}, ends, "← cheaper than fees");
+  h("span", {}, ends, "dearer than fees →");
 }
 function weightSlider(side, label, i) {
   const box = h("label", { className: "rank-slider" }, side);
@@ -704,6 +720,9 @@ function detail() {
     if (say) h("div", { className: "say" }, box, say);
   };
   if (s.fork) item(false, "Needs another hard fork", "It changes the ledger's rules beyond the direct deposits every design needs to pay out.");
+  item(null, s.fee ? "Paid by proposers" : "Paid from the treasury", s.fee
+    ? `Part of each governance action's deposit is kept, so those who propose pay, each time they propose. This fee puts off about ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of proposals: no proposer has paid a fee yet, so the model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number made.`
+    : `A budget voted from the treasury, the same whatever governance does. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA in the ranking.`);
   item(null, "Reads", s.inputs.join("; ") + ".");
   item(s.pledge ? false : true, s.pledge ? "DReps must declare their pledge accounts" : "No pledge declarations", s.pledge
     ? "Pledge is not a ledger concept: each DRep signs for the accounts it counts as its own."
@@ -792,7 +811,7 @@ function detail() {
   row("…of which from splitting", pct(f.newcomer_extra));
   row("Most an existing DRep gains by splitting", f.incumbent_extra >= 0.005 ? `${pct(f.incumbent_extra)} (rank ${f.incumbent_rank}, into ${f.incumbent_parts})` : "0%");
   row("Voting power kept", pct(f.power_kept));
-  if (f.fee_share) row("Paid by fees, at the past pace of actions", pct(f.fee_share));
+  if (f.fee_share) row("Paid by fees", pct(f.fee_share));
   if (f.paid_delegators) row("Delegating accounts paid today", num(f.paid_delegators, 0));
   if (s.pay) row("Payments a year", num(s.pay * YEAR, 0));
 
@@ -995,9 +1014,10 @@ function glossary() {
   const m = D.meta;
   const terms = [
     ["Paying nothing", `Governance as it would run over the next ${MONTHS(m.epochs)} months with no rewards, simulated from chain history. Every number on this page is a change from it.`],
-    ["Design", `A rule and a budget. Every rule is simulated at ${m.budgets.map((x) => ada(x)).join(", ")} ADA a year; a rule paid by a proposer fee runs once.`],
+    ["Design", `A rule and a budget. Every rule is simulated at ${m.budgets.map((x) => ada(x)).join(", ")} ADA a year; a rule paid by a proposer fee runs at ${m.fees.map((x) => num(x, 0)).join(", ")} ADA per action instead.`],
     ["Grid, ideas and proposals", "The grid is every combination of a few building blocks: how the money is split, skipping the largest DReps, paying only the next ones, and a share for delegators. Ideas are one rule for each idea tried so far, kept whether it led anywhere or not; many change one thing in a grid rule. Proposals come from anyone on the Propose page. All are simulated the same way."],
     ["Net benefit", "What a design's gains are worth, minus its cost and what one actor could take by splitting, in ADA a year. What a gain is worth is a judgement: the sliders set it."],
+    ["Who pays", `A budget is paid from the treasury, by everyone; a proposer fee by those who propose, each time they propose. In the ranking each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost, because treasury money could have paid for something else. Each fee ADA counts as one: a fee of up to about what an action costs its voters in effort is a price, and the proposals it puts off were worth less than that. The Treasury money slider changes this.`],
     ["Reaction to rewards", "How strongly DReps and delegators change what they do when paid is not known yet. Every design is simulated with a weak, a medium and a strong reaction, and with each of the four reactions alone. A result that only shows up with a strong reaction is a hope, not a finding."],
     ["Stress test", "The medium (or weak) reactions with one thing changed: a wealthy newcomer chasing the pay, or DReps able to pledge more or less."],
     ["Sybil attack", "One person posing as many independent DReps to collect more rewards. Rules that favour small DReps, or cap large ones, invite it."],

@@ -6,10 +6,9 @@ is a plain-language summary; the rest is the detail behind it.
 ## In short
 
 **The question.** DReps, and the people who delegate to them, could be paid for taking
-part in governance: from Cardano's treasury, or by a *proposer fee*: part of each governance action's deposit
-kept instead of returned. There
-are many ways to do that, and each one buys something
-and risks something. RSS-Gov measures what each way of paying does, on five things that
+part in governance: from Cardano's treasury, or by a *proposer fee*: part of each
+governance action's deposit kept instead of returned. There are many ways to do that, and
+each one buys something and risks something. RSS-Gov measures what each way of paying does, on five things that
 matter, and ranks the designs by one score whose judgements are stated and can be changed
 by anyone, so that the choice between them can be made in the open.
 
@@ -40,6 +39,8 @@ So RSS-Gov does three things:
   delegators move towards paying DReps, DReps spend awards on attracting delegation, and
   DReps add pledge when a rule rewards it. Each is tried at a low, a central and
   a high strength. A result that only appears at high strength is a hope, not a finding.
+  A proposer fee is also assumed to put some proposals off, more the higher it is: no fee
+  has ever been charged, so nobody knows how many.
 - It runs every rule many times from the same starting point with the same luck, and
   reports each result as a difference from paying nothing, with its uncertainty.
 
@@ -50,8 +51,8 @@ plain building blocks: who qualifies, whether the largest DReps are left out, ho
 money is split, and how much of it goes to delegators. Every combination is run, beside
 one rule for every idea tried so far (the published proposals, and dead ends kept so that
 the trade-off they make can be seen) and every rule people propose. Each rule runs at
-every budget from 1M to 20M ADA a year, on the same runs, so all are compared on the same
-footing.
+every budget from 1M to 20M ADA a year (a rule paid by a proposer fee at each of a few
+fees instead), on the same runs, so all are compared on the same footing.
 
 **What comes out.** No rule wins on every count. Paying in proportion to voting power
 draws more votes but, if awards help DReps attract delegation, concentrates power. Paying
@@ -60,8 +61,9 @@ split themselves. Paying delegators moves delegation toward the DReps they are p
 through, which spreads power or concentrates it depending on which DReps those are. Tying
 pay to pledge shows how little pledge stands behind today's votes. The results page ranks
 every design by *net benefit*: what its gains are worth, minus what it costs, in ADA a
-year, and shows what it does on each of the five beside it. What a gain is worth is a
-judgement, so the page shows the values it uses and lets anyone change them.
+year, and shows what it does on each of the five beside it. What a gain is worth, and how
+much more an ADA from the treasury counts than one paid by proposers, are judgements, so
+the page shows the values it uses and lets anyone change them.
 
 **What would settle it.** Only a real programme can measure how strongly people react. The
 last section describes how a programme could be set up to measure it.
@@ -373,8 +375,9 @@ Notes on the choices:
   proxy.
 - **Cost** is an axis because the budget is a design choice. Every rule runs at every
   budget, so what more money buys can be read off any rule. Cost counts every ADA paid
-  out, whether it comes from a budget or from a proposer fee, and does not say who bears
-  it in the end.
+  out, whether it comes from a budget or from a proposer fee. Who pays is weighed in the
+  ranking: an ADA from the treasury counts for more than one from a fee (*Ranking by net
+  benefit*).
 - **Sybil resistance** is a measured quantity, not a pass/fail gate. Like cost, it is an
   exact property of a rule and is traded off against the other axes with no limit of its
   own; the ranking counts what splitting could take as lost.
@@ -448,7 +451,8 @@ A grid rule's name lists its blocks: `by_pledge_skip30_d80_not70` is split by pl
 Every rule runs at every budget in `designs.budgets_ada`, 1M to 20M ADA a year, spread
 evenly over the programme, so no idea is judged at a budget that suits another. A design is
 named after its rule and budget (`by_pledge_skip30_d80_not70_5m`). A rule paid by a
-proposer fee runs once, on the fee alone. Two rules with the same settings are run once,
+proposer fee runs at every fee in `designs.fees_ada` instead, on the fee alone, whether it
+is an idea or a proposal. Two rules with the same settings are run once,
 under the first name: ideas before the grid, the grid before proposals. An idea that pays
 exactly what another rule pays, in every case, is not listed either: delegators sharing in
 their DRep's own pay (`passthrough`) is what the grid's delegator block already does.
@@ -536,30 +540,56 @@ and needs a hard fork; such schemes are simulated and flagged `pilot_testable: f
 
 ### Paying from a proposer fee
 
-`fee_ada`, the *proposer fee*, funds the pot from governance actions instead of, or as
-well as, a budget: each action that closes adds that much, as if that part of its
-proposer's deposit were kept as a fee rather than returned ([CIP PR #1117](https://github.com/cardano-foundation/CIPs/pull/1117)
+`fee_ada`, the *proposer fee*, funds the pot from governance actions instead of a budget:
+each action that closes adds that much, as if that part of its proposer's deposit were kept
+as a fee rather than returned ([CIP PR #1117](https://github.com/cardano-foundation/CIPs/pull/1117)
 proposes this). Today every deposit is returned, so a fee needs a ledger change and such
-designs are flagged `pilot_testable: false`. With `budget_ada: 0` a design is paid by fees
-alone.
+designs are flagged `pilot_testable: false`. A rule says only whether a fee pays it
+(`fee_ada: true`), as it sets no budget; each design sets the fee.
 
 The money arrives in lumps: many epochs close no action, and a busy one closes many at once.
 Payments follow the lumps, so the cost follows the number of actions in each run.
 Behaviour follows the steady flow, the fee times the average number of actions closing
-per epoch, because that is what a DRep or delegator can count on; reacting to each lump
+per epoch (less those the fee puts off, below), because that is what a DRep or delegator can count on; reacting to each lump
 would make a fee look worse only because the model's actors look one epoch ahead. At the
 same expected money a fee therefore buys the same reactions as a budget, at a cost that
 moves with the number of actions.
 
-Not modelled: proposers proposing less when part of the deposit is kept (the deposit has
-not changed since governance began, so there is no data on how they would react), fees
-added to treasury requests, and fewer actions easing the load on DReps (a DRep's chance
-of voting does not depend on how many actions are open). The number of actions in a run
-is drawn from history whatever the fee.
+**Fewer proposals.** A fee makes proposing dearer, so fewer proposals are made. No proposer
+has paid one (today the whole deposit is returned, and it has not changed since governance
+began), so how many are put off is assumed: every 10,000 ADA of fee halves the number of
+governance actions (`assumptions.fee_halving_ada`). A fee of 1,000 ADA puts off about 7% of
+them, 5,000 ADA about 29% and 10,000 ADA half. In each run, each action history brings is
+made or not by that chance. Fewer actions bring in less money and leave DReps fewer to vote
+on: each vote earns what it did, and voting on all of them takes less effort. Which
+proposals are put off is left to chance; in practice those worth least to their proposers
+would go first.
 
-To compare the two sources, one rule is also paid by a 10,000 ADA proposer fee and no
-budget (the idea `proposer_fee`); the site and the report set it beside the same rule
-paid from a budget.
+Not modelled: fees added to treasury requests.
+
+To compare the two sources, two rules are also paid by a proposer fee and no budget: one
+that pays DReps only (the idea `proposer_fee`) and one that pays DReps and their delegators
+(`proposer_fee_delegators`). Like every rule paid by a fee, each runs at every fee in
+`designs.fees_ada`: 1,000, 5,000 and 10,000 ADA per action, 1% to 10% of today's 100,000
+ADA deposit. At the past pace of about 85 actions a year,
+less those put off, these bring in roughly 0.08M, 0.3M and 0.43M ADA a year, all below the
+smallest budget. The site and the report set them beside the same rules paid from a budget.
+
+**Who pays.** A budget is paid by every ADA holder, through the treasury, and costs the
+same whatever governance does. A fee is paid by those who propose, each time they propose:
+it follows the [benefit principle](https://en.wikipedia.org/wiki/Benefit_principle), that
+those who use a service pay for it, and it grows or shrinks with the use of governance.
+The ranking counts an ADA from the treasury for more than an ADA from a fee
+(`ranking.treasury_weight`, *Ranking by net benefit*).
+
+Why an ADA from a fee counts as one: every action costs its voters effort. The model puts
+one considered vote at 50 ADA of effort (`assumptions.vote_cost_ada`), and about 170 DReps
+vote on each action, so one action costs its voters about 8,500 ADA. A fee up to about that
+much is a price for that effort. The proposals it puts off were worth less to their
+proposers than the fee, so less than the effort they would have cost voters: losing them is
+no loss. A much larger fee would also put off proposals worth more than they cost voters,
+a loss the score cannot see, and its ADA would then deserve a premium too. Effort itself is
+not in the score, for any design.
 
 ### Published proposals
 
@@ -604,7 +634,8 @@ The rule is applied to today's real DReps with no behaviour change. Reported: ho
 are paid, the size of awards, the share going to the ten largest DReps, how many
 delegating accounts would be paid, the voting power a hard cap would leave, and two
 splitting measures. A proposer fee is counted at the average pace of
-closing actions in history; `fee_share` is the share of the money it brings in.
+closing actions in history, less the proposals it puts off; `fee_share` is the share of the
+money it brings in.
 
 **An outsider splitting.** Someone brings a fixed amount of its own ADA (default 1M ADA) and
 spreads it over m fake DReps, each paying its deposit, voting on everything, attaching a
@@ -803,7 +834,8 @@ keeps what the search found.
 
 **Stored runs.** A design's runs are kept under a key: a hash of everything they depend on
 (the calibration, the scenarios and assumptions, the programme, the seeds, and the rule's
-settings, but not its name). `rss-gov run` simulates only designs that have no runs under
+settings, but not its name; how a fee puts proposals off counts only for designs with a
+fee). `rss-gov run` simulates only designs that have no runs under
 their current key and drops designs no longer listed. A proposal costs only its own runs,
 a renamed design keeps its runs, a changed one is run again, and new chain data runs
 everything again. The runs are in git (`results/runs.parquet`, `results/summary.parquet`),
@@ -816,13 +848,24 @@ Only one design can be tried at a time, so designs are put in order by one score
 
     net benefit = Σ value of a unit × change, over participation, decentralisation
                   and skin in the game
-                  − cost × (1 + sybil_loss × split gain)
+                  − cost × who pays × (1 + sybil_loss × split gain)
 
 - The changes are differences from unpaid, as everywhere else. Each unit of participation,
   decentralisation and skin in the game is worth a stated number of ADA a year, set under
   `ranking` in `config.yaml`.
-- Cost counts as itself. The share of the budget one actor could take by posing as many DReps
-  (`split_gain`) is counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
+- *Who pays*: each ADA paid from the treasury counts as `treasury_weight` ADA of cost, 1.2
+  to begin with; each ADA from a proposer fee counts as one. Treasury money could have paid
+  for something else, and nobody chooses to pay it case by case; a fee is paid by proposers
+  who choose to propose. Public cost-benefit analysis puts the same kind of premium on
+  public money: Norway's official guidance has counted each krone of it as 1.2 since 1997
+  ([Holtsmark and Bjertnæs 2015](https://www.ssb.no/en/offentlig-sektor/artikler-og-publikasjoner/the-size-of-the-marginal-cost-of-public-funds),
+  who also find no firm ground for any one number). Here it stands for what the treasury
+  gives up, not for the cost of raising taxes. The results page has a slider for it. Why
+  an ADA from a fee needs no such premium is explained under *Paying from a proposer fee*.
+  Counting every ADA for more, whoever pays, would be the same as lowering every value
+  above, so it is not a separate setting.
+- The share of the budget one actor could take by posing as many DReps (`split_gain`) is
+  counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
 - Every design is run over the programme, 72 epochs (about a year), and read over that
@@ -835,7 +878,7 @@ Only one design can be tried at a time, so designs are put in order by one score
   yearly cost (`ranking.floor`, 50%). Designs that lose more are ranked after every design
   that does not, and marked. With weak reactions nearly every paid design is a net cost, so
   the floor asks how much of the money is wasted if reactions turn out weak, not whether it
-  pays off. `low` is a harsh case: its reaction to yield is a quarter of what stake-pool
+  pays off. It counts every ADA as one, whoever pays. `low` is a harsh case: its reaction to yield is a quarter of what stake-pool
   delegators show when choosing a pool. `high` is shown as the upside.
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
@@ -890,8 +933,8 @@ Anyone can propose a rule, on the "Propose a rule" page or as a YAML file. The p
 from the building blocks and offers every other setting below them; while the rule is
 built it is written out as a sentence, and the exact static checks are shown at once (the
 page computes them in the browser with the same formulas as `static.py`, and a test keeps
-the two equal). A proposal sets no budget: like every rule, it runs at every budget. A rule
-that is already listed is refused, with the name it is listed under.
+the two equal). A proposal sets no budget: like every rule, it runs at every budget, or at every fee if a
+fee pays it. A rule that is already listed is refused, with the name it is listed under.
 
 A proposal submitted as a GitHub issue is simulated and published as soon as it arrives,
 with no human step, up to three a day per person. `rss-gov run` simulates only the new

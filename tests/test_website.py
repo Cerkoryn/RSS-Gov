@@ -44,7 +44,10 @@ def test_designs_link_to_where_their_idea_comes_from():
     (paper,) = website._sources(config, by["middle_out_5m"])
     assert paper["url"].endswith("ExcludeKPayN/blob/main/paper.md")
     fee = website._sources(config, by["proposer_fee_fee_10k"])
-    assert [r["url"] for r in fee][-1] == "methods.html#paying-from-a-proposer-fee"
+    urls = [r["url"] for r in fee]
+    assert "methods.html#paying-from-a-proposer-fee" in urls and urls[-1].endswith(
+        "Benefit_principle"
+    )
     assert website._sources(config, by["by_power_10m"]) == []
     assert all(
         url.startswith(("https://", "methods.html#")) for _, url in config["sources"].values()

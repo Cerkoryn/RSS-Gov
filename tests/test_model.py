@@ -76,6 +76,7 @@ def test_reinvested_awards_concentrate_power_under_a_proportional_rule(world, pa
 
 def test_a_fee_per_action_pays_what_the_closing_actions_bring(world, params):
     fee = mechanisms.Scheme(name="fee", alpha=0.0, fee_ada=1_000.0)
+    params = replace(params, fee_halving_ada=np.inf)  # a fee that puts no one off
     draw = np.random.default_rng(np.random.SeedSequence(3).spawn(5)[0])
     closing = draw.choice(world.closes, 12).sum()  # the run's own draw of closing actions
     out = model.run(world, params, fee, model.Scenario("s"), epochs=12, seed=3)
@@ -85,6 +86,7 @@ def test_a_fee_per_action_pays_what_the_closing_actions_bring(world, params):
 
 def test_a_fee_buys_the_reactions_of_a_budget_of_the_same_expected_size(world, params):
     """Behaviour follows the fee's average flow; only the money paid follows the lumps."""
+    params = replace(params, fee_halving_ada=np.inf)
     fee = mechanisms.Scheme(name="fee", alpha=0.0, fee_ada=1_000.0)
     budget = mechanisms.Scheme(
         name="budget", alpha=0.0, budget_ada=1_000.0 * world.action_rate * 12
@@ -94,6 +96,19 @@ def test_a_fee_buys_the_reactions_of_a_budget_of_the_same_expected_size(world, p
     for key in ("participation", "tau67", "ballots", "drep_power"):
         assert np.isclose(a[key], b[key]), key
     assert not np.isclose(a["spent_ada"], b["spent_ada"])
+
+
+def test_a_fee_puts_proposals_off_so_fewer_actions_bring_less(world, params):
+    """Every `fee_halving_ada` of fee halves the actions made; each made pays the fee."""
+    fee = mechanisms.Scheme(name="fee", alpha=0.0, fee_ada=params.fee_halving_ada)
+    assert model.proposals_made(fee, params) == 0.5
+    free = replace(params, fee_halving_ada=np.inf)
+    a, b = (
+        model.run(world, p, fee, model.Scenario("s"), epochs=36, seed=3) for p in (params, free)
+    )
+    actions = lambda out: out["ballots"] / out["ballots_per_action"]  # noqa: E731
+    assert np.isclose(a["spent_ada"], fee.fee_ada * actions(a))
+    assert 0.3 < actions(a) / actions(b) < 0.7
 
 
 def test_cost_counts_what_was_paid_plus_delivery(world, params):

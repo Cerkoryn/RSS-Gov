@@ -160,7 +160,7 @@ def stress(study):
 def _sources(config, design):
     """Links for a design: its idea's sources, and the proposer fee's where it has one."""
     table = config.get("sources") or {}
-    keys = list(design.sources) + (["cip1117", "fee"] if design.scheme.fee_ada else [])
+    keys = list(design.sources) + (["cip1117", "fee", "benefit"] if design.scheme.fee_ada else [])
     return [dict(title=table[k][0], url=table[k][1]) for k in dict.fromkeys(keys) if k in table]
 
 
@@ -246,7 +246,7 @@ def build(study):
 
     def inputs(n):
         d = whole[n]
-        row = dict(m=d["mean"].tolist(), c=_short(d["cov"][upper]), s=d["split"])
+        row = dict(m=d["mean"].tolist(), c=_short(d["cov"][upper]), s=d["split"], t=d["treasury"])
         if n in short:
             row.update(p=short[n]["mean"][0].tolist(), pc=_short(short[n]["cov"][one]))
         return row
@@ -260,10 +260,12 @@ def build(study):
                 short_epochs=study.short_epochs,
                 period=designs.period(config),
                 epochs_per_year=model.EPOCHS_PER_YEAR,
+                fee_halving=study.params.fee_halving_ada,
                 treasury=study.data.treasury,
                 seeds=int(config["designs"]["seeds"]),
                 check_seeds=int(config["designs"]["check_seeds"]),
                 budgets=config["designs"]["budgets_ada"],
+                fees=config["designs"]["fees_ada"],
                 listed=len(listed),
                 scenarios=ranked,
                 channels=[
@@ -288,6 +290,7 @@ def build(study):
                 gains=list(scoring.GAINS),
                 value=value,  # ADA a year per unit of each gain, in the axis's own units
                 sybil_loss=loss,
+                treasury=scoring.treasury_weight(config),  # an ADA from the treasury counts as
                 shake=scoring.SHAKE,
                 rule=scoring.rule(config, ranked),
                 floor=config["ranking"]["floor"],

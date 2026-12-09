@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from rss_gov import proposals
+from rss_gov import designs, proposals
 
 CONFIG = Path(__file__).parents[1] / "config.yaml"
 VALID = dict(name="My Idea!", alpha=0.5, k_exclude=7, cap_ada=None, hypothesis="why", author="me")
@@ -19,7 +19,7 @@ def test_a_valid_proposal_becomes_a_rule():
 @pytest.mark.parametrize(
     "change, message",
     [
-        (dict(fee_ada=1e12), "between"),
+        (dict(fee_ada=25_000), "true or false"),
         (dict(budget_ada=1e6), "every budget"),
         (dict(alpha="0.5"), "number"),
         (dict(alpha=float("nan")), "between"),
@@ -94,8 +94,11 @@ def test_accept_refuses_a_rule_that_is_already_listed(tmp_path):
         proposals.accept(config, dict(name="copy", alpha=1.0))
     with pytest.raises(ValueError, match="every budget"):
         proposals.accept(config, {**VALID, "budget_ada": 5_000_000})
-    fee, _ = proposals.accept(config, {**VALID, "name": "fee", "fee_ada": 25_000})
-    assert fee.paid and fee.budget_ada == 0 and fee.fee_ada == 25_000
+    fee, _ = proposals.accept(config, {**VALID, "name": "fee", "fee_ada": True})
+    assert fee.paid and fee.budget_ada == 0 and fee.fee_ada
+    proposals.submit(tmp_path, fee, {}, "issue #0")  # runs at every fee, like the fee ideas
+    listed = [d.scheme.fee_ada for d in designs.every(config, tmp_path) if d.rule == "fee"]
+    assert listed == list(map(float, config["designs"]["fees_ada"]))
     scheme, _ = proposals.accept(config, VALID)
     proposals.submit(tmp_path, scheme, {}, "issue #1")
     with pytest.raises(ValueError, match="already listed as my_idea"):

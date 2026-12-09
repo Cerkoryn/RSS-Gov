@@ -28,6 +28,15 @@ scenario. Unless stated, a number is net benefit in ADA a year with the `central
 reactions over the year, and `±` is a paired 95% interval. "DReps" is the number of DReps
 holding two thirds of the voting power: more is more decentralised.
 
+**R17** = 2026-12-09, the runs of R15 plus six fee designs, 631 in all: two rules paid by a
+proposer fee and no budget, each at 1,000, 5,000 and 10,000 ADA per action (`proposer_fee`,
+which pays DReps only, and `proposer_fee_delegators`, the leading rule). A fee now puts
+proposals off: every 10,000 ADA of fee halves the governance actions made
+(`assumptions.fee_halving_ada`, assumed). The score counts each ADA from the treasury as 1.2
+ADA of cost and each ADA from a fee as one (`ranking.treasury_weight`); the floor still
+counts every ADA as one. Numbers marked R15 count every ADA as one. (R16, the same day, ran
+fees up to 100,000 ADA with no proposals put off; it was replaced by R17.)
+
 ## What money buys
 
 **C1. With weak reactions, nothing that spends more than about 1M ADA a year is worth its
@@ -63,6 +72,8 @@ for DReps.* History: L4, L5, L45, L46, L50.
   DReps only loses 9.88M ± 0.57M against 80% to delegators; at 1M it gains 1.41M ± 0.32M.
 - Over the first six months of the same runs the leader is +1.18M at 20M and +1.96M at
   10M: most of what it buys comes in the second half.
+- The last 10M only just pays: with treasury ADA counted as 1.2 (R17), 20M is 0.62M ±
+  0.54M behind 10M.
 - Why: delegators move a few at a time on differences in yield between DReps, and the
   moves add up over the programme. A small budget is best spent on DReps, a large one on
   delegators.
@@ -134,13 +145,25 @@ budget.** *Holds (R15).* History: L11, L13, L47.
 - Why: they pay DReps only, so they stop buying at 1M to 2M (C2), or pay delegators
   through the largest DReps (C4).
 
-**C9. A proposer fee buys about what a budget of the same size buys.** *Holds (R15).*
-History: L11.
-- Evidence (R15): `proposer_fee_fee_10k` (`by_pledge_skip30` paid by a 10,000 ADA fee,
-  0.85M a year on average) +1.60M ± 0.30M, against the same rule on a 1M budget +1.97M
-  (−0.37M ± 0.18M). It needs a hard fork.
-- Why: behaviour follows the steady flow of fees, so at the same money a fee buys the same
-  reactions (`METHODS.md`, *Paying from a proposer fee*); here it spends a little less.
+**C9. A proposer fee of up to 10,000 ADA brings in too little to pay delegators; paying
+DReps only, it buys more per ADA than a budget.** *Holds (R17); rests on the assumed fall
+in proposals.* History: L11.
+- At about 85 actions a year, less those put off, fees of 1K / 5K / 10K ADA bring in
+  0.08M / 0.30M / 0.42M a year, all below the smallest budget. Numbers here count every
+  ADA as one.
+- Evidence (R17, DReps only, `proposer_fee`: `by_pledge_skip30` paid by a fee): +0.14M /
+  +1.12M / +1.52M ± 0.30M. 10K beats 5K by +0.40M ± 0.30M and 5K beats 1K by +0.97M ±
+  0.29M. All three are inside the floor and above zero even with `low`. The same rule on a
+  1M budget scores 0.46M ± 0.32M more, for 2.4 times the money.
+- Evidence (R17, DReps and delegators, `proposer_fee_delegators`): +0.05M / +0.24M / +0.34M,
+  1.18M ± 0.26M behind the DReps-only rule at 10K.
+- Every fee design needs a hard fork. In R16, with no proposals put off, the leading rule
+  paid by a 100K fee (8.5M a year) bought about what the same rule buys from a budget of
+  that size.
+- Why: fewer actions bring in less money, but each vote earns what it did, so DReps vote
+  as much while the cost falls (`METHODS.md`, *Fewer proposals*). Delegator pay needs
+  millions a year to move delegation (C3). What the proposals put off were worth is not
+  counted.
 
 ## Limits of the ranking
 
@@ -151,18 +174,35 @@ L31, L34, L36, L43.
 - Evidence (R15, `central_whale_split`, share of the pay): the leading rule takes 20% /
   29% / 46% at 20M / 10M / 5M, and 33% / 54% / 63% with `low_whale_split`; its DReps hold
   22% / 16% / 10% of all voting power. `pledge_contest_2m` 65%, `proposer_fee_fee_10k`
-  58%, `by_pledge_skip10_2m` 65%. DReps-only rules by voting power or equal
+  45% (R17), `by_pledge_skip10_2m` 65%. DReps-only rules by voting power or equal
   (`by_power_skip30_1m`, `middle_out_1m`, `top_m_equal_1m`) 0%.
 - Why: pledge pays for ADA one already holds, and nothing stops one holder from running
   many DReps. The score counts splitting through `split_gain`, not this.
 
 **C11. The top of the list is a family of near-equal designs; small leads are luck.**
-*Holds (R15).* History: L49.
+*Holds (R15, R17).* History: L49.
 - Evidence (R15): the first 11 designs are the leading rule at 10M or 20M and the ideas
   that change one setting in it. At 10M and at 20M the first four are within 0.4M of each
   other, inside one interval (±0.5M). When the values
   are shaken, first place goes to `skip_by_share_20m` in 39% of draws, the leader at 20M
   in 27% and `pay_at_least_10m` in 15%. In R12 leads of a few hundred thousand ADA on one
   set of seeds did not survive fresh seeds, while leads of millions did (L49).
-- Why: 626 designs ranked on the same seeds put at the top those the seeds favour. A
+- With treasury ADA counted as 1.2 (R17), the first four are the leading rule and its ideas
+  at 10M, within 0.4M of each other (`pay_at_least_10m` +5.36M ± 0.52M). When the values
+  are shaken, first place goes to `pay_at_least_10m` in 33% of draws, `skip_by_share_20m`
+  in 32% and the leading rule at 20M in 11%.
+- Why: 631 designs ranked on the same seeds put at the top those the seeds favour. A
   design picked from this list should be run again on fresh seeds first.
+
+**C12. How much more a treasury ADA counts than a fee ADA decides between budgets of 10M
+and 20M, and a small fee leads only when it counts for much more.** *Holds (R17); rests on
+`treasury_weight`, a judgement, not a measurement.* New in R16.
+- Evidence (R17): with every ADA counted as one, the leading rule at 20M is first (+8.75M)
+  and the best fee design (`proposer_fee_fee_10k`, +1.52M) is 52nd. At 1.2 the leader is at
+  10M (+5.36M) and the fee design 39th. It is first only from a weight of about 1.6, where
+  every design paid from a budget has fallen below it.
+- The floor and the stress tests do not use the weight: the 108 designs inside the floor
+  are the same at any weight.
+- Why: the weight raises the cost of designs paid from the treasury and leaves fee
+  designs as they are. Fees of up to 10,000 ADA buy too little to pass the large budgets
+  until those count for much more than they cost.

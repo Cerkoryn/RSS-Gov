@@ -15,12 +15,14 @@ CONFIG = yaml.safe_load(open("config.yaml"))
 def test_every_rule_runs_at_every_budget_once():
     every = designs.every(CONFIG)
     budgets = CONFIG["designs"]["budgets_ada"]
+    fees = CONFIG["designs"]["fees_ada"]
     by_rule = {}
     for d in every:
         by_rule.setdefault(d.rule, []).append(d)
     for rule, items in by_rule.items():
-        if items[0].scheme.fee_ada:
-            assert len(items) == 1 and items[0].name.startswith(rule + "_fee_")
+        if items[0].scheme.fee_ada:  # at every fee instead, on the fee alone
+            assert sorted(d.scheme.fee_ada for d in items) == sorted(map(float, fees))
+            assert all(d.name.startswith(rule + "_fee_") and not d.scheme.budget_ada for d in items)
         else:
             assert sorted(d.scheme.budget_ada for d in items) == sorted(map(float, budgets))
     names = [d.name for d in every]

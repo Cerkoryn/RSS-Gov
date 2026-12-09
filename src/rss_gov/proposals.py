@@ -2,7 +2,7 @@
 
 A proposal is a rule in the reward family of `mechanisms.py`, plus a name, the idea behind
 it and, optionally, who proposed it. Like every rule it runs at every budget in
-`designs.budgets_ada` (or once, on its proposer fee), so it is ranked with everything else
+`designs.budgets_ada` (or every fee in `designs.fees_ada`), so it is ranked with everything else
 on the same footing. `FIELDS` is the single description of what a proposal may set: the web
 form is generated from it and every submission is checked against it. Each proposal is kept
 as `results/proposals/<name>.yaml`; `rss-gov run` simulates it.
@@ -370,16 +370,13 @@ FIELDS = [
         name="fee_ada",
         short="Proposer fee",
         group="Paid by a proposer fee instead",
-        kind="ada",
-        min=0,
-        max=1_000_000,
-        step=1_000,
-        label="Proposer fee per governance action",
-        help="Pay from a fee instead of a budget: each governance action that closes adds this "
-        "much to the pot, part of its proposer's deposit kept instead of returned. Today every "
-        "deposit is returned, so this needs a hard fork. A rule with a fee runs once, on the "
-        "fee alone; without one it runs at every budget. The simulation does not change how "
-        "many actions are proposed.",
+        kind="bool",
+        label="Pay from a proposer fee instead of a budget (needs a hard fork)",
+        help="Each governance action that closes adds a fee to the pot: part of its proposer's "
+        "deposit, kept instead of returned. Today every deposit is returned, so this needs a "
+        "hard fork. There is no fee to set, as there is no budget: a rule paid by a fee runs "
+        "at each of the same few fees as every other, on the fee alone. A fee puts some "
+        "proposals off, more the higher it is (How it works: fewer proposals).",
     ),
 ]
 BY_NAME = {f["name"]: f for f in FIELDS}
@@ -475,13 +472,12 @@ def accept(config, payload):
     rules = designs.rules(config, config["results"])
     scheme, meta = parse(payload, {name for name, _, _ in rules} | taken(config["results"]))
 
-    def same(rule):
-        other = mechanisms.scheme(name="", **{k: v for k, v in rule.items() if k != "budget_ada"})
-        return other == replace(scheme, name="")
+    def plain(s):  # the rule alone: it runs at every budget, or at every fee if paid by one
+        return replace(s, name="", budget_ada=0.0, fee_ada=float(bool(s.fee_ada)))
 
-    for name, rule, _ in rules:
-        if same(rule):
-            raise ValueError(f"this rule is already listed as {name}")
+    for d in designs.every(config, config["results"]):
+        if plain(d.scheme) == plain(scheme):
+            raise ValueError(f"this rule is already listed as {d.rule}")
     return scheme, meta
 
 

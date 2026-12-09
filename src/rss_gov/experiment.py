@@ -148,12 +148,15 @@ def key(study, scheme):
     new setting that is off changes no design's key."""
     config = study.config
     unset = mechanisms.Scheme(name=scheme.name).to_dict()
+    assumptions = dict(config["assumptions"])
+    if not scheme.fee_ada:  # how proposers meet a fee matters only where there is one
+        assumptions.pop("fee_halving_ada", None)
     blob = json.dumps(
         [
             (study.results / "calibration.json").read_text(),
             config["scenarios"],
             config["ranking_scenarios"],
-            config["assumptions"],
+            assumptions,
             config["programme"],
             config["ranking"]["short_epochs"],
             config["designs"]["seeds"],

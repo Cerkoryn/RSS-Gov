@@ -32,10 +32,11 @@ cap_ada: 20000000              # counted voting power is at most this
 min_delegators: 50
 ```
 
-The fields are those of the Propose page (`proposals.FIELDS`); a rule sets no budget.
-Run `rss-gov submit your.yaml`, which checks it and refuses a rule that is already
-listed, then `rss-gov run`, which simulates it at every budget, and `rss-gov report`. Or
-open a proposal issue with the YAML, and GitHub runs it.
+The fields are those of the Propose page (`proposals.FIELDS`); a rule sets no budget, and
+no fee (`fee_ada: true` only says a fee pays it). Run `rss-gov submit your.yaml`, which
+checks it and refuses a rule that is already listed, then `rss-gov run`, which simulates it
+at every budget (or every fee), and `rss-gov report`. Or open a proposal issue with the
+YAML, and GitHub runs it.
 
 ## A new building block
 

@@ -5,6 +5,8 @@ snapshot. This is where payability, capture by the largest DReps and the reward 
 splitting one identity into many show up. These numbers are exact properties of a rule.
 """
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 
@@ -109,6 +111,7 @@ def _constants(study):
         capital=float(study.config["sybil"]["newcomer_capital_ada"]),
         delegator_min=float(study.params.delegator_min_ada),
         epochs=int(study.epochs),
+        fee_halving=float(study.params.fee_halving_ada),
     )
 
 
@@ -145,23 +148,23 @@ def export(study):
 
 def analyse(study, schemes):
     """One row per scheme: who would be paid today, how much, and what splitting earns."""
-    rnd = snapshot(study)
+    today = snapshot(study)
     w = study.world
     c = _constants(study)
     deposit, capital, epochs = c["deposit"], c["capital"], c["epochs"]
     on_drep = w.acct_target >= 0
     unit = w.acct_ada[on_drep] / np.maximum(w.acct_count[on_drep], 1)
-    top10 = np.argsort(-rnd.power)[:10]
+    top10 = np.argsort(-today.power)[:10]
     rows = []
     for scheme in schemes:
         feasibility = scheme.feasibility()
-        power = mechanisms.voting_power(scheme, rnd.power, rnd.pledge)
+        power = mechanisms.voting_power(scheme, today.power, today.pledge)
         row = dict(
             scheme=scheme.name,
             budget_ada=scheme.budget_ada,
             fee_ada=scheme.fee_ada,
             pilot_testable=feasibility["pilot_testable"],
-            power_kept=float(power.sum() / rnd.power.sum()),
+            power_kept=float(power.sum() / today.power.sum()),
             paid_dreps=0,
             split_gain=0.0,
             newcomer_extra=0.0,
@@ -169,7 +172,9 @@ def analyse(study, schemes):
             fee_share=0.0,
         )
         if scheme.paid:
-            # A fee per action is counted at the average pace of closing actions in history.
+            # A fee per action is counted at the average pace of closing actions in history,
+            # less the proposals it puts off.
+            rnd = replace(today, actions=today.actions * model.proposals_made(scheme, study.params))
             pot = scheme.income(epochs, rnd.actions)
             award, yields = mechanisms.allocate(scheme, rnd, pot)
             paid = award[award > 0]

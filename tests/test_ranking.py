@@ -109,6 +109,21 @@ def test_a_design_inside_the_floor_loses_at_most_its_share_of_the_cost_with_weak
     assert looser.scheme.iloc[0] == "risky"  # losing all its cost is allowed: it leads
 
 
+def test_treasury_money_counts_for_more_than_a_fee_but_not_in_the_floor():
+    designs = inputs()
+    designs["gamed"]["treasury"] = 0.0  # paid by a proposer fee
+    for name, weight in [("buys", 1.5), ("gamed", 1.0)]:
+        plain, _ = ranking.score(designs[name], VALUE, 1.0)
+        dear, _ = ranking.score(designs[name], VALUE, 1.0, treasury=1.5)
+        spent = designs[name]["mean"][:, 3] * (1 + designs[name]["split"])
+        assert dear == pytest.approx(plain - (weight - 1) * spent)
+    table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE, treasury=1.5).set_index("scheme")
+    plain = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
+    assert (table.floor == plain.floor).all()  # the floor counts every ADA as one
+    assert table.loc["buys", "score"] < plain.loc["buys", "score"]
+    assert table.loc["gamed", "score"] == pytest.approx(plain.loc["gamed", "score"])
+
+
 def test_the_interval_comes_from_the_paired_seeds():
     designs = inputs()
     d = designs["buys"]
@@ -142,6 +157,7 @@ def test_config_values_are_ada_a_year_per_unit():
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
 def test_browser_ranking_matches_python(tmp_path):
     designs = inputs()
+    designs["gamed"]["treasury"] = 0.0  # paid by a proposer fee
     short = inputs(["high"])  # stands in for the first six months
     upper = np.triu_indices(len(SCENARIOS) * len(ranking.COLUMNS))
     one = np.triu_indices(len(ranking.COLUMNS))
@@ -150,6 +166,7 @@ def test_browser_ranking_matches_python(tmp_path):
             m=d["mean"].tolist(),
             c=d["cov"][upper].tolist(),
             s=d["split"],
+            t=d["treasury"],
             p=short[n]["mean"][0].tolist(),
             pc=short[n]["cov"][one].tolist(),
         )
@@ -159,11 +176,13 @@ def test_browser_ranking_matches_python(tmp_path):
     script = (
         f"const R = require({json.dumps(str(website.WEB / 'ranking.js'))});"
         f"const d = JSON.parse(require('fs').readFileSync({json.dumps(str(tmp_path / 'in.json'))}));"
-        f"console.log(JSON.stringify(R.table(d, {json.dumps(VALUE)}, 1.5, {ranking.SHAKE}, {json.dumps(RULE)})"
+        f"console.log(JSON.stringify(R.table(d, {json.dumps(VALUE)}, 1.5, {ranking.SHAKE}, {json.dumps(RULE)}, 1.3)"
         ".map((r) => ({ ...r, worthFrom: r.worthFrom === Infinity ? 'inf' : r.worthFrom }))));"
     )
     got = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
-    want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, short)
+    for n in short:
+        short[n]["treasury"] = designs[n]["treasury"]
+    want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, short, treasury=1.3)
     assert [r["name"] or "unpaid" for r in got] == list(want.scheme)
     for row, (_, ref) in zip(got, want.iterrows()):
         assert row["score"] == pytest.approx(ref.score, rel=1e-9)

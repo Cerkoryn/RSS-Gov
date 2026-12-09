@@ -344,7 +344,9 @@ def _ranking(study, table, info):
         "are ranked after all that do not. The values are judgements, not measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
         f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding two thirds of the power, "
-        f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing; ADA lost to "
+        f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing. Each ADA paid from "
+        f"the treasury counts as {ranking.treasury_weight(study.config):g} ADA of cost, each "
+        f"ADA from a proposer fee as one (the floor counts every ADA as one); ADA lost to "
         f"splitting counts {loss:g}× on top of the cost. Paying nothing scores 0; ± is the 95% "
         "interval over the same seeds for every design.",
         "",
@@ -374,6 +376,7 @@ def _budgets(study, table, info):
         (r for r, d in best.items() if d.kind == "grid"), key=lambda r: rank[best[r].name]
     )
     shown = [r for r, d in best.items() if d.kind != "grid"] + grid[:10]
+    shown += sorted({best[r].base for r in shown if best[r].base in best} - set(shown))
     shown.sort(key=lambda r: rank.get(best[r].name, 1e9))
     budgets = study.config["designs"]["budgets_ada"]
     out = pd.DataFrame(
@@ -388,16 +391,22 @@ def _budgets(study, table, info):
         out[f"{tag.upper()} a year"] = [
             _money(score[f"{r}_{tag}"]) if f"{r}_{tag}" in score else "" for r in shown
         ]
-    out["proposer fee"] = [
-        _money(score[best[r].name]) if best[r].scheme.fee_ada else "" for r in shown
+    out["proposer fee, per action"] = [
+        " · ".join(
+            f"{listing.budget_tag(d.scheme.fee_ada).upper()} {_money(score[d.name])}"
+            for d in sorted(rules[r], key=lambda d: d.scheme.fee_ada)
+            if d.scheme.fee_ada and d.name in score
+        )
+        for r in shown
     ]
     return [
         "## Every idea at every budget",
         "",
         "Net benefit with the `central` reactions, ADA a year, of each idea tried so far, "
-        "each proposal and the ten best rules of the grid, at each budget; a rule paid by a "
-        "proposer fee runs once. *Best rank*: the rank of its best budget in the ranking above. "
-        "An idea that leads nowhere stays here, so its trade-offs can be seen.",
+        "each proposal, the ten best rules of the grid and the grid rules the ideas change, at "
+        "each budget; a rule paid by a proposer fee runs at each fee instead. *Best rank*: the "
+        "rank of its best budget in the ranking above. An idea that leads nowhere stays here, "
+        "so its trade-offs can be seen.",
         "",
         _table(out),
         "",

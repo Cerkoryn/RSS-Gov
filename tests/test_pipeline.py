@@ -57,7 +57,8 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     listed = study.designs()
     names = {d.name for d in listed}
     grid = len(designs.grid_rules(study.config))
-    assert len(names) == (grid + len(IDEAS) - 1) * 2 + 1  # each rule at each budget; a fee once
+    fees = len(study.config["designs"]["fees_ada"])
+    assert len(names) == (grid + len(IDEAS) - 1) * 2 + fees  # each budget; each fee
     assert set(summary.scheme) == names | {experiment.BASELINE}
     seeds = dict((name, len(s)) for name, s in experiment.plan(study))
     for (name, scenario), group in summary.groupby(["scheme", "scenario"]):
@@ -75,8 +76,11 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert set(data["ranking"]["designs"]) == names
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
-    (fee,) = [d for d in data["designs"] if d["fee"]]
-    assert fee["fork"] and fee["refs"][-1]["url"].endswith("#paying-from-a-proposer-fee")
+    fee = [d for d in data["designs"] if d["fee"]]
+    assert len(fee) == fees and all(d["fork"] for d in fee)
+    assert all(
+        "methods.html#paying-from-a-proposer-fee" in [r["url"] for r in d["refs"]] for d in fee
+    )
     assert data["meta"]["epochs_per_year"] == model.EPOCHS_PER_YEAR
     folder = website.write(study)
     assert (folder / "index.html").exists() and (folder / "data.js").exists()

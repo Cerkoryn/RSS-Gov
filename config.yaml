@@ -47,6 +47,9 @@ assumptions:
   # minimum amount and no claiming. One deposit adds about 40 bytes to a transaction
   # (44 lovelace a byte) plus a share of its 0.155 ADA base fee.
   payout_fee_ada: 0.002     # delivery cost of one payment
+  # No proposer has paid a fee, so how many proposals one puts off is assumed: every this
+  # much ADA of fee halves the governance actions made (METHODS: paying from a proposer fee).
+  fee_halving_ada: 10000
 
 # How strongly behaviour reacts to money. One channel per trade-off, so a result can be
 # traced to the assumption it rests on. With every channel at zero, paying changes nothing.
@@ -171,6 +174,8 @@ ranking:
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold 2/3 of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of the power backed by pledge
   sybil_loss: 1.0
+  treasury_weight: 1.2     # an ADA paid from the treasury counts as 1.2 ADA of cost; an ADA
+                           # from a proposer fee counts as one (METHODS: who pays)
   short_epochs: 36         # six months: the same runs, read after their first half
   score: central
   floor: {scenario: low, cost_share: 0.5}
@@ -181,6 +186,9 @@ ranking:
 # `check_seeds` runs in every other scenario.
 designs:
   budgets_ada: [1000000, 2000000, 5000000, 10000000, 20000000]   # a year
+  # A rule paid by a proposer fee (`fee_ada: true`) runs at each of these instead, ADA per
+  # action: 1% to 10% of the 100,000 ADA deposit.
+  fees_ada: [1000, 5000, 10000]
   seeds: 100
   check_seeds: 10
   # The grid: every combination of these building blocks.
@@ -268,7 +276,9 @@ designs:
     - {name: delegator_even_yield, idea: One yield per ADA for delegators, whatever the pledge,
        base: by_pledge_skip30_d80_not70, rule: {delegator_mode: flat}}
     - {name: proposer_fee, idea: Pay from a fee on each governance action instead (hard fork),
-       sources: [cip1117, fee], base: by_pledge_skip30, rule: {fee_ada: 10000}}
+       sources: [cip1117, fee], base: by_pledge_skip30, rule: {fee_ada: true}}
+    - {name: proposer_fee_delegators, idea: Pay DReps and delegators from a fee on each governance action (hard fork),
+       sources: [cip1117, fee], base: by_pledge_skip30_d80_not70, rule: {fee_ada: true}}
 
 # Where ideas come from, cited on the site: a title and a link.
 sources:
@@ -284,6 +294,7 @@ sources:
   pledge: ["Brünjes et al.: Reward Sharing Schemes for Stake Pools (pledge)", "https://arxiv.org/abs/1807.11218"]
   own: ["How it works: the building blocks", "methods.html#the-building-blocks"]
   fee: ["How it works: paying from a proposer fee", "methods.html#paying-from-a-proposer-fee"]
+  benefit: ["The benefit principle: those who use a service pay for it", "https://en.wikipedia.org/wiki/Benefit_principle"]
 
 # The results site (`rss-gov site`), published on GitHub Pages.
 site:
