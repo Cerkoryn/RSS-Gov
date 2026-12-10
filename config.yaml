@@ -40,7 +40,10 @@ calibration:
 assumptions:
   vote_cost_ada: 50         # effort of one considered vote; also the unit for a DRep's upkeep
   rationale_cost_ada: 100   # extra effort of publishing a rationale
-  max_yield_pp: 50          # delegators ignore yield beyond this many points a year
+  # Stake pools, where the pull of yield was measured, offered about 3 points a year at most.
+  # Beyond that nothing is measured: more yield is taken to always pull more, but each
+  # further point by less than the last.
+  yield_seen_pp: 3
   hazard_cap: 10            # pay raises an account's re-delegation rate at most this many times
   entry_cap: 8              # and the rate of DRep registrations likewise
   # Payments are CIP-159 direct deposits into reward accounts, scripted in batches: no
@@ -159,8 +162,8 @@ sybil:
 # One score to rank designs by: net benefit in ADA a year over the programme with the
 # central reactions (`score`). An average over the reactions would mostly be what the
 # strongest give. Beside it stands the same over the first `short_epochs` (six months).
-# With the weakest reactions (`floor`) a design may lose at most `cost_share` of its yearly
-# cost; designs that lose more rank after all that do not. What an improvement is worth is
+# A design that with the weakest reactions (`floor`) loses more than `cost_share` of its
+# yearly cost is marked; the mark does not change its rank. What an improvement is worth is
 # a judgement, not a measurement: these are starting values, and the site lets anyone
 # change them. They give each axis's plausible range (participation -5 to +20 points,
 # decentralisation -5 to +15 DReps, skin in the game -0.5 to +5 points) the worth of the

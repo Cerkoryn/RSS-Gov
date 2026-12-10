@@ -23,10 +23,11 @@
     "delegator_min_ada": 100,
     "vote_cost_ada": 50,
     "rationale_cost_ada": 100,
-    "max_yield_pp": 50,
+    "yield_seen_pp": 3,
     "entry_cap": 8,
     "hazard_cap": 10,
-    "payout_fee_ada": 0.002
+    "payout_fee_ada": 0.002,
+    "fee_halving_ada": 10000
   },
   "detail": {
     "voting": {
@@ -203,10 +204,11 @@
       "delegator_min_ada": 100,
       "vote_cost_ada": 50,
       "rationale_cost_ada": 100,
-      "max_yield_pp": 50,
+      "yield_seen_pp": 3,
       "entry_cap": 8,
       "hazard_cap": 10,
-      "payout_fee_ada": 0.002
+      "payout_fee_ada": 0.002,
+      "fee_halving_ada": 10000
     },
     "detail": {
       "voting": {

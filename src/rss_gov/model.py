@@ -52,7 +52,7 @@ class Params:
     delegator_min_ada: float = 100.0
     vote_cost_ada: float = 50.0
     rationale_cost_ada: float = 100.0
-    max_yield_pp: float = 50.0
+    yield_seen_pp: float = 3.0  # yields up to this were measured; beyond, each point pulls less
     entry_cap: float = 8.0  # registrations rise to at most this multiple of the fitted rate
     hazard_cap: float = 10.0  # an account's re-delegation rate, likewise
     payout_fee_ada: float = 0.002  # cost of one payment: a CIP-159 direct deposit
@@ -132,6 +132,15 @@ class World:
     @property
     def action_rate(self):
         return float(max(self.closes.mean(), 0.05))
+
+
+def yield_pull(yield_pp, params):
+    """Points of yield as delegators feel them: every point in full up to `yield_seen_pp`, the
+    most that stake pools offered; beyond it more yield always pulls more, but each point by
+    less than the last (a logarithm that leaves at the same slope)."""
+    seen = params.yield_seen_pp
+    y = np.maximum(yield_pp, 0)
+    return np.where(y <= seen, y, seen * (1 + np.log(np.maximum(y, seen) / seen)))
 
 
 def proposals_made(scheme, params):
@@ -675,7 +684,7 @@ def _move(
         # A typical paying DRep's yield, against what the account earns where it is now.
         reference = np.average(yield_pp[paying], weights=delegated[paying] + 1e-9)
         current = np.where(target >= 0, yield_pp[np.maximum(target, 0)], 0.0)
-        gain = np.clip(reference - current, 0, params.max_yield_pp)
+        gain = yield_pull(reference - current, params)
         hazard = hazard * np.minimum(params.hazard_cap, 1 + scenario.delegator_response * gain)
     moving = (u_move < hazard) & (acct_ada > 0)
     if not moving.any():
@@ -696,8 +705,7 @@ def _move(
         # Every mover of a size class faces the same odds. Under a flat delegator yield
         # the paying DReps are simply more attractive by a common factor.
         if responsive:
-            capped = np.minimum(yield_pp[live], params.max_yield_pp)
-            base = base * np.exp(scenario.delegator_response * capped)
+            base = base * np.exp(scenario.delegator_response * yield_pull(yield_pp[live], params))
         for is_large in (True, False):
             movers = np.flatnonzero(moving & (large == is_large))
             share = params.abstain_large if is_large else params.abstain_small
@@ -726,9 +734,7 @@ def _move(
             (1 - abstain[chunk] - params.no_confidence_share)[:, None], base[None, :], out=to_dreps
         )
         offered = pool[None, pays] / (power_now[None, pays] + unit[chunk][:, None])
-        to_dreps[:, pays] *= np.exp(
-            scenario.delegator_response * np.minimum(offered, params.max_yield_pp)
-        )
+        to_dreps[:, pays] *= np.exp(scenario.delegator_response * yield_pull(offered, params))
         cdf = np.cumsum(weights, axis=1)
         choice = (cdf < (u_pick[chunk] * cdf[:, -1])[:, None]).sum(axis=1)
         choice = np.minimum(choice, len(codes) - 1)

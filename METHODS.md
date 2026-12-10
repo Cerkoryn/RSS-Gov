@@ -177,11 +177,15 @@ that moment; none builds up on its own.
 
 **With rewards** (`delegator_response`), only when a rule pays delegators, they chase
 yield in two ways. An account earning less than a typical paying DRep offers becomes more
-likely to move: at the central strength, twice as likely when the gap is one point a year,
-and never more than ten times. And a mover favours DReps that pay more: at the central
-strength one point of yield a year makes a DRep about 2.7 times as likely to be chosen. When
-a DRep shares a fixed award with its delegators, each newcomer lowers the yield for the
-next, so movers are taken in small batches and the yields are updated in between.
+likely to move: at the central strength, about 1.3 times as likely when the gap is one point
+a year, and never more than ten times. And a mover favours DReps that pay more: at the central
+strength one point of yield a year makes a DRep about 1.3 times as likely to be chosen.
+Yields are felt in full up to 3 points a year, about the most stake pools have offered. Beyond
+that more yield always pulls more, but each further point by less than the last: at the
+central strength a DRep offering 3 points is 2.3 times as likely to be chosen as one offering
+none, one offering 10 points 6.4 times and one offering 50 points 25 times. When a DRep shares
+a fixed award with its delegators, each newcomer lowers the yield for the next, so movers are
+taken in small batches and the yields are updated in between.
 
 Delegators do not react to what a DRep itself is paid, except through the reach the DRep
 buys with it.
@@ -772,7 +776,12 @@ stake-weighted average, as the model's move rate is. Both intervals resample who
 accounts. Pools are chosen for yield and DReps mostly for other reasons, and pool yields
 differ by less than a point among most pools, so the estimates are likely upper bounds for
 DReps, valid within the range of yields the pools offered; the report shows them beside
-the scenario values. The scenarios take theirs from the choice, by a rule fixed before the
+the scenario values. Rules that pay delegators of small DReps can offer far more than any
+pool did, where nothing is measured. There the model does not extend the estimate in full:
+a yield `y` above `yield_seen_pp` (3) is felt as `3 × (1 + log(y / 3))`, which leaves the
+measured range without a jump or a kink and keeps growing, ever more slowly. The 3 comes
+from the pools; the shape beyond it is a judgement. A straight line would make a DRep
+offering 50 points over a million times as likely to be chosen. The scenarios take theirs from the choice, by a rule fixed before the
 estimate was first seen: `high` at the estimate, `central` at half and `low` at a quarter
 (had it been 2 or more, the earlier 0.5, 1 and 2 would have stood). The model uses one
 strength for choosing and for leaving; pool delegators leave a pool that pays less more
@@ -893,12 +902,15 @@ Only one design can be tried at a time, so designs are put in order by one score
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
-- *The floor*: with the `low` reactions a design may lose at most a stated share of its
-  yearly cost (`ranking.floor`, 50%). Designs that lose more are ranked after every design
-  that does not, and marked. With weak reactions nearly every paid design is a net cost, so
-  the floor asks how much of the money is wasted if reactions turn out weak, not whether it
-  pays off. It counts every ADA as one, whoever pays. `low` is a harsh case: its reaction to yield is a quarter of what stake-pool
-  delegators show when choosing a pool. `high` is shown as the upside.
+- *Big loss if weak*: a design that with the `low` reactions loses more than a
+  stated share of its yearly cost (`ranking.floor`, 50%) is marked. With weak reactions nearly
+  every paid design is a net cost, so the mark says how much of the money is wasted if
+  reactions turn out weak, not whether it pays off. It counts every ADA as one, whoever pays.
+  The mark does not change the rank. Until R19 it did: designs that lost more came after all
+  the others. But `low` is itself an assumption, a harsh one (its reaction to yield is a
+  quarter of what stake-pool delegators show when choosing a pool), and a cut-off put designs
+  that lost slightly more than half far below ones that lost slightly less. `high` is shown as
+  the upside.
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
   beside the score: what an interim review would see. The two can put designs in
@@ -933,9 +945,8 @@ comes from the spread across seeds. Three checks show how firm the order is:
   the worst scenario alone is not used: it favours paying nothing whenever the weakest
   reaction makes every paid design a net cost.
 - *Shaken values*: every value, and `sybil_loss`, is moved at random by up to 50% either
-  way, 2,000 times, and the share of draws in which each design ranks first (inside the
-  floor, with the score, at those values) is reported, in
-  the spirit of stochastic multicriteria acceptability analysis
+  way, 2,000 times, and the share of draws in which each design ranks first is
+  reported, in the spirit of stochastic multicriteria acceptability analysis
   ([Lahdelma and Salminen 2001](https://doi.org/10.1287/opre.49.3.444.11220)).
 - *Scaled values*: every gain's value is multiplied by the same factor. A design's net
   benefit is then a straight line in that factor; where it crosses zero is the share of the

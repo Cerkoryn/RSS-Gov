@@ -10,9 +10,9 @@ worth its cost at those values.
 Designs are ranked over the programme, a year: pledge, delegation and registrations take
 time to move, and a programme worth trying is one worth keeping. The score is the net
 benefit with the central reactions, not an average over reactions: an average is mostly
-what the strongest reactions give. With the weakest reactions a design must not lose more
-than a stated share of its cost (`floor`), counted in plain ADA whoever pays; designs that
-do are ranked after all those that do not. The strongest reactions show the upside. Beside
+what the strongest reactions give. A design that with the weakest reactions loses more than a
+stated share of its cost (`floor`), counted in plain ADA whoever pays, is marked; the mark does
+not move it in the order. The strongest reactions show the upside. Beside
 the score stands the net benefit over the first six months of the same runs
 (`short_epochs`, `short`), what an interim review would see.
 
@@ -111,11 +111,11 @@ def passes(by_scenario, cost, rule):
 def table(
     designs, value, sybil_loss, scenarios, rule, short=None, draws=2000, seed=0, treasury=1.0
 ):
-    """Every design ranked, with paying nothing as a row at zero: first those inside the floor,
-    by net benefit with the central reactions (`score`), then those outside it. `treasury`:
-    what an ADA from the treasury counts as; the floor counts every ADA as one.
+    """Every design ranked by net benefit with the central reactions (`score`), with paying
+    nothing as a row at zero. `treasury`: what an ADA from the treasury counts as; the floor
+    counts every ADA as one.
 
-    `ci`: the score's 95% half-interval. `floor`: inside the floor. `short`, `short_ci`: the
+    `ci`: the score's 95% half-interval. `floor`: inside the floor, a mark only. `short`, `short_ci`: the
     net benefit over the first six months with the score's reactions, where it was run
     (`short` holds its inputs).
     `behind`: the most it falls short of the best design in any one scenario (regret).
@@ -151,19 +151,13 @@ def table(
         frame["worth_from"] = np.where(gains > 0, paid / gains, np.inf)
     frame.loc[frame.scheme == BASELINE, "worth_from"] = np.nan
     shake = np.random.default_rng(seed).uniform(1 - SHAKE, 1 + SHAKE, (draws, 4))
-    # scores[d, s, i]: design d, scenario s, draw i; the floor counts every ADA as one
-    gains = np.einsum("dsj,ij->dsi", means[:, :, :3] * value, shake[:, :3])
-    spent = means[:, :, 3:4] * (1 + sybil_loss * split[:, None, None] * shake[None, None, :, 3])
-    scores = gains - weight[:, None, None] * spent
-    floor = np.moveaxis(gains - spent, 2, 0)
-    inside = passes(floor, np.broadcast_to(cost, (draws, *cost.shape)), rule)
-    top = np.where(inside.T, scores[:, rule["score"]], -np.inf).argmax(axis=0)
+    gains = (central[:, :3] * value) @ shake[:, :3].T  # design x draw
+    spent = central[:, 3:4] * (1 + sybil_loss * split[:, None] * shake[:, 3])
+    top = (gains - weight[:, None] * spent).argmax(axis=0)
     frame["first"] = np.bincount(top, minlength=len(frame)) / draws
     # equal scores (two rules that pay the same) are put in order of name, as in web/ranking.js
     frame["key"] = frame.scheme.where(frame.scheme != BASELINE, "")
-    frame = frame.sort_values(
-        ["floor", "score", "key"], ascending=[False, False, True], kind="stable"
-    )
+    frame = frame.sort_values(["score", "key"], ascending=[False, True], kind="stable")
     return frame.drop(columns="key").reset_index(drop=True)
 
 

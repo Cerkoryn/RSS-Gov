@@ -32,7 +32,7 @@ LAG = 2  # a delegation made in epoch t is in the stake snapshot of epoch t + 2
 TRAIL = 18  # epochs of realised return the check averages
 ALTERNATIVES = 200  # pools drawn at random beside the chosen one (consistent for a logit)
 BOOTSTRAPS = 200
-MAX_ROS = 50.0  # points a year, as max_yield_pp
+MAX_ROS = 50.0  # points a year; only outliers of near-empty pools pass it
 FLOOR_ADA = 1000.0  # as power_floor_ada: keeps an empty pool choosable
 GRID = np.arange(0, 5.001, 0.1)  # values of r tried for the leaving rate, then refined
 

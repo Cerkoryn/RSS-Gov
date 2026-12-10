@@ -312,11 +312,15 @@ that moment; none builds up on its own.</p>
 </ul>
 <p><strong>With rewards</strong> (<code>delegator_response</code>), only when a rule pays delegators, they chase
 yield in two ways. An account earning less than a typical paying DRep offers becomes more
-likely to move: at the central strength, twice as likely when the gap is one point a year,
-and never more than ten times. And a mover favours DReps that pay more: at the central
-strength one point of yield a year makes a DRep about 2.7 times as likely to be chosen. When
-a DRep shares a fixed award with its delegators, each newcomer lowers the yield for the
-next, so movers are taken in small batches and the yields are updated in between.</p>
+likely to move: at the central strength, about 1.3 times as likely when the gap is one point
+a year, and never more than ten times. And a mover favours DReps that pay more: at the central
+strength one point of yield a year makes a DRep about 1.3 times as likely to be chosen.
+Yields are felt in full up to 3 points a year, about the most stake pools have offered. Beyond
+that more yield always pulls more, but each further point by less than the last: at the
+central strength a DRep offering 3 points is 2.3 times as likely to be chosen as one offering
+none, one offering 10 points 6.4 times and one offering 50 points 25 times. When a DRep shares
+a fixed award with its delegators, each newcomer lowers the yield for the next, so movers are
+taken in small batches and the yields are updated in between.</p>
 <p>Delegators do not react to what a DRep itself is paid, except through the reach the DRep
 buys with it.</p>
 <h3 id="pledge">Pledge<a class="headerlink" href="#pledge" title="Permanent link">#</a></h3>
@@ -1067,7 +1071,12 @@ stake-weighted average, as the model's move rate is. Both intervals resample who
 accounts. Pools are chosen for yield and DReps mostly for other reasons, and pool yields
 differ by less than a point among most pools, so the estimates are likely upper bounds for
 DReps, valid within the range of yields the pools offered; the report shows them beside
-the scenario values. The scenarios take theirs from the choice, by a rule fixed before the
+the scenario values. Rules that pay delegators of small DReps can offer far more than any
+pool did, where nothing is measured. There the model does not extend the estimate in full:
+a yield <code>y</code> above <code>yield_seen_pp</code> (3) is felt as <code>3 × (1 + log(y / 3))</code>, which leaves the
+measured range without a jump or a kink and keeps growing, ever more slowly. The 3 comes
+from the pools; the shape beyond it is a judgement. A straight line would make a DRep
+offering 50 points over a million times as likely to be chosen. The scenarios take theirs from the choice, by a rule fixed before the
 estimate was first seen: <code>high</code> at the estimate, <code>central</code> at half and <code>low</code> at a quarter
 (had it been 2 or more, the earlier 0.5, 1 and 2 would have stood). The model uses one
 strength for choosing and for leaving; pool delegators leave a pool that pays less more
@@ -1179,12 +1188,15 @@ so GitHub's runners reuse them.</p>
 <li>The score is the net benefit with the <code>central</code> reactions (<code>ranking.score</code>). A mean over
   <code>low</code>, <code>central</code> and <code>high</code> would mostly be what <code>high</code> gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.</li>
-<li><em>The floor</em>: with the <code>low</code> reactions a design may lose at most a stated share of its
-  yearly cost (<code>ranking.floor</code>, 50%). Designs that lose more are ranked after every design
-  that does not, and marked. With weak reactions nearly every paid design is a net cost, so
-  the floor asks how much of the money is wasted if reactions turn out weak, not whether it
-  pays off. It counts every ADA as one, whoever pays. <code>low</code> is a harsh case: its reaction to yield is a quarter of what stake-pool
-  delegators show when choosing a pool. <code>high</code> is shown as the upside.</li>
+<li><em>Big loss if weak</em>: a design that with the <code>low</code> reactions loses more than a
+  stated share of its yearly cost (<code>ranking.floor</code>, 50%) is marked. With weak reactions nearly
+  every paid design is a net cost, so the mark says how much of the money is wasted if
+  reactions turn out weak, not whether it pays off. It counts every ADA as one, whoever pays.
+  The mark does not change the rank. Until R19 it did: designs that lost more came after all
+  the others. But <code>low</code> is itself an assumption, a harsh one (its reaction to yield is a
+  quarter of what stake-pool delegators show when choosing a pool), and a cut-off put designs
+  that lost slightly more than half far below ones that lost slightly less. <code>high</code> is shown as
+  the upside.</li>
 <li><em>Over six months</em>: the net benefit over the programme's first 36 epochs
   (<code>ranking.short_epochs</code>) of the same runs, with the <code>central</code> reactions, is reported
   beside the score: what an interim review would see. The two can put designs in
@@ -1216,9 +1228,8 @@ comes from the spread across seeds. Three checks show how firm the order is:</p>
   the worst scenario alone is not used: it favours paying nothing whenever the weakest
   reaction makes every paid design a net cost.</li>
 <li><em>Shaken values</em>: every value, and <code>sybil_loss</code>, is moved at random by up to 50% either
-  way, 2,000 times, and the share of draws in which each design ranks first (inside the
-  floor, with the score, at those values) is reported, in
-  the spirit of stochastic multicriteria acceptability analysis
+  way, 2,000 times, and the share of draws in which each design ranks first is
+  reported, in the spirit of stochastic multicriteria acceptability analysis
   (<a href="https://doi.org/10.1287/opre.49.3.444.11220">Lahdelma and Salminen 2001</a>).</li>
 <li><em>Scaled values</em>: every gain's value is multiplied by the same factor. A design's net
   benefit is then a straight line in that factor; where it crosses zero is the share of the
@@ -1314,7 +1325,7 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=a73099abd0"></script>
+<script src="data.js?v=0830d4a08e"></script>
 <script src="common.js?v=3969813d3a"></script>
 </body>
 </html>

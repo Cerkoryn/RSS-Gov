@@ -47,9 +47,9 @@ const Ranking = (() => {
     return Array.from({ length: n }, () => [0, 0, 0, 0].map(() => 1 - shake + 2 * shake * next()));
   }
 
-  // Every design ranked, paying nothing (name null) as a row at zero: first those inside the
-  // floor, by net benefit in the score's scenario, then those outside it.
-  // floor: inside the floor. short, shortCi: net benefit over the first six months, if run.
+  // Every design ranked by net benefit in the score's scenario, paying nothing (name null) as
+  // a row at zero.
+  // floor: inside the floor, a mark only. short, shortCi: net benefit over the first six months, if run.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
@@ -77,10 +77,10 @@ const Ranking = (() => {
     for (const f of draws(n, shake)) {
       let top = 0, topScore = -Infinity;
       means.forEach((m, i) => {
-        const gains = m.map((a) => a[0] * value[0] * f[0] + a[1] * value[1] * f[1] + a[2] * value[2] * f[2]);
-        const spent = m.map((a) => a[3] * (1 + loss * split[i] * f[3]));
-        const by = gains.map((g, s) => g - weight[i] * spent[s]);
-        if (inside(gains.map((g, s) => g - spent[s]), m.map((a) => a[3]), rule) && by[rule.score] > topScore) { topScore = by[rule.score]; top = i; }
+        const a = m[rule.score];
+        const gains = a[0] * value[0] * f[0] + a[1] * value[1] * f[1] + a[2] * value[2] * f[2];
+        const net = gains - weight[i] * a[3] * (1 + loss * split[i] * f[3]);
+        if (net > topScore) { topScore = net; top = i; }
       });
       first[top]++;
     }
@@ -92,7 +92,7 @@ const Ranking = (() => {
     });
     // equal scores (two rules that pay the same) are put in order of name, as in ranking.py
     const key = (r) => r.name ?? "";
-    return rows.sort((p, q) => (q.floor - p.floor) || (q.score - p.score) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
+    return rows.sort((p, q) => (q.score - p.score) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
   }
 
   return { score, table, costWeight };

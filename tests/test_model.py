@@ -381,6 +381,15 @@ def test_each_candidate_weighs_registering_by_its_own_pay(world, params):
     assert entrants(0, 1.0) > entrants(10_000, 1.0)
 
 
+def test_yield_is_felt_in_full_only_as_far_as_it_was_measured(params):
+    felt = model.yield_pull(np.array([-1, 0, 1, 3, 3.001, 5, 9, 200]), params)
+    assert params.yield_seen_pp == 3
+    np.testing.assert_allclose(felt[:4], [0, 0, 1, 3])
+    assert felt[4] - felt[3] == pytest.approx(0.001, rel=0.01)  # no jump or kink at 3
+    assert 1 > (felt[5] - felt[3]) / 2 > (felt[6] - felt[5]) / 4 > 0  # then less and less
+    assert felt[7] > felt[6]  # but always more
+
+
 def test_the_caps_on_reactions_are_assumptions(world, params):
     scheme = mechanisms.Scheme(name="m", budget_ada=2e6)
     scenario = model.Scenario("s", drep_response=2.0)

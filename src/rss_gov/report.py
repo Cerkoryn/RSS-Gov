@@ -313,6 +313,7 @@ def _ranking(study, table, info):
             "idea": [info[n].idea if n in info else "" for n in rows.scheme],
             f"`{score}`": [f"{_money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)],
             **{f"`{s}`": [_money(v) for v in rows[s]] for s in scenarios if s != score},
+            "big loss if weak": ["" if ok else "yes" for ok in rows.floor],
             f"first {study.short_epochs} epochs": [
                 "" if np.isnan(v) else _money(v) for v in rows.short
             ],
@@ -339,14 +340,15 @@ def _ranking(study, table, info):
         "One score per design: what its gains are worth at the values in `config.yaml` "
         "(`ranking`), minus its cost and what one actor could take by splitting into many "
         f"DReps, in ADA a year, with the `{score}` reactions, over the programme "
-        f"({study.epochs} epochs). With the weakest reactions (`{floor['scenario']}`) a design "
-        f"may lose at most {floor['cost_share']:.0%} of its yearly cost; designs that lose more "
-        "are ranked after all that do not. The values are judgements, not measurements: "
+        f"({study.epochs} epochs). *Big loss if weak* marks a design that with the weakest "
+        f"reactions (`{floor['scenario']}`) loses more than {floor['cost_share']:.0%} of its "
+        "yearly cost; the mark does not change its rank. The values are judgements, not "
+        "measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
         f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding two thirds of the power, "
         f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing. Each ADA paid from "
         f"the treasury counts as {ranking.treasury_weight(study.config):g} ADA of cost, each "
-        f"ADA from a proposer fee as one (the floor counts every ADA as one); ADA lost to "
+        f"ADA from a proposer fee as one (the mark counts every ADA as one); ADA lost to "
         f"splitting counts {loss:g}× on top of the cost. Paying nothing scores 0; ± is the 95% "
         "interval over the same seeds for every design.",
         "",
@@ -357,7 +359,7 @@ def _ranking(study, table, info):
         f"*First*: how often it ranks first when every value moves by up to {ranking.SHAKE:.0%} "
         "either way.",
         "",
-        f"{len(table) - 1} designs, {inside} inside the floor; the top {TOP}:",
+        f"{len(table) - 1} designs, {len(table) - 1 - inside} with a big loss if weak; the top {TOP}:",
         "",
         _table(shown),
         "",

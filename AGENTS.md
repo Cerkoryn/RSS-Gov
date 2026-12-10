@@ -19,7 +19,7 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
       designs.py           every design: the grid of blocks, ideas, proposals, at every
                            budget; each rule as a sentence
       experiment.py        axes, seeds, scenarios, paired comparisons; `run` and its cache
-      ranking.py           net benefit: the score, the floor, the checks of the order
+      ranking.py           net benefit: the score, the mark for big losses, the checks of the order
       metrics.py           concentration measures and intervals
       report.py            results/report.md and figures
       website.py           results/site/: the pages, data.js, METHODS.md rendered

@@ -12,7 +12,7 @@ from rss_gov import ranking, website
 
 SCENARIOS = ["low", "central", "high"]
 VALUE = [1e8, 1.25e6, 4.5e8]  # ADA a year per unit: participation share, DRep, backing share
-RULE = dict(score=1, floor=0, share=0.25)  # score in central; in low lose at most 25% of cost
+RULE = dict(score=1, floor=0, share=0.25)  # score in central; marked if low loses over 25% of cost
 
 
 def runs(seeds=30):
@@ -86,27 +86,27 @@ def test_net_benefit_is_gains_at_the_stated_values_minus_cost_and_what_splitting
     # +1 point of participation, -1 DRep, no pledge change; 2M ADA cost plus 0.8M taken by splitting
     assert by == pytest.approx([1e6 - 1.25e6 - 2e6 - 0.8e6] * 3)
     assert half == pytest.approx([0, 0, 0], abs=1e-3)
-    # the score is the central net benefit; inside the floor first, paying nothing at zero
+    # ranked by the central net benefit alone, paying nothing at zero
     table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
     assert table.loc["risky", "score"] > table.loc["buys", "score"] > 0
-    assert list(table.index) == ["buys", "unpaid", "risky", "gamed"]
+    assert list(table.index) == ["risky", "buys", "unpaid", "gamed"]
     assert table.loc["buys", "floor"] and not table.loc["risky", "floor"]
     assert table.loc["unpaid", "score"] == 0 and np.isnan(table.loc["unpaid", "worth_from"])
     # gains worth k times as much: the break-even k is where the central score crosses zero
     k = table.loc["buys", "worth_from"]
     assert ranking.score(designs["buys"], VALUE, 1.0, k=k)[0][1] == pytest.approx(0, abs=1)
     assert table["first"].sum() == pytest.approx(1)
-    assert table.loc["risky", "first"] == 0  # never first: outside the floor whatever the values
+    assert table.loc["risky", "first"] > 0.5  # a big loss if reactions are weak moves no rank
 
 
-def test_a_design_inside_the_floor_loses_at_most_its_share_of_the_cost_with_weak_reactions():
+def test_a_big_loss_with_weak_reactions_marks_a_design_and_does_not_move_it():
     designs = inputs()
     table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
     for name in designs:
         cost = designs[name]["mean"][0, 3]
         assert table.loc[name, "floor"] == (table.loc[name, "low"] >= -0.25 * cost)
     looser = ranking.table(designs, VALUE, 1.0, SCENARIOS, dict(RULE, share=1.0))
-    assert looser.scheme.iloc[0] == "risky"  # losing all its cost is allowed: it leads
+    assert looser.floor.sum() > table.floor.sum() and list(looser.scheme) == list(table.index)
 
 
 def test_treasury_money_counts_for_more_than_a_fee_but_not_in_the_floor():
