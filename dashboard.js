@@ -334,7 +334,7 @@ function rankList(rows) {
     "Each design's gains, at the weights on the right, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
     `Every design is run for ${MONTHS(D.meta.epochs)} months (${D.meta.epochs} epochs) on the same ${num(D.meta.seeds, 0)} random runs for each reaction: pledge, delegation and new DReps take time to move. Hover over a design for its first ${MONTHS(D.meta.short_epochs)} months.`,
     "Weak, medium and strong: the same under each reaction to rewards. The ranking uses the medium one; ± is its 95% interval.",
-    `With weak reactions a design may lose at most ${pct(NET.floor.cost_share)} of its yearly cost. Designs that lose more are ranked after all the others, marked “Fails with weak reactions”.`,
+    `“Big loss if weak” marks a design that with weak reactions loses more than ${pct(NET.floor.cost_share)} of its yearly cost. The mark does not change its rank: how strongly people would react is not known.`,
     "The numbers are ranks among all designs; the filters above only hide rows.",
   ]);
   const v = state.rank;
@@ -360,7 +360,7 @@ function rankList(rows) {
     if (s) {
       const sub = h("span", { className: "m" }, nm, pays(s));
       if (s.fork) h("span", { className: "tag" }, sub, "Needs another hard fork");
-      if (!r.floor) h("span", { className: "tag", title: `Loses more than ${pct(NET.floor.cost_share)} of its cost with weak reactions` }, sub, "Fails with weak reactions");
+      if (!r.floor) h("span", { className: "tag", title: `Loses more than ${pct(NET.floor.cost_share)} of its cost with weak reactions` }, sub, "Big loss if weak");
     }
     for (const q of r.by) h("span", { className: "sc" + (q < 0 ? " neg" : "") }, b, s ? signed(q) : "0");
     const bar = h("span", { className: "nbar" }, b);
@@ -708,7 +708,7 @@ function detail() {
   const r = ranked().by[s.name];
   h("p", { className: "small", style: "margin:8px 0 0" }, host,
     `Ranks ${r.rank} of ${DES.length} by net benefit over ${MONTHS(D.meta.epochs)} months, at the weights in the ranking: ${signed(r.score)} ADA a year (±${ada(r.ci)}) with medium reactions` +
-    (r.floor ? "." : `, but it loses more than ${pct(NET.floor.cost_share)} of its cost with weak reactions, so it is ranked after every design that does not.`));
+    (r.floor ? "." : `, but it loses more than ${pct(NET.floor.cost_share)} of its cost with weak reactions.`));
 
   // what it would take
   section(host, "What it would take");
