@@ -73,7 +73,8 @@ class Koios:
                 break
             except urllib.error.HTTPError as error:
                 if error.code not in (429, 500, 502, 503, 504) or attempt == 7:
-                    raise RuntimeError(f"Koios {error.code} for {endpoint}") from None
+                    said = error.read()[:300].decode(errors="replace")
+                    raise RuntimeError(f"Koios {error.code} for {endpoint}: {said}") from None
                 wait = _seconds(error.headers.get("retry-after"), 2 ** (attempt + 1))
                 self.log(f"  Koios {error.code} on {endpoint}; retrying in {min(wait, 120):.0f}s")
             except (urllib.error.URLError, TimeoutError):
@@ -318,9 +319,12 @@ def delegator_rows(k, drep, count):
     body = list(first)
     for i in range(1, SAMPLE_PAGES):
         offset = (count * i // SAMPLE_PAGES) // PAGE * PAGE
-        body += k.page(
-            "drep_delegators", select | {"limit": PAGE, "offset": offset, "order": order}
-        )
+        page = {"limit": PAGE, "offset": offset, "order": order}
+        # Koios refuses offsets far into a list: past the middle, the same page is counted
+        # from the end.
+        if count - PAGE - offset < offset:
+            page |= {"offset": count - PAGE - offset, "order": "stake_address.desc"}
+        body += k.page("drep_delegators", select | page)
     body = [r for r in body if int(r["amount"]) < 10 ** (TAIL_DIGITS - 1)]
     weight = max(1.0, (count - len(tail)) / max(1, len(body)))
     return tidy(tail) + tidy(body, weight)

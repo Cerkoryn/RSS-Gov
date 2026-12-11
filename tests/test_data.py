@@ -37,6 +37,32 @@ def test_a_pull_never_mixes_epochs(tmp_path, monkeypatch):
     assert not any((tmp_path / "raw").iterdir())
 
 
+def test_long_lists_are_sampled_without_paging_far_into_them():
+    """Koios refuses large offsets, so a page past the middle is counted from the end."""
+    accounts = [dict(stake_address=f"s{i:06}", epoch_no=600, amount="5") for i in range(20_400)]
+
+    class Fake(koios.Koios):
+        def __init__(self):
+            self.offsets = []
+
+        def count(self, endpoint, params):
+            return len(accounts)
+
+        def page(self, endpoint, params=None, body=None):
+            if "amount" in params:  # the large accounts, fetched apart: none here
+                return []
+            self.offsets.append(params["offset"])
+            rows = accounts[::-1] if params["order"].endswith("desc") else accounts
+            return rows[params["offset"] :][: params["limit"]]
+
+    k = Fake()
+    rows = koios.delegator_rows(k, "drep_always_abstain", None)
+    want = [i for start in (0, 6000, 13_000) for i in range(start, start + 1000)]
+    assert sorted(int(r[1][1:]) for r in rows) == want
+    assert max(k.offsets) < len(accounts) / 2
+    assert sum(r[4] for r in rows) == pytest.approx(len(accounts))
+
+
 def test_epoch_arithmetic():
     assert koios.epoch_of(koios.SHELLEY_START) == 208
     assert koios.epoch_of(koios.SHELLEY_START + 432000 * 10 + 5) == 218
