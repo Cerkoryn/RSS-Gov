@@ -722,6 +722,11 @@ State: every DRep with voting power, and about 64,000 account rows that stand fo
 - Ratification follows the ledger rule for DReps: yes power over active power, with
   non-voters counted as no, abstain votes and inactive DReps removed, and no-confidence
   ADA counted as no. On history this rule alone reproduces 119 of 120 outcomes.
+- Two known errors, left in until new chain data makes every design run again anyway. On a motion
+  of no confidence, no-confidence ADA should count as yes; the data has no such motion, so no run
+  is affected. And where a rule pays a fixed number of DReps, one that works out what voting or
+  more pledge would earn it still counts the DRep whose place it would take; in the designs
+  checked, that moves the incentive by at most 0.5%.
 
 SPOs and the Constitutional Committee are not modelled. The scope is DReps and their
 delegators.
