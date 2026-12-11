@@ -17,7 +17,7 @@ saturation. Delegators see these on every wallet. Realised returns are noisy for
 pools, so they are used only as a check.
 
 Pool delegation is chosen for yield, and DRep delegation mostly for other reasons, so these
-are likely upper bounds for DReps. Pool yields also differ by less than a point among most
+are an uncertain stand-in for DReps, not a bound. Pool yields also differ by less than a point among most
 pools, and a reward scheme can pay several: the fit is read only within the range it saw.
 """
 

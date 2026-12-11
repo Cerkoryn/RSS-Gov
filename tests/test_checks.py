@@ -84,7 +84,6 @@ def study():
         world=world,
         params=make_params(),
         data=SimpleNamespace(params={"drep_deposit": 500_000_000}),
-        config={"sybil": {"outsider_ada": [1_000_000, 30_000_000]}},
         epochs=36,
     )
 

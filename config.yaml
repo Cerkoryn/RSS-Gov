@@ -169,12 +169,6 @@ axes:
     better: lower
     meaningful: 0.02
 
-sybil:
-  # Own ADA an outsider can split over fake DReps: each of these is tried, and the one that
-  # gains most counts. At epoch 666 about 150 delegating accounts hold 30M or more each, 40
-  # hold 50M or more, and none holds 100M.
-  outsider_ada: [1000000, 3000000, 10000000, 30000000]
-
 # One score to rank designs by: net benefit in ADA a year over the programme with the
 # central reactions (`score`). An average over the reactions would mostly be what the
 # strongest give. Beside it stands the same over the first `short_epochs` (six months).

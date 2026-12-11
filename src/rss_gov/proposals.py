@@ -459,6 +459,8 @@ def parse(payload, taken=()):
     if payload.get("budget_ada"):
         raise ValueError("a proposal is a rule: it runs at every budget, so it sets none")
     payload = {k: v for k, v in payload.items() if k != "budget_ada"}
+    if not isinstance(payload.get("name") or "", str):
+        raise ValueError("the name must be text")
     unknown = set(payload) - set(BY_NAME) - set(META) - {"name"}
     if unknown:
         raise ValueError(f"unknown fields: {', '.join(sorted(map(str, unknown)))}")

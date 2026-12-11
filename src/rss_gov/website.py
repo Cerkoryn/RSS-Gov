@@ -66,7 +66,7 @@ CHANNELS = dict(
     pledge_only="DReps add pledge",
 )
 FACTS = [
-    "paid_dreps", "max_award", "top10_award_share", "newcomer_ada", "newcomer_capture",
+    "paid_dreps", "max_award", "top10_award_share", "newcomer_capture",
     "newcomer_extra", "newcomer_identities", "incumbent_extra", "incumbent_rank", "incumbent_parts", "power_kept",
     "paid_delegators", "fee_share",
 ]  # fmt: skip
@@ -265,7 +265,7 @@ def build(study):
                 stress=tests,
                 validation_passed=study.validation_passed,
                 validation=calibration,
-                outsiders=config["sybil"]["outsider_ada"],
+                outsider=static.largest_account(study.world),
                 repository=site.get("repository"),
                 built=proposals.now(),
             ),

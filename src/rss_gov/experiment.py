@@ -217,7 +217,6 @@ METRICS = [
     "tau67",
     "backing",
     "annual_cost_ada",
-    "split_gain",
     "supported_ratified",
     "turnout",
     "represented_share",
@@ -284,7 +283,21 @@ def stored(study):
         return pd.DataFrame(columns=["scheme", "scenario", "seed"]), pd.DataFrame(
             columns=["scheme", "scenario", "key"]
         )
-    return pd.read_parquet(out / RUNS), pd.read_parquet(out / SUMMARY)
+    return pd.read_parquet(out / RUNS), _with_split(study, pd.read_parquet(out / SUMMARY))
+
+
+def _with_split(study, summary):
+    """`summary` with the Sybil figure of the exact facts (`static.csv`). It comes from no run
+    and is in no design's key, so the facts may be newer than the runs."""
+    (axis,) = [a for a in study.axes if a.name == "split_gain"]
+    split = pd.read_csv(study.results / STATIC).set_index("scheme").split_gain
+    split = summary.scheme.map(split).astype(float)
+    return summary.assign(
+        split_gain=split,
+        split_gain_diff=split,  # paying nothing has none
+        split_gain_diff_ci=0.0,
+        split_gain_verdict=[axis.verdict(v, 0.0) for v in split],
+    )
 
 
 def few_seeds(runs, seeds):
@@ -306,6 +319,8 @@ def run(study, log=print, processes=None):
     wanted = study.designs()
     unpaid = mechanisms.Scheme(name=BASELINE)
     keys = {d.name: key(study, d.scheme) for d in wanted} | {BASELINE: key(study, unpaid)}
+    facts = static.analyse(study, [unpaid] + [d.scheme for d in wanted])
+    facts.to_csv(study.results / STATIC, index=False)
     runs, summary = stored(study)
     have = summary.drop_duplicates("scheme").set_index("scheme").key.to_dict()
     # a design renamed keeps its runs: match on the key
@@ -314,29 +329,22 @@ def run(study, log=print, processes=None):
     runs, summary = (f.replace({"scheme": renames}) for f in (runs, summary))
     have = {renames.get(n, n): k for n, k in have.items()}
     keep = [n for n, k in keys.items() if have.get(n) == k]
-    dropped = set(have) - set(keep)
     runs, summary = runs[runs.scheme.isin(keep)], summary[summary.scheme.isin(keep)]
     todo = [d.scheme for d in wanted if d.name not in keep]
     log(f"{len(wanted)} designs: {len(wanted) - len(todo)} up to date, {len(todo)} to simulate")
-    facts = static.analyse(study, [unpaid] + [d.scheme for d in wanted])
-    facts.to_csv(study.results / STATIC, index=False)
-    split = facts.set_index("scheme").split_gain
     if not todo and BASELINE in keep:
-        if renames or dropped:
-            _write(study, runs, summary)
-        return runs, summary
+        _write(study, runs, summary)
+        return stored(study)
     _STUDY = study
     processes = processes or max(1, (os.cpu_count() or 2) - 1)
     with multiprocessing.get_context("fork").Pool(processes) as pool:
         base = evaluate(study, [unpaid], pool)
-        base["split_gain"] = 0.0
         if BASELINE not in keep:
             runs = pd.concat([runs, _ranked(study, base)], ignore_index=True)
             summary = pd.concat([summary, summarise(base, study.axes).assign(key=keys[BASELINE])])
         for start in range(0, len(todo), CHUNK):
             part = todo[start : start + CHUNK]
             new = evaluate(study, part, pool)
-            new["split_gain"] = new.scheme.map(split).astype(float)
             table = summarise(pd.concat([base, new]), study.axes)
             table = table[table.scheme != BASELINE]
             runs = pd.concat([runs, _ranked(study, new)], ignore_index=True)
@@ -344,12 +352,15 @@ def run(study, log=print, processes=None):
             _write(study, runs, summary)
             log(f"  {start + len(part)} of {len(todo)} simulated")
     _write(study, runs, summary)
-    return runs, summary
+    return stored(study)
 
 
 def _write(study, runs, summary):
     out = study.results
-    for frame, name in ((runs, RUNS), (summary, SUMMARY)):
+    for frame, name in ((runs, RUNS), (_with_split(study, summary), SUMMARY)):
         part = out / (name + ".part")
-        frame.reset_index(drop=True).to_parquet(part)
+        frame = frame.reset_index(drop=True)
+        if (out / name).exists() and pd.read_parquet(out / name).equals(frame):
+            continue  # nothing new: the files are in git, so leave them byte for byte
+        frame.to_parquet(part)
         os.replace(part, out / name)

@@ -113,7 +113,8 @@ show. Things to keep in mind:
   registration, its declared payment address). That is a proxy with errors in both
   directions; a real programme needs signed declarations.
 - The insider splitting gain assumes a DRep's delegators follow it into its new
-  identities. It is an upper bound.
+  identities, which they may not. For rules that read pledge it counts only the pledge
+  that can be traced, and may understate the gain.
 - Rules that change voting power itself (a hard cap) need a hard fork. They are simulated
   and flagged, and delegators leaving a capped DRep are not modelled.
 - The model cannot foresee one-off events such as a very large account moving.

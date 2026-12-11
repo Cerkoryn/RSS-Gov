@@ -94,7 +94,6 @@ def test_world_matches_observed_totals(pull, monkeypatch):
         config=dict(
             results=str(pull / "results"),
             programme=dict(epochs=36),
-            sybil=dict(outsider_ada=[1e6]),
         ),
         data=data, params=make_params(), world=world, scenarios={}, validation_passed=True,
     )  # fmt: skip
@@ -105,11 +104,6 @@ def test_world_matches_observed_totals(pull, monkeypatch):
     assert table.loc["proportional", "split_gain"] < 1e-9  # splitting never helps a linear rule
     assert table.loc["equal", "newcomer_extra"] > 0.5  # fake DReps swamp an equal split
     assert table.loc["equal", "newcomer_identities"] > 100
-    # several outsiders: the one that gains most by splitting counts, in a tie the smallest
-    study.config["sybil"]["outsider_ada"] = [1e6, 3e7]
-    both = static.analyse(study, schemes).set_index("scheme")
-    assert (both.newcomer_extra >= table.newcomer_extra - 1e-9).all()
-    assert both.loc["proportional", "newcomer_ada"] == 1e6
 
 
 def test_linked_accounts_replace_the_stand_in_for_pledge(pull, monkeypatch):
@@ -132,6 +126,30 @@ def test_linked_accounts_replace_the_stand_in_for_pledge(pull, monkeypatch):
     world = calibrate.build_world(data, 570, make_params())
     assert world.holdings[:3].tolist() == [8000.0, 0.0, 0.0]  # an account counts once
     assert world.pledge[:3].tolist() == [7000.0, 0.0, 0.0]  # only what votes with the DRep
+
+
+def test_splitting_is_compared_with_the_best_single_drep():
+    """Above a limit by rank, one honest DRep holds ADA back instead of going unpaid."""
+    rnd = mechanisms.Round(
+        power=np.array([400.0, 30.0, 20.0, 10.0]) * 1e6,
+        activity=np.ones(4),
+        rationale=np.zeros(4),
+        delegators=np.full(4, 100.0),
+        pledge=np.array([0.0, 1.0, 1.0, 1.0]) * 1e6,
+    )
+    skip = mechanisms.scheme(alpha=1.0, k_exclude=2, pledge_leverage=1.0)
+    all_in = static._with(rnd, None, 90e6, 1.0, 1.0, 1.0, 90e6, 1)
+    assert static._take(skip, all_in, 100.0, [4]) == 0.0  # second largest: not paid
+    best, many, single = static.newcomer_split(skip, rnd, 100.0, 90e6, 500, 100)
+    assert single == pytest.approx(30 / 32)  # with 30M it ranks below the 30M DRep, beside 2M
+    assert many > 1 and best == pytest.approx(90 / 92, rel=1e-3)
+    # nothing to hold back for, and nothing to gain, where every ADA counts alike
+    linear = mechanisms.scheme(alpha=1.0)
+    best, many, single = static.newcomer_split(linear, rnd, 100.0, 90e6, 500, 100)
+    assert many == 1 and best == single == pytest.approx(90 / 550, rel=1e-4)
+    # an outsider too small for the minimum is not paid
+    floor = mechanisms.scheme(alpha=1.0, min_power_ada=1e9)
+    assert static.newcomer_split(floor, rnd, 100.0, 90e6, 500, 100) == (0.0, 1, 0.0)
 
 
 def test_an_incumbent_above_a_cap_gains_by_splitting():

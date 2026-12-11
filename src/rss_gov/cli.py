@@ -109,7 +109,7 @@ def cmd_static(args):
     table = static.analyse(study, unpaid + [d.scheme for d in study.designs()])
     table.to_csv(study.results / experiment.STATIC, index=False)
     columns = [
-        "scheme", "paid_dreps", "max_award", "top10_award_share", "newcomer_ada",
+        "scheme", "paid_dreps", "max_award", "top10_award_share",
         "newcomer_capture", "newcomer_extra", "incumbent_extra", "split_gain", "power_kept", "paid_delegators",
         "pilot_testable",
     ]  # fmt: skip

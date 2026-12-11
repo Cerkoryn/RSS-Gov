@@ -3,7 +3,7 @@
 // (designs.sentence). No simulation and no assumptions about behaviour. tests/test_checks.py
 // and tests/test_designs.py run both and require the same answers, so change them together.
 const Checks = (() => {
-  const NEWCOMER_SPLITS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+  const NEWCOMER_SPLITS = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
   const INCUMBENT_SPLITS = [2, 5, 10, 20];
   const INCUMBENT_RANKS = [...Array(20).keys(), 49, 99, 199];
   const sum = (a) => { let t = 0; for (const v of a) t += v; return t; };
@@ -194,15 +194,20 @@ const Checks = (() => {
     return out;
   }
 
-  function newcomerSplit(s, r, pot, capital, t) {
-    let best = 0, bestM = 1, single = 0;
+  // An outsider with the ADA of the largest account, as one DRep (which may hold part of it
+  // back: all of it is tried, and as much as each existing DRep holds) or as several.
+  function newcomerSplit(s, r, pot, t) {
+    const n = r.power.length, most = t.outsider - t.deposit;
+    const floor = Math.max(s.min_power_ada, s.min_delegators * t.delegator_min, s.min_pledge_ada || 0, 1);
+    const taken = (each, m) => take(s, withCopies(r, null, { power: each, activity: 1, rationale: 1, delegators: Math.floor(each / t.delegator_min), pledge: each }, m), pot, range(n, n + m));
+    let single = 0;
+    for (const x of new Set([most, ...r.power])) if (x <= most && x >= floor) single = Math.max(single, taken(x, 1));
+    let best = single, bestM = 1;
     for (const m of NEWCOMER_SPLITS) {
-      const each = capital / m - t.deposit;
-      if (each < Math.max(s.min_power_ada, s.min_delegators * t.delegator_min, s.min_pledge_ada || 0, 1)) break;
-      const plus = withCopies(r, null, { power: each, activity: 1, rationale: 1, delegators: Math.floor(each / t.delegator_min), pledge: each }, m);
-      const share = take(s, plus, pot, range(r.power.length, r.power.length + m));
-      if (m === 1) single = share;
-      if (share > best + 1e-12) { best = share; bestM = m; } // in a tie, the fewest identities
+      const each = t.outsider / m - t.deposit;
+      if (each < floor) break;
+      const share = taken(each, m);
+      if (share > best + 1e-12) { best = share; bestM = m; } // in a tie, the fewest DReps
     }
     return [best, bestM, single];
   }
@@ -260,7 +265,7 @@ const Checks = (() => {
     const power = s.hard_cap ? r.power.map((v, i) => Math.min(v, s.pledge_leverage * r.pledge[i])) : r.power;
     const row = {
       paid_dreps: 0, max_award: null, top10_award_share: null, power_kept: sum(power) / sum(r.power),
-      newcomer_ada: null, newcomer_capture: 0, newcomer_extra: 0, newcomer_identities: null, incumbent_extra: 0, incumbent_rank: null,
+      newcomer_capture: 0, newcomer_extra: 0, newcomer_identities: null, incumbent_extra: 0, incumbent_rank: null,
       incumbent_parts: null, split_gain: 0, paid_delegators: null, fee_share: 0,
     };
     if (!isPaid(s)) return row;
@@ -268,18 +273,13 @@ const Checks = (() => {
     const pot = s.budget_ada / t.epochs + (s.fee_ada || 0) * r.actions;
     const [award, yields] = allocate(s, r, pot);
     const paid = [...award].filter((v) => v > 0);
-    // the outsider, of those tried, that gains most by splitting (in a tie the smallest)
-    let size = null, best = 0, identities = 1, single = 0;
-    for (const capital of t.outsiders) {
-      const tried = newcomerSplit(s, r, pot, capital, t);
-      if (size === null || tried[0] - tried[2] > best - single + 1e-12) { size = capital; [best, identities, single] = tried; }
-    }
+    const [best, identities, single] = newcomerSplit(s, r, pot, t);
     const [extra, rank, parts] = incumbentSplit(s, r, pot);
     Object.assign(row, {
       paid_dreps: paid.length,
       max_award: paid.length ? Math.max(...paid) : 0,
-      top10_award_share: sum(t.top10.map((i) => award[i])) / Math.max(sum(award), 1e-9),
-      newcomer_ada: size, newcomer_capture: best, newcomer_identities: identities, newcomer_extra: best - single,
+      top10_award_share: sum([...award].sort((a, b) => b - a).slice(0, 10)) / Math.max(sum(award), 1e-9),
+      newcomer_capture: best, newcomer_identities: identities, newcomer_extra: best - single,
       incumbent_extra: extra, incumbent_rank: rank, incumbent_parts: parts,
       split_gain: Math.max(best - single, extra),
       fee_share: (s.fee_ada || 0) * r.actions / pot,

@@ -140,4 +140,6 @@ def test_submissions_that_break_a_rule_between_fields_are_refused():
     for bad in [dict(k_exclude=20, skip_share=0.9), dict(delegator_yield_cap=0.5)]:
         with pytest.raises(ValueError):
             proposals.parse({**base, **bad})
+    with pytest.raises(ValueError, match="name must be text"):
+        proposals.parse({"name": ["a", "list"]})
     proposals.parse({**base, "skip_share": 0.9, "min_paid": 10})

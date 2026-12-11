@@ -130,8 +130,8 @@ reaction switched off, a paid run is identical to an unpaid one.*
 - **Vote rate.** Rules pay by a DRep's *vote rate*: the share of the actions closed in the
   last 12 epochs that it voted on. A DRep that stops voting earns nothing within 12 epochs.
 - **Coming and going.** New DReps register at the historical rate. Each starts with a
-  delegation, voting habits and pledge drawn from those of real recent newcomers.
-  DReps retire at the historical rate; the one that retires is the one closest in size to
+  delegation, voting habits and pledge drawn from those of real recent newcomers; the
+  delegation is new ADA, not taken from another DRep. DReps retire at the historical rate; the one that retires is the one closest in size to
   a DRep that really retired. Its delegators are left undelegated until they choose again.
 
 **With rewards**, a DRep can react in the ways below, each only when its response strength
@@ -665,33 +665,38 @@ Pay per action is approximated per epoch: `roll_down` uses expected votes, and
 ## Tier A: static analysis (`static.py`)
 
 The rule is applied to today's real DReps with no behaviour change. Reported: how many
-are paid, the size of awards, the share going to the ten largest DReps, how many
+are paid, the size of awards, the share of them going to the ten best paid, how many
 delegating accounts would be paid, the voting power a hard cap would leave, and two
 splitting measures. A proposer fee is counted at the average pace of
 closing actions in history, less the proposals it puts off; `fee_share` is the share of the
 money it brings in.
 
-**An outsider splitting.** Someone brings a fixed amount of its own ADA (each size in
-`sybil.outsider_ada`, 1M to 30M) and
-spreads it over m fake DReps, each paying its deposit, voting on everything, attaching a
-rationale to every vote, holding its ADA in as many minimum-size accounts as the rule
-demands, and counting it as pledge. Reported: the share of the pay at the best
-m up to 5,000, and how much of that exceeds what one honest DRep of the same size gets, for
-the size that gains most. Only the excess is a Sybil gain. The ADA is the outsider's own, and
-at stake however it is spread, so what it would earn as one DRep is the reward for taking part.
+**An outsider splitting.** Someone brings as much ADA of its own as the largest account that
+delegates today holds, and poses as several DReps instead of running one. It spreads the ADA
+equally over 2 to 5,000 fake DReps, each paying its deposit, voting on everything, attaching a
+rationale to every vote, holding its ADA in as many minimum-size accounts as the rule demands,
+and counting it as pledge. Reported: the most it could take of the pay, and how much of that
+exceeds the most it could take with one honest DRep. Only the excess is a Sybil gain. The ADA is
+the outsider's own, and at stake however it is spread, so what it would earn as one DRep is the
+reward for taking part.
 
-The sizes are a judgement, and the ranking depends on them. A limit by rank is a cliff: an
-outsider just too small to be among the largest DReps gains nothing by splitting, because one
-DRep is already paid in full, and one just large enough gains nearly everything. So raising the
-largest size past the size at which a rule starts to skip DReps can turn a good score into a
-bad one. Single accounts of 30M ADA and more exist (`config.yaml` says how many), and some hold
-more than any size tried.
+One honest DRep need not put in all the ADA its owner has. A limit by rank is a cliff: a DRep
+just large enough to be among the largest is paid nothing, and one just below them is paid in
+full. An owner above the cliff would hold some ADA back and be paid, so that is what splitting is
+compared with: the best of putting in all of it, or as much as any existing DRep holds (the most
+that still ranks below that DRep).
+
+The size is read from the chain, not chosen, and the gain changes gradually with it. Two limits:
+one owner may have several accounts, and a large account may hold ADA that belongs to many.
 
 **An insider splitting.** For each of the 20 largest DReps and three smaller ones: what it
 adds by splitting into 2, 5, 10 or 20 equal DReps with its delegators and pledge
-following. The largest gain is reported. Delegators may not follow, so this is an upper
-bound. Stake pool operators did split pools in response to a cap, so it is not a
-theoretical one.
+following. The largest gain is reported. Delegators may not follow, so for rules that do not
+read pledge this is an upper bound. Stake pool operators did split pools in response to a cap,
+so it is not a theoretical one. Rules that read pledge count only what can be traced today. A
+DRep that owns more and declares it would gain more by splitting, so for them the test may
+understate the gain. How much more depends on what DReps own and who declares it, which nothing
+on chain shows.
 
 `split_gain` is the larger of the two. Rules linear in voting power give nothing to split for.
 Equal splits reward an outsider's fake DReps. Caps, concave rules and "skip the largest"
@@ -801,10 +806,11 @@ the last 18 epochs instead, and another keeps only pools paying at least a point
 *Leaving*: the per-epoch rate at which an account leaves its pool, fitted as
 `h × min(10, 1 + r × gap)` with `gap` the points by which the pool pays less than the
 stake-weighted average, as the model's move rate is. Both intervals resample whole
-accounts. Pools are chosen for yield and DReps mostly for other reasons, and pool yields
-differ by less than a point among most pools, so the estimates are likely upper bounds for
-DReps, valid within the range of yields the pools offered; the report shows them beside
-the scenario values. Rules that pay delegators of small DReps can offer far more than any
+accounts. How far this carries over to DReps is not known. Pools are chosen for yield and
+DReps mostly for other reasons, which points to a weaker reaction; accounts leave a pool that
+pays less more readily than the choices suggest, which points to a stronger one. The estimates
+are an uncertain stand-in, and hold at most within the range of yields the pools offered (less
+than a point apart for most pools); the report shows them beside the scenario values. Rules that pay delegators of small DReps can offer far more than any
 pool did, where nothing is measured. There the model does not extend the estimate in full:
 a yield `y` above `yield_seen_pp` (3) is felt as `3 × (1 + log(y / 3))`, which leaves the
 measured range without a jump or a kink and keeps growing, ever more slowly. The 3 comes
@@ -849,10 +855,10 @@ action (nothing, if none does). It reads the award off the rule as it stands tha
 with every other DRep's power and pledge as they are. It votes on nearly every action
 with a rationale and holds its ADA in as many accounts as a delegator minimum needs. What
 it self-delegates is its pledge and joins its voting power. It counts as skin in the game like
-any DRep's pledge: it is the newcomer's own ADA, which loses value if its votes do harm. What
-is wrong with one actor taking most of the pay shows elsewhere, in its share of the pay and in
-decentralisation. `central_whale_idle` has it
-want only 1%: self-delegating ADA one already holds locks nothing, so a holder's hurdle
+any DRep's pledge: it is the newcomer's own ADA, which loses value if its votes do harm. So a
+design can score higher with the newcomer than without, even where it takes most of the pay.
+That shows in its share of the pay, and in decentralisation only where its DReps come to hold
+much of the voting power. `central_whale_idle` has it want only 1%: self-delegating ADA one already holds locks nothing, so a holder's hurdle
 may be far below a DRep's that must buy ADA. `central_whale_split` also lets it run up
 to `whale_identities` (20) DReps: every six epochs it weighs splitting its ADA equally
 over 1, 2, 3, 5, 8, 13 or 20 of them, each paying the cost of voting. DReps it stops using

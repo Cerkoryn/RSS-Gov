@@ -12,7 +12,7 @@ import pandas as pd
 
 from rss_gov import mechanisms, model
 
-NEWCOMER_SPLITS = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
+NEWCOMER_SPLITS = (2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
 INCUMBENT_SPLITS = (2, 5, 10, 20)
 INCUMBENT_RANKS = tuple(range(20)) + (49, 99, 199)  # which existing DReps try splitting
 
@@ -61,23 +61,33 @@ def _with(rnd, drop, power, activity, rationale, delegators, pledge, copies):
 
 
 def newcomer_split(scheme, rnd, pot, capital, deposit, delegator_min):
-    """An outsider splits its own ADA (`capital`) over fake DReps that vote on everything.
+    """What an outsider with `capital` ADA of its own could take, as one DRep or as several.
 
-    Each fake DRep pays its deposit, attaches a rationale to every vote, holds its power
-    in minimum-size accounts, and counts it as pledge. Returns the best share of
-    the pay, the number of identities that achieves it, and the share with one identity.
+    One DRep may hold part of the ADA back: where a rule pays the largest DReps less, the
+    best size is right below one of them. Tried: all of it, and as much as each existing DRep
+    holds (in a tie the newcomer ranks below). Several share all of it equally. Each DRep pays
+    its deposit, votes on everything with a rationale, holds its power in minimum-size
+    accounts, and counts it as pledge. Returns the best share of the pay, the number of DReps
+    that achieves it, and the best share with one.
     """
-    best, best_m, single = 0.0, 1, 0.0
+    floor = max(
+        scheme.min_power_ada, scheme.min_delegators * delegator_min, scheme.min_pledge_ada, 1.0
+    )
+
+    def take(each, m):
+        plus = _with(rnd, None, each, 1.0, 1.0, np.floor(each / delegator_min), each, m)
+        return _take(scheme, plus, pot, slice(len(rnd.power), None))
+
+    most = capital - deposit
+    sizes = np.unique(np.append(rnd.power[rnd.power < most], most))
+    single = max((take(x, 1) for x in sizes[sizes >= floor]), default=0.0)
+    best, best_m = single, 1
     for m in NEWCOMER_SPLITS:
         each = capital / m - deposit
-        floor = (scheme.min_power_ada, scheme.min_delegators * delegator_min, scheme.min_pledge_ada)
-        if each < max(*floor, 1.0):
+        if each < floor:
             break
-        plus = _with(rnd, None, each, 1.0, 1.0, np.floor(each / delegator_min), each, m)
-        share = _take(scheme, plus, pot, slice(len(rnd.power), None))
-        if m == 1:
-            single = share
-        if share > best + 1e-12:  # in a tie (up to rounding), the fewest identities
+        share = take(each, m)
+        if share > best + 1e-12:  # in a tie (up to rounding), the fewest DReps
             best, best_m = share, m
     return best, best_m, single
 
@@ -86,7 +96,8 @@ def incumbent_split(scheme, rnd, pot):
     """The most any existing DRep gains by splitting into equal parts, as a share of the pay.
 
     Its delegators and pledge are assumed to follow in equal parts. That takes
-    cooperation a real DRep may not get, so this is an upper bound on the temptation.
+    cooperation a real DRep may not get, so for rules that do not read pledge this is an upper
+    bound. Rules that do count only traced pledge, so for them it may be too low.
     Returns (extra share, power rank of the DRep, number of parts).
     """
     order = np.argsort(-rnd.power, kind="stable")
@@ -107,10 +118,16 @@ def incumbent_split(scheme, rnd, pot):
     return best
 
 
+def largest_account(world):
+    """The most ADA one delegating account holds: the outsider of the splitting test. Two
+    accounts may have one owner, but the chain does not show it."""
+    return float((world.acct_ada / np.maximum(world.acct_count, 1)).max())
+
+
 def _constants(study):
     return dict(
         deposit=float(study.data.params.get("drep_deposit", 500_000_000)) / 1e6,
-        outsiders=[float(x) for x in study.config["sybil"]["outsider_ada"]],
+        outsider=largest_account(study.world),
         delegator_min=float(study.params.delegator_min_ada),
         epochs=int(study.epochs),
         fee_halving=float(study.params.fee_halving_ada),
@@ -136,7 +153,6 @@ def export(study):
         {k: getattr(rnd, k).tolist() for k in ("power", "activity", "rationale", "delegators")},
         pledge=rnd.pledge.tolist(),
         actions=rnd.actions,
-        top10=np.argsort(-rnd.power)[:10].tolist(),
         **_constants(study),
     )
     accounts = dict(
@@ -153,10 +169,8 @@ def analyse(study, schemes):
     today = snapshot(study)
     w = study.world
     c = _constants(study)
-    deposit, epochs = c["deposit"], c["epochs"]
     on_drep = w.acct_target >= 0
     unit = w.acct_ada[on_drep] / np.maximum(w.acct_count[on_drep], 1)
-    top10 = np.argsort(-today.power)[:10]
     rows = []
     for scheme in schemes:
         feasibility = scheme.feasibility()
@@ -177,22 +191,18 @@ def analyse(study, schemes):
             # A fee per action is counted at the average pace of closing actions in history,
             # less the proposals it puts off.
             rnd = replace(today, actions=today.actions * model.proposals_made(scheme, study.params))
-            pot = scheme.income(epochs, rnd.actions)
+            pot = scheme.income(c["epochs"], rnd.actions)
             award, yields = mechanisms.allocate(scheme, rnd, pot)
             paid = award[award > 0]
-            # the outsider, of those tried, that gains most by splitting (in a tie the smallest)
-            size, best, identities, single = None, 0.0, 1, 0.0
-            for capital in c["outsiders"]:
-                tried = newcomer_split(scheme, rnd, pot, capital, deposit, c["delegator_min"])
-                if size is None or tried[0] - tried[2] > best - single + 1e-12:
-                    size, (best, identities, single) = capital, tried
+            best, identities, single = newcomer_split(
+                scheme, rnd, pot, c["outsider"], c["deposit"], c["delegator_min"]
+            )
             extra, rank, parts = incumbent_split(scheme, rnd, pot)
             paid_to = yields[w.acct_target[on_drep]] * unit > 0
             row.update(
                 paid_dreps=int(len(paid)),
                 max_award=float(paid.max()) if len(paid) else 0.0,
-                top10_award_share=float(award[top10].sum() / max(award.sum(), 1e-9)),
-                newcomer_ada=size,
+                top10_award_share=float(np.sort(award)[-10:].sum() / max(award.sum(), 1e-9)),
                 newcomer_capture=best,
                 newcomer_identities=identities,
                 newcomer_extra=best - single,

@@ -4,6 +4,7 @@ from dataclasses import replace
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -168,6 +169,28 @@ def test_a_budget_is_spread_evenly_over_the_programme(study):
 def test_all_runs_every_design_before_the_report():
     assert cli.ALL.index(cli.cmd_calibrate) < cli.ALL.index(cli.cmd_run)
     assert cli.ALL.index(cli.cmd_run) < cli.ALL.index(cli.cmd_report)
+
+
+def test_the_sybil_figure_is_the_same_everywhere_without_new_runs(study):
+    """It is in no design's key: the table of measures must follow the facts, not old runs."""
+    _run(study)
+    path = study.results / experiment.STATIC
+    facts = pd.read_csv(path).set_index("scheme")
+    facts["split_gain"] = np.where(facts.index == "unpaid", 0.0, 0.25)
+    facts.to_csv(path)
+    _, table = experiment.stored(study)
+    paid = table[table.scheme != "unpaid"]
+    assert (paid.split_gain_diff == 0.25).all() and (paid.split_gain_verdict == -1).all()
+    shown = website.build(study)
+    at = [a["name"] for a in shown["axes"]].index("split_gain")
+    for d in shown["designs"]:
+        in_the_ranking = shown["ranking"]["designs"][d["name"]]["s"]
+        assert d["results"]["central"]["d"][at] == in_the_ranking == 0.25
+    _, _, said = _run(study)  # worked out anew, with nothing to simulate
+    assert said[0].endswith(" 0 to simulate")
+    kept = pd.read_parquet(study.results / experiment.SUMMARY).set_index("scheme")
+    facts = pd.read_csv(path).set_index("scheme")
+    assert kept.split_gain.to_numpy() == pytest.approx(facts.split_gain[kept.index].to_numpy())
 
 
 def test_the_stored_runs_are_read_back_as_written(study):

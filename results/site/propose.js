@@ -225,8 +225,8 @@ function renderChecks(r) {
   h("summary", {}, more, "More exact checks");
   const dl = h("dl", { className: "facts" }, more);
   const row = (k, v) => { h("dt", {}, dl, k); h("dd", {}, dl, v); };
-  if (c.top10_award_share !== null) row("Share paid to the 10 largest", pct(c.top10_award_share));
-  if (c.newcomer_ada) row(`An outsider with ${ada(c.newcomer_ada)} ADA could take`, pct(c.newcomer_capture));
+  if (c.top10_award_share !== null) row("Share of DReps' pay that goes to the 10 best paid", pct(c.top10_award_share));
+  row(`An outsider with ${ada(window.RSS_TODAY.outsider)} ADA could take`, pct(c.newcomer_capture));
   row("…of which from splitting", pct(c.newcomer_extra));
   row("Most an existing DRep gains by splitting", pct(c.incumbent_extra));
   row("Voting power kept", pct(c.power_kept));

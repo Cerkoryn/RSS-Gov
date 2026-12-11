@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from rss_gov import designs as listing, experiment, ranking  # noqa: E402
+from rss_gov import designs as listing, experiment, ranking, static  # noqa: E402
 from rss_gov.experiment import BASELINE  # noqa: E402
 
 
@@ -264,10 +264,10 @@ def _chasing(study, out):
         "",
         f"The scenarios assume {', '.join(f'{v:g} (`{n}`)' for n, v in used.items())} for both. "
         f"The pools chosen paid {spread['p10']:.1f} to {spread['p90']:.1f} points a year "
-        "(10th to 90th percentile): the estimate holds within that range. Pool delegation is "
-        "chosen for yield, DRep delegation mostly for other reasons, so for DReps these are "
-        "likely upper bounds. The scenarios follow the choice of pool (`high` at it, `central` "
-        "half, `low` a quarter; METHODS.md).",
+        "(10th to 90th percentile): the estimate holds at most within that range. Pools are "
+        "chosen for yield and DReps mostly for other reasons, so for DReps these are an uncertain "
+        "stand-in. The scenarios follow the choice of pool (`high` at it, `central` half, `low` a "
+        "quarter; METHODS.md).",
         "",
     ]
 
@@ -522,31 +522,31 @@ def _facts(study, leaders):
     path = study.results / experiment.STATIC
     if not path.exists():
         return []
-    static = pd.read_csv(path).set_index("scheme").loc[leaders]
+    facts = pd.read_csv(path).set_index("scheme").loc[leaders]
     view = pd.DataFrame(
         {
             "design": [f"`{n}`" for n in leaders],
-            "DReps paid": static.paid_dreps.to_numpy(),
-            "largest award / epoch": static.max_award.map("{:,.0f}".format).to_numpy(),
-            "to 10 largest": static.top10_award_share.map("{:.0%}".format).to_numpy(),
-            "outsider's ADA": [f"{v / 1e6:g}M" for v in static.newcomer_ada],
-            "outsider's take": static.newcomer_capture.map("{:.0%}".format).to_numpy(),
-            "of which from splitting": static.newcomer_extra.map("{:.0%}".format).to_numpy(),
-            "insider split gain": static.incumbent_extra.map("{:.0%}".format).to_numpy(),
+            "DReps paid": facts.paid_dreps.to_numpy(),
+            "largest award / epoch": facts.max_award.map("{:,.0f}".format).to_numpy(),
+            "to 10 best paid": facts.top10_award_share.map("{:.0%}".format).to_numpy(),
+            "outsider's take": facts.newcomer_capture.map("{:.0%}".format).to_numpy(),
+            "of which from splitting": facts.newcomer_extra.map("{:.0%}".format).to_numpy(),
+            "insider split gain": facts.incumbent_extra.map("{:.0%}".format).to_numpy(),
             "delegators paid": [
-                "" if np.isnan(v) or not v else f"{v:,.0f}" for v in static.paid_delegators
+                "" if np.isnan(v) or not v else f"{v:,.0f}" for v in facts.paid_delegators
             ],
         }
     )
-    sizes = ", ".join(f"{v / 1e6:g}M" for v in study.config["sybil"]["outsider_ada"])
+    size = f"{static.largest_account(study.world) / 1e6:.0f}M"
     return [
         "## What the leaders do to today's DReps",
         "",
-        "Exact arithmetic on the current snapshot, no behaviour change. *Outsider's take*: the "
-        f"share of the pay an outsider gets with its own ADA ({sizes}, whichever gains most from "
-        "splitting) and voting on everything, as as many DReps as pays best; the next column is "
-        "how much of that comes from splitting. *Insider split gain*: the most any existing DRep adds by splitting into "
-        "2–20 DReps with its delegators following (an upper bound). *Delegators paid*: "
+        "Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*: their "
+        "share of the DReps' pay. *Outsider's take*: the most of the pay an outsider could take "
+        f"with {size} ADA of its own, as much as the largest account holds, as one DRep or as "
+        "several; the next column is how much of that comes from being several. *Insider split "
+        "gain*: the most any existing DRep adds by splitting into 2–20 DReps with its delegators "
+        "and traced pledge following. *Delegators paid*: "
         "delegating accounts paid anything at all, one CIP-159 deposit each. "
         "`results/static.csv` has every design.",
         "",

@@ -812,8 +812,8 @@ function detail() {
   const row = (k, q) => { h("dt", {}, dl, k); h("dd", {}, dl, q); };
   row("DReps paid today", num(f.paid_dreps, 0));
   if (f.max_award !== null) row("Largest award per epoch", ada(f.max_award) + " ADA");
-  if (f.top10_award_share !== null) row("Share paid to the 10 largest", pct(f.top10_award_share));
-  if (f.newcomer_ada) row(`An outsider with ${ada(f.newcomer_ada)} ADA could take`, `${pct(f.newcomer_capture)} (as ${num(f.newcomer_identities || 0, 0)} DRep${f.newcomer_identities === 1 ? "" : "s"})`);
+  if (f.top10_award_share !== null) row("Share of DReps' pay that goes to the 10 best paid", pct(f.top10_award_share));
+  row(`An outsider with ${ada(D.meta.outsider)} ADA could take`, `${pct(f.newcomer_capture)} (as ${num(f.newcomer_identities || 0, 0)} DRep${f.newcomer_identities === 1 ? "" : "s"})`);
   row("…of which from splitting", pct(f.newcomer_extra));
   row("Most an existing DRep gains by splitting", f.incumbent_extra >= 0.005 ? `${pct(f.incumbent_extra)} (rank ${f.incumbent_rank}, into ${f.incumbent_parts})` : "0%");
   row("Voting power kept", pct(f.power_kept));
@@ -1031,7 +1031,7 @@ function glossary() {
     ["Sybil attack", "One person posing as many independent DReps to collect more rewards. Rules that favour small DReps, or cap large ones, invite it."],
     ["± and intervals", `Each design is simulated ${num(m.seeds, 0)} times per reaction strength, on the same random luck as every other design. The ± is the 95% range of the average; differences smaller than it are not differences.`],
     ["Exact versus assumed", "Cost and Sybil risk are exact properties of a rule applied to today's DReps. The other three measures depend on the assumed reactions."],
-    ["Sybil tests", `Sybil risk is the larger of two tests: an outsider bringing ${ada(m.outsiders[0])} to ${ada(m.outsiders[m.outsiders.length - 1])} ADA of its own as many look-alike DReps, and an existing DRep splitting into 2–20 with its delegators following. The second is an upper bound.`],
+    ["Sybil tests", `Sybil risk is the larger of two tests: an outsider with as much ADA as the largest account today (${ada(m.outsider)}) posing as many look-alike DReps instead of running one, and an existing DRep splitting into 2–20 with its delegators and traced pledge following. Delegators may not follow; but a DRep that owns more ADA than can be traced could gain more where pay follows pledge.`],
     ["Pledge", "The ADA a DRep owns itself and delegates to itself, estimated from accounts linked to it on chain (the funder of its registration, its declared payment address). It misses ADA held elsewhere; a real programme would need signed declarations."],
     ["Pledge leverage L", `A rule that counts voting power up to the DRep's pledge counts at most L times the pledge, the same L as CIP-50 proposes for stake pools. The grid rules and ideas that tie pay to pledge this way are simulated at L = ${m.L.join(" and ")}, each its own rule; a proposal sets its own L. A larger L counts more of the ADA delegators bring, so the pledge matters less.`],
     ["Hard fork", "Limiting voting power itself, or keeping part of a proposer's deposit, changes the ledger's rules and needs a hard fork beyond CIP-159."],
