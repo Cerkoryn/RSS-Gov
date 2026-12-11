@@ -2,7 +2,7 @@
 // improvement is worth: a line-by-line port of ranking.py. tests/test_ranking.py runs both
 // on the same numbers and requires the same answers, so change the two together.
 // A design d is { m: mean change per scenario over the programme [gains..., cost], c:
-// covariance of those means (upper triangle, row by row), s: share of the budget one actor
+// covariance of those means (upper triangle, row by row), s: share of the pay one actor
 // gains by splitting, t: share of its pay from the treasury, and, where it was run over the
 // first six months, p and pc: the same for that run with the score's reactions }.
 // treasury: what an ADA from the treasury counts as; an ADA from a proposer fee counts as one.
@@ -50,6 +50,7 @@ const Ranking = (() => {
   // Every design ranked by net benefit in the score's scenario, paying nothing (name null) as
   // a row at zero.
   // floor: inside the floor, a mark only. short, shortCi: net benefit over the first six months, if run.
+  // ties: it falls short of the first by no more than the luck of both their runs.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
@@ -92,7 +93,9 @@ const Ranking = (() => {
     });
     // equal scores (two rules that pay the same) are put in order of name, as in ranking.py
     const key = (r) => r.name ?? "";
-    return rows.sort((p, q) => (q.score - p.score) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
+    rows.sort((p, q) => (q.score - p.score) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
+    for (const r of rows) r.ties = rows[0].score - r.score <= Math.hypot(rows[0].ci, r.ci);
+    return rows;
   }
 
   return { score, table, costWeight };

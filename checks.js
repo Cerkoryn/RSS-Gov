@@ -119,15 +119,17 @@ const Checks = (() => {
     pot = spendable(s, r, pot);
     if (pot <= 0) return zero;
     const ps = parts(s, r);
-    const award = awards(s, ps, ps.map(([, w]) => sum(w)), pot * (1 - s.delegator_share), r.actions ?? 1);
-    const total = sum(award);
-    if (total <= 0) return zero;
+    // who is paid follows from the rule as if the DReps' part were the whole pot, so that a
+    // rule can give all of it to delegators
+    const whole = awards(s, ps, ps.map(([, w]) => sum(w)), pot, r.actions ?? 1);
+    if (sum(whole) <= 0) return zero;
+    const award = whole.map((v) => v * (1 - s.delegator_share));
     const yields = new Float64Array(n);
     const delegatorPot = pot * s.delegator_share;
     if (delegatorPot > 0) {
       // not through the K largest DReps (delegator_k_exclude): their part goes to the others;
       // but through at least K where that many are paid: the smallest paid among them come back
-      const ok = (i) => award[i] > 0 && r.power[i] > 0;
+      const ok = (i) => whole[i] > 0 && r.power[i] > 0;
       const k = s.delegator_k_exclude || 0;
       const order = byPower(r.power);
       const among = order.slice(0, k).filter(ok);
@@ -144,8 +146,8 @@ const Checks = (() => {
         const total = sum(w);
         if (total > 0) paid.forEach((i, j) => { yields[i] = (delegatorPot * w[j]) / total / r.power[i]; });
       } else {
-        const shared = sum(paid.map((i) => award[i]));
-        if (shared > 0) for (const i of paid) yields[i] = (delegatorPot * award[i]) / shared / r.power[i];
+        const shared = sum(paid.map((i) => whole[i]));
+        if (shared > 0) for (const i of paid) yields[i] = (delegatorPot * whole[i]) / shared / r.power[i];
       }
       if (s.delegator_yield_cap && s.delegator_mode !== "flat") capYields(yields, paid, r, delegatorPot, s.delegator_yield_cap);
     }
@@ -172,10 +174,11 @@ const Checks = (() => {
     }
   }
 
-  // Share of the pot going to the DReps `rows` and their delegators.
+  // Share of what is paid going to the DReps `rows` and their delegators.
   function take(s, r, pot, rows) {
     const [award, yields] = allocate(s, r, pot);
-    return (sum(rows.map((i) => award[i])) + sum(rows.map((i) => yields[i] * r.power[i]))) / pot;
+    const received = award.map((v, i) => v + yields[i] * r.power[i]);
+    return sum(rows.map((i) => received[i])) / Math.max(sum(received), 1e-9);
   }
   const range = (from, to) => Array.from({ length: to - from }, (_, k) => from + k);
 
@@ -191,10 +194,10 @@ const Checks = (() => {
     return out;
   }
 
-  function newcomerSplit(s, r, pot, t) {
+  function newcomerSplit(s, r, pot, capital, t) {
     let best = 0, bestM = 1, single = 0;
     for (const m of NEWCOMER_SPLITS) {
-      const each = t.capital / m - t.deposit;
+      const each = capital / m - t.deposit;
       if (each < Math.max(s.min_power_ada, s.min_delegators * t.delegator_min, s.min_pledge_ada || 0, 1)) break;
       const plus = withCopies(r, null, { power: each, activity: 1, rationale: 1, delegators: Math.floor(each / t.delegator_min), pledge: each }, m);
       const share = take(s, plus, pot, range(r.power.length, r.power.length + m));
@@ -242,7 +245,7 @@ const Checks = (() => {
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge) out.push("Pledge is not a ledger concept: DReps must declare their accounts.");
     if (readsPledge && s.pledge_hold_epochs > 0) out.push("Pledge counts once held for a time: each declared account's balance and delegation at every epoch boundary, which the chain keeps.");
-    if (s.hard_cap) out.push("Capping voting power changes ratification rules: needs a hard fork.");
+    if (s.hard_cap) out.push("Capping voting power changes ratification rules: needs a hard fork, and a change to the Constitution, which gives a DRep the voting power delegated to it.");
     if (s.fee_ada > 0) out.push("Today every governance action deposit is returned: keeping part of it as a fee changes the ledger's rules and needs a hard fork.");
     return out;
   }
@@ -257,7 +260,7 @@ const Checks = (() => {
     const power = s.hard_cap ? r.power.map((v, i) => Math.min(v, s.pledge_leverage * r.pledge[i])) : r.power;
     const row = {
       paid_dreps: 0, max_award: null, top10_award_share: null, power_kept: sum(power) / sum(r.power),
-      newcomer_capture: 0, newcomer_extra: 0, newcomer_identities: null, incumbent_extra: 0, incumbent_rank: null,
+      newcomer_ada: null, newcomer_capture: 0, newcomer_extra: 0, newcomer_identities: null, incumbent_extra: 0, incumbent_rank: null,
       incumbent_parts: null, split_gain: 0, paid_delegators: null, fee_share: 0,
     };
     if (!isPaid(s)) return row;
@@ -265,13 +268,18 @@ const Checks = (() => {
     const pot = s.budget_ada / t.epochs + (s.fee_ada || 0) * r.actions;
     const [award, yields] = allocate(s, r, pot);
     const paid = [...award].filter((v) => v > 0);
-    const [best, identities, single] = newcomerSplit(s, r, pot, t);
+    // the outsider, of those tried, that gains most by splitting (in a tie the smallest)
+    let size = null, best = 0, identities = 1, single = 0;
+    for (const capital of t.outsiders) {
+      const tried = newcomerSplit(s, r, pot, capital, t);
+      if (size === null || tried[0] - tried[2] > best - single + 1e-12) { size = capital; [best, identities, single] = tried; }
+    }
     const [extra, rank, parts] = incumbentSplit(s, r, pot);
     Object.assign(row, {
       paid_dreps: paid.length,
       max_award: paid.length ? Math.max(...paid) : 0,
       top10_award_share: sum(t.top10.map((i) => award[i])) / Math.max(sum(award), 1e-9),
-      newcomer_capture: best, newcomer_identities: identities, newcomer_extra: best - single,
+      newcomer_ada: size, newcomer_capture: best, newcomer_identities: identities, newcomer_extra: best - single,
       incumbent_extra: extra, incumbent_rank: rank, incumbent_parts: parts,
       split_gain: Math.max(best - single, extra),
       fee_share: (s.fee_ada || 0) * r.actions / pot,
