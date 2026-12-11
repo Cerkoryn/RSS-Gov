@@ -214,15 +214,17 @@ const Checks = (() => {
 
   function incumbentSplit(s, r, pot) {
     const order = byPower(r.power);
+    const n = r.power.length - 1;
+    const part = (i, m) => {
+      const parts = withCopies(r, i, { power: r.power[i] / m, activity: 1, rationale: 1, delegators: r.delegators[i] / m, pledge: r.pledge[i] / m }, m);
+      return take(s, parts, pot, range(n, n + m));
+    };
     let best = [0, null, 1];
     for (const rank of INCUMBENT_RANKS) {
       if (rank >= order.length) break;
-      const i = order[rank];
-      const whole = take(s, r, pot, [i]);
+      const whole = part(order[rank], 1);
       for (const m of INCUMBENT_SPLITS) {
-        const parts = withCopies(r, i, { power: r.power[i] / m, activity: r.activity[i], rationale: r.rationale[i], delegators: r.delegators[i] / m, pledge: r.pledge[i] / m }, m);
-        const n = r.power.length - 1;
-        const extra = take(s, parts, pot, range(n, n + m)) - whole;
+        const extra = part(order[rank], m) - whole;
         if (extra > best[0]) best = [extra, rank + 1, m];
       }
     }
