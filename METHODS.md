@@ -20,7 +20,7 @@ by anyone, so that the choice between them can be made in the open.
 3. *Skin in the game*: how much of the ADA delegated to DReps is their own, their *pledge*,
    so that those who decide also bear the consequences.
 4. *Cost*: how much ADA a year the rewards cost, whoever pays it.
-5. *Sybil risk*: how much of the budget someone gains by pretending to be several DReps
+5. *Sybil risk*: how much of the pay someone gains by pretending to be several DReps
    (a Sybil attack). Lower is better.
 
 **Only votes are paid.** Every rule pays for explicit votes (Yes, No and Abstain alike).
@@ -34,7 +34,8 @@ So RSS-Gov does three things:
 - It builds a model of governance *without* rewards from the chain's history: how often
   each DRep votes, how delegators move, how DReps come and go. It then checks that model
   by starting it 40 epochs in the past and seeing whether it reproduces what actually
-  happened. It does.
+  happened. It does, within the error allowed (*Validation gate*, below, says what that
+  does and does not show).
 - It adds four reactions to money, each switched on and off separately: DReps vote more,
   delegators move towards paying DReps, DReps spend awards on attracting delegation, and
   DReps add pledge when a rule rewards it. Each is tried at a low, a central and
@@ -102,7 +103,7 @@ sections after it give the formulas and where each number comes from.
 
 ### One run
 
-A run is one possible year of Cardano governance (72 epochs of five days) under one
+A run is one possible year of Cardano governance (73 epochs of five days) under one
 reward rule. It starts from the chain as it is today: every DRep with voting power, its
 voting record and pledge, and the accounts delegating to it. Large accounts are copied
 one by one and small ones as weighted samples, so that a few tens of thousands of rows
@@ -350,7 +351,7 @@ no simulation.
    0.002 ADA for each payment (`payout_fee_ada`), turned into ADA a year. Each recipient
    gets one payment for the whole programme, however small (see *How payments are made*).
    Money a rule does not pay out is not a cost.
-5. **Sybil risk.** The largest share of the budget someone could gain by splitting one
+5. **Sybil risk.** The largest share of the pay someone could gain by splitting one
    identity into several DReps, computed from the rule and today's chain without a
    simulation: see [Tier A](#tier-a-static-analysis-staticpy).
 
@@ -378,7 +379,7 @@ history and reported as `supported_ratified` in the run tables.
 | Decentralisation | DReps needed to exceed two thirds of DRep voting power (`tau67`) | higher | B |
 | Skin in the game | Share of the ADA delegated to DReps that is backed by the DRep's pledge: Σ min(delegated, pledge) / Σ delegated (`backing`) | higher | B, from an on-chain start |
 | Reward sustainability | Cost a year: what is paid out, from a budget or from fees, plus a small fee per payment (`annual_cost_ada`) | lower | A |
-| Sybil resistance | Largest share of the budget gained by splitting one identity into several (`split_gain`) | lower | A |
+| Sybil resistance | Largest share of the pay gained by splitting one identity into several (`split_gain`) | lower | A |
 
 Notes on the choices:
 
@@ -500,8 +501,8 @@ rate, so every vote earns the same increment.
 - `rank` handles "skip the K largest, pay the next N". The K largest are weighted by
   `top_weight` (0 skips them; 0.25 pays them a quarter). With `roll_down`, a place among
   the N passes down when a DRep above does not vote: a DRep keeps the part of a place left
-  after the DReps ranked above it are expected to vote (their vote rates), which is the
-  expected value of paying the first N voters on each action.
+  after the DReps ranked above it are expected to vote (their vote rates), which is
+  close to what paying the first N voters on each action would come to.
   `skip_share` skips instead the largest DReps that together hold at most that share of
   all DRep voting power, counted again each round, so more are skipped as power spreads.
   A design never pays fewer DReps than it leaves out: when the K largest are skipped
@@ -512,7 +513,7 @@ rate, so every vote earns the same increment.
 
 The weights split the DReps' pot. `equal_share` splits that fraction of it by vote rate
 alone, and the rest by the full weight. Two settings stop the pot being spent in full;
-the unspent ADA stays in the budget:
+the unspent ADA is never paid:
 
 - `per_vote_ada` pays a fixed amount per vote instead of a share. Votes are the vote rate
   times the actions closing per epoch on average. If the votes would cost more than the
@@ -558,8 +559,18 @@ deposit adds about 40 bytes to a transaction, about 0.002 ADA in fees.
 `pledge_leverage` ties the voting power that counts for rewards to L times the DRep's pledge: a
 pledge soft cap. It is 0 (off) or an L of at least 1; `true` in `config.yaml` means each L in
 `designs.L`. With `hard_cap` it limits *voting power* itself: a pledge hard cap. That changes
-ratification and needs a hard fork; such schemes are simulated and flagged
-`pilot_testable: false`.
+ratification and needs a hard fork, and an amendment too: the
+[Constitution](https://github.com/IntersectMBO/cardano-constitution) gives DReps "voting power
+equal to the number of lovelace delegated to them" (Article II, Section 4). Such schemes are
+simulated and flagged `pilot_testable: false`.
+
+**What the Constitution asks of paid governance.** The same section says that DReps must
+publicly disclose any compensation they receive, and that a DRep "shall not offer or provide
+compensation to an ada owner in exchange for being appointed as a DRep". Here the programme
+pays delegators, not their DRep, but whether a design that pays them keeps to that clause
+is for the Constitutional Committee to judge, not for a simulation. Section 7 asks every
+treasury withdrawal to name its administrators, pay for independent audits, say when money is
+returned, and stay within the net change limit; none of that is costed here.
 
 ### Paying from a proposer fee
 
@@ -660,12 +671,21 @@ splitting measures. A proposer fee is counted at the average pace of
 closing actions in history, less the proposals it puts off; `fee_share` is the share of the
 money it brings in.
 
-**An outsider splitting.** Someone brings a fixed amount of its own ADA (default 1M ADA) and
+**An outsider splitting.** Someone brings a fixed amount of its own ADA (each size in
+`sybil.outsider_ada`, 1M to 30M) and
 spreads it over m fake DReps, each paying its deposit, voting on everything, attaching a
 rationale to every vote, holding its ADA in as many minimum-size accounts as the rule
-demands, and counting it as pledge. Reported: the share of the budget at the best
-m up to 5,000, and how much of that exceeds what one honest DRep of the same size gets.
-Only the excess is a Sybil gain; the rest is the reward for taking part.
+demands, and counting it as pledge. Reported: the share of the pay at the best
+m up to 5,000, and how much of that exceeds what one honest DRep of the same size gets, for
+the size that gains most. Only the excess is a Sybil gain. The ADA is the outsider's own, and
+at stake however it is spread, so what it would earn as one DRep is the reward for taking part.
+
+The sizes are a judgement, and the ranking depends on them. A limit by rank is a cliff: an
+outsider just too small to be among the largest DReps gains nothing by splitting, because one
+DRep is already paid in full, and one just large enough gains nearly everything. So raising the
+largest size past the size at which a rule starts to skip DReps can turn a good score into a
+bad one. Single accounts of 30M ADA and more exist (`config.yaml` says how many), and some hold
+more than any size tried.
 
 **An insider splitting.** For each of the 20 largest DReps and three smaller ones: what it
 adds by splitting into 2, 5, 10 or 20 equal DReps with its delegators and pledge
@@ -684,7 +704,10 @@ State: every DRep with voting power, and about 64,000 account rows that stand fo
 270,000 delegating accounts. Details not given there:
 
 - The reward round uses what the chain shows at the start of the epoch, before that
-  epoch's moves and votes. Money a round does not pay out carries over to the next.
+  epoch's moves and votes. Money a round does not pay out, because nobody qualifies or a pay
+  per vote or a rate on pledge does not need it, carries over to the next. What
+  `max_award_share` holds back does not: the limit is a share of the pot, which would grow until
+  everything was paid after all.
 - A mover picks always-abstain, no-confidence, or a DRep with weight
   `(voting power + floor)^theta × exp(beta × vote rate)`, times the reactions in the table below.
 - Each action is a whole historical action resampled (its threshold, the support it had
@@ -728,6 +751,12 @@ each check; every later command warns if the gate failed.
 
 Honest limits of this test:
 
+- It shows that the model does not drift away from history, not that it foresees change:
+  most of these quantities move little in 40 epochs, and a forecast of no change does about
+  as well on them.
+- On several checks what happened lies outside 95% of the model's own runs (the report and the
+  site show which). Its runs differ less from each other than reality does from them, so the ±
+  beside a design covers luck within the model, not what the model gets wrong.
 - The tolerances were set while building the model, not before. The next data pull is the
   first fully out-of-sample check: rerun `rss-gov calibrate` and see whether it still
   passes.
@@ -754,8 +783,7 @@ on. With every channel at zero, paying changes nothing (the tests check this).
 `low`, `central` and `high` move all four together. `voting_only`, `yield_only`,
 `reinvest_only` and `pledge_only` switch on one channel at its central value; the report
 uses them to show which assumption each result depends on. A scheme's score for ranking is
-its net benefit with `central`, provided that with `low` it does not lose too much (see
-*Ranking by net benefit*). The central values are guesses. A design is credible only if
+its net benefit with `central` (see *Ranking by net benefit*). The central values are guesses. A design is credible only if
 its verdicts hold from `low` to `high`.
 
 The strength of `delegator_response` can be checked against the one place where Cardano
@@ -792,7 +820,22 @@ account's rate of moving at most `hazard_cap` (10) times, and the rate of DRep
 registrations at most `entry_cap` (8) times. The runs do not vary them; earlier rounds
 that did are in `LESSONS-HISTORY.md`.
 
-Seven stress tests are run for every design, on its `check_seeds` runs, and reported but not ranked. Five are the `central` reactions with one
+Nine stress tests are run for every design, and reported but not ranked. Two are about how
+delegators behave, which decides more than anything else how much the designs that pay
+delegators gain, so they get more runs than the rest (`more_seeds`, 40):
+
+- `central_abstainers_stay`: always-abstain accounts re-delegate no sooner because DReps pay.
+  With `central` they do, like any account that earns less than it could. They hold
+  more ADA than all DReps together, so much of what delegator pay moves is theirs.
+  The sample of stake-pool moves gives some support: accounts that now always abstain follow
+  pool yields at least as closely as accounts with a DRep (a one-off look, not part of the
+  pipeline). But a pool is chosen for its yield, and someone may mean to abstain whatever DReps pay.
+- `central_size_pull`: movers favour large DReps more, with `theta` at 0.98, its value in the
+  fit that is checked against history (*Validation gate*, above), instead of the fit to all
+  80 epochs that the runs use. It changes governance without rewards as well, so paying
+  nothing is simulated under it and the design compared with that.
+
+The other seven are run on `check_seeds` (10). Five are the `central` reactions with one
 thing changed; `low_whale_split` is `central_whale_split` (below) with the `low`
 reactions, where few DReps may vote enough to be paid; and `central_whale_stays` is
 `central_whale_split` with a newcomer that expects `whale_stays` (73) more epochs of pay
@@ -805,7 +848,10 @@ ADA used (by default the DReps' `pledge_min_return`, 5%) and the cost of voting 
 action (nothing, if none does). It reads the award off the rule as it stands that epoch,
 with every other DRep's power and pledge as they are. It votes on nearly every action
 with a rationale and holds its ADA in as many accounts as a delegator minimum needs. What
-it self-delegates is its pledge and joins its voting power. `central_whale_idle` has it
+it self-delegates is its pledge and joins its voting power. It counts as skin in the game like
+any DRep's pledge: it is the newcomer's own ADA, which loses value if its votes do harm. What
+is wrong with one actor taking most of the pay shows elsewhere, in its share of the pay and in
+decentralisation. `central_whale_idle` has it
 want only 1%: self-delegating ADA one already holds locks nothing, so a holder's hurdle
 may be far below a DRep's that must buy ADA. `central_whale_split` also lets it run up
 to `whale_identities` (20) DReps: every six epochs it weighs splitting its ADA equally
@@ -830,7 +876,8 @@ collusion, changes in vote *direction* or quality, and price effects.
 A DRep reacts to what one more vote is worth at its current size. It does not campaign
 for delegation to reach a threshold. Rules that pay only above a size (`threshold_k`,
 top-m) are therefore judged without the climb they are meant to cause, beyond what movers
-already give DReps that vote more.
+already give DReps that vote more. Nor does it add pledge to reach a minimum pledge: DReps add
+pledge only where counted voting power grows with it.
 
 ## Comparing designs fairly (`experiment.py`)
 
@@ -844,14 +891,14 @@ already give DReps that vote more.
    interval across seeds.
 4. **Same runs.** Every design gets `designs.seeds` (100) runs in each of `low`, `central`
    and `high`, which the ranking reads, and `designs.check_seeds` (10) in every other
-   scenario: each reaction alone and the stress tests. The first six months are read from
+   scenario, each reaction alone and the stress tests, but for the two stress tests with more
+   (`designs.more_seeds`). The first six months are read from
    the same runs. No design gets more runs, other seeds or a second look.
 5. **Same yardstick.** Each axis gets a verdict against unpaid: better, worse, or no
    meaningful difference. Verdicts are computed per scenario, and a verdict counts as
    solid only when it holds in `low`, `central` and `high`.
 
-Designs that need a hard fork are compared the same way and marked; the site can hide
-them. They cannot be tried without a ledger change, so for them tiers A and B are all the
+Designs that need a hard fork are compared the same way and marked. They cannot be tried without a ledger change, so for them tiers A and B are all the
 evidence there will be before one.
 
 **Enumerated, not searched.** Designs are listed, not searched for. A search over noisy
@@ -892,11 +939,11 @@ Only one design can be tried at a time, so designs are put in order by one score
   an ADA from a fee needs no such premium is explained under *Paying from a proposer fee*.
   Counting every ADA for more, whoever pays, would be the same as lowering every value
   above, so it is not a separate setting.
-- The share of the budget one actor could take by posing as many DReps (`split_gain`) is
+- The share of the pay one actor could take by posing as many DReps (`split_gain`) is
   counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
-- Every design is run over the programme, 72 epochs (about a year), and read over that
+- Every design is run over the programme, 73 epochs (a year), and read over that
   year. Pledge, delegation and registrations take time to move, so six months shows mostly
   the start of what a design does, and a programme worth trying is one worth keeping.
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
@@ -936,8 +983,13 @@ the game under some reaction is ranked like any other, and the site shows it. No
 penalty is added.
 
 Every design is scored on the same runs, so differences are paired and the 95% interval
-comes from the spread across seeds. Three checks show how firm the order is:
+comes from the spread across seeds. Four checks show how firm the order is:
 
+- *Tied for first*: a design that falls short of the first by no more than the luck of
+  both their runs, their two intervals combined (the square root of the sum of their squares).
+  Which of the two is better is then not known. Comparing the two seed by seed would give a
+  somewhat narrower interval; the wider one is used because the first of hundreds of designs
+  ranked on the same seeds is there partly by luck. New seeds can reorder the leaders.
 - *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
   falls short of the best design for that scenario; the largest of those. A design with little regret is a safe
   choice whichever reaction turns out to be right
@@ -972,8 +1024,8 @@ A proposal submitted as a GitHub issue is simulated and published as soon as it 
 with no human step, up to three a day per person. `rss-gov run` simulates only the new
 rule, on the same runs every other design has, so it is ranked with them on equal footing
 and nothing about it is judged differently. Every proposal is kept in `results/proposals/`
-and listed on the results page. The site titles it from its rule and links to the issue
-for the idea behind it rather than repeating the issue's text.
+and listed on the results page. The site calls it by its issue's number, says its rule in
+words and links to the issue for the idea behind it rather than repeating the issue's text.
 
 An idea the settings cannot express needs a new one: a change to `mechanisms.py`, and to
 `web/checks.js`, which mirrors it, proposed as a pull request by a person or an AI agent.

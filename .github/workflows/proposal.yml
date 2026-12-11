@@ -3,7 +3,7 @@
 # A proposal arrives as an issue labelled `proposal` (the issue form adds the label, usually
 # from the site's "Submit on GitHub" button). The label starts this workflow: it checks the
 # rule, runs `rss-gov run` (which simulates only the new rule, at every budget, on the same
-# runs as every other design) and `rss-gov site`, commits the result to main, has the site
+# runs as every other design) and `rss-gov report` (which writes the site too), commits the result to main, has the site
 # republished and comments on the issue. Any proposal can be undone by reverting its commit.
 #
 # Safeguards, because nobody reviews a proposal before it is published:
@@ -116,7 +116,7 @@ jobs:
               || { cat "$RUNNER_TEMP/refused.txt" >&2; exit 1; }
             [[ $name =~ ^[a-z][a-z0-9_]*$ ]] || { echo "unexpected name: $name" >&2; exit 1; }
             uv run rss-gov run | tee "$RUNNER_TEMP/run.log"
-            uv run rss-gov site
+            uv run rss-gov report
             outside=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -v '^results/' || true)
             [[ -z $outside ]] || { echo "refusing to commit files outside results/: $outside" >&2; exit 1; }
             git add results
@@ -168,3 +168,5 @@ jobs:
             echo "Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > "$RUNNER_TEMP/failed.md"
           gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/failed.md"
+          # a refused rule is final (the proposer sends a new one); anything else stays open
+          if [ -s "$RUNNER_TEMP/refused.txt" ]; then gh issue close "$ISSUE" --reason "not planned"; fi

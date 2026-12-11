@@ -4,7 +4,7 @@ Every design starts from the same chain snapshot and sees the same seeds (common
 numbers), so comparisons are paired: a design's effect is the mean of (design - unpaid)
 within a seed, with an interval across seeds. Every design gets the same runs:
 `designs.seeds` with each reaction strength the ranking reads (`ranking_scenarios`), and
-`designs.check_seeds` in every other scenario. What a design's runs depend on is kept as
+`designs.check_seeds` (or its `more_seeds`) in every other scenario. What a design's runs depend on is kept as
 its key, so `run` simulates only designs that are new or whose key changed (a new
 calibration, other settings); the rest are read back.
 
@@ -99,6 +99,13 @@ class Study:
     def ranking_scenarios(self):
         return list(self.config["ranking_scenarios"])
 
+    def seeds(self, scenario):
+        """How many runs every design gets in a scenario."""
+        d = self.config["designs"]
+        if scenario in self.ranking_scenarios:
+            return int(d["seeds"])
+        return int(d.get("more_seeds", {}).get(scenario, d["check_seeds"]))
+
     def designs(self):
         """Every design to rank (designs.py), the stored proposals included."""
         return designs.every(self.config, self.results)
@@ -133,12 +140,7 @@ def open_study(config_path="config.yaml"):
 
 def plan(study):
     """(scenario, seeds) for every run a design gets."""
-    d = study.config["designs"]
-    ranked = study.ranking_scenarios
-    return [
-        (name, range(int(d["seeds"] if name in ranked else d["check_seeds"])))
-        for name in study.scenarios
-    ]
+    return [(name, range(study.seeds(name))) for name in study.scenarios]
 
 
 def key(study, scheme):
@@ -161,6 +163,7 @@ def key(study, scheme):
             config["ranking"]["short_epochs"],
             config["designs"]["seeds"],
             config["designs"]["check_seeds"],
+            config["designs"].get("more_seeds"),
             {k: v for k, v in scheme.to_dict().items() if v != unset[k]},
             mechanisms.RULES_VERSION,
         ],
@@ -180,15 +183,17 @@ def _run(task):
 def evaluate(study, schemes, pool=None):
     """One row per (scheme, scenario, seed) of `plan`, every measure of model.run.
 
-    Unpaid runs are shared across scenarios: nothing is paid, so no reaction can matter.
+    Unpaid runs are shared across scenarios: nothing is paid, so no reaction can matter. Only
+    a scenario that changes governance without rewards (`size_pull`) gets its own.
     """
     runs_for = plan(study)
+    own = {name for name, _ in runs_for if study.scenarios[name].size_pull is not None}
     widest = max(runs_for, key=lambda p: len(p[1]))[0]  # unpaid runs here, on every seed
     tasks = []
     for scheme in schemes:
         alike = not scheme.paid and not scheme.hard_cap
         for name, seeds in runs_for:
-            if not alike or name == widest:
+            if not alike or name == widest or name in own:
                 tasks += [(scheme, study.scenarios[name], seed) for seed in seeds]
     if pool is None:
         rows = [_run(task) for task in tasks]
@@ -198,11 +203,11 @@ def evaluate(study, schemes, pool=None):
     copies = []
     for scheme in schemes:
         if not scheme.paid and not scheme.hard_cap:
-            mine = runs[runs.scheme == scheme.name]
+            mine = runs[(runs.scheme == scheme.name) & (runs.scenario == widest)]
             copies += [
                 mine[mine.seed.isin(seeds)].assign(scenario=name)
                 for name, seeds in runs_for
-                if name != widest
+                if name != widest and name not in own
             ]
     return pd.concat([runs, *copies], ignore_index=True)
 
@@ -280,6 +285,15 @@ def stored(study):
             columns=["scheme", "scenario", "key"]
         )
     return pd.read_parquet(out / RUNS), pd.read_parquet(out / SUMMARY)
+
+
+def few_seeds(runs, seeds):
+    """Each design's change from unpaid in the ranked scenarios on the first `seeds` alone: what
+    a scenario run only on those is compared with, so that the same luck is on both sides."""
+    few = runs[runs.seed < seeds]
+    mean = few.groupby(["scheme", "scenario"])[RANKED].mean().astype(float)
+    base = mean.loc[BASELINE].reindex(mean.index, level="scenario")
+    return (mean - base).add_suffix("_diff")
 
 
 def run(study, log=print, processes=None):

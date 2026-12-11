@@ -56,7 +56,7 @@ def _scale(axis):
     if axis.name == "annual_cost_ada":
         return 1e-6, "M ADA a year"
     if axis.name == "split_gain":
-        return 100.0, "% of budget"
+        return 100.0, "% of the pay"
     return 1.0, ""
 
 
@@ -81,6 +81,39 @@ def _base(study, name):
         return sum(mine[k] != theirs[k] for k in mine if k != "name")
 
     return min(study.ranking_scenarios, key=apart)
+
+
+def stress(study):
+    """The stress tests, each as the ranked scenario it changes and what it changes, in words."""
+    out = []
+    for name, sc in study.scenarios.items():
+        if name in study.ranking_scenarios or name.endswith("_only"):
+            continue
+        base = _base(study, name)
+        if sc.abstainers_indifferent:
+            text = "Always-abstain holders move no sooner because DReps pay"
+        elif sc.size_pull is not None:
+            text = (
+                f"Delegators favour large DReps more (exponent {sc.size_pull:.2f}, "
+                f"not {study.params.theta:.2f})"
+            )
+        elif sc.whale_ada:
+            want = sc.pledge_min_return if sc.whale_min_return is None else sc.whale_min_return
+            text = f"A newcomer with {sc.whale_ada / 1e6:,.0f}M ADA that wants {want:.0%} a year"
+            if sc.whale_identities > 1:
+                text += f", as up to {sc.whale_identities} DReps"
+            if sc.whale_stays:
+                text += f", expecting {sc.whale_stays} more epochs of pay after the programme"
+        else:
+            text = f"DReps can pledge up to {sc.pledge_wealth_multiple:g}× what they hold"
+            text += (
+                f", at least {sc.untraced_wealth_share:.1%} of their voting power"
+                if sc.untraced_wealth_share
+                else ", only what can be traced"
+            )
+        whale = bool(sc.whale_ada)
+        out.append(dict(name=name, base=base, label=text, whale=whale, seeds=study.seeds(name)))
+    return out
 
 
 def _mark(verdicts):
@@ -290,12 +323,16 @@ def _money(v):
     return f"{v / 1e6:+.1f}M"
 
 
-def _net(view, value, loss):
-    """Net benefit, ADA a year, of each design in one scenario's summary rows: what its gains
-    are worth at the ranking's values, minus its cost and what splitting could take."""
-    gains = view[[f"{g}_diff" for g in ranking.GAINS]].to_numpy() @ np.array(value)
-    cost = view.annual_cost_ada_diff.to_numpy() * (1 + loss * view.split_gain.to_numpy())
-    return pd.Series(gains - cost, index=view.index)
+def _net(study, view):
+    """Net benefit, ADA a year, of each design (the index) in one scenario, from its changes
+    against unpaid: the ranking's score, there on every seed."""
+    value, loss = ranking.values(study.config)
+    facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").loc[view.index]
+    weight = ranking.cost_weight(
+        dict(treasury=1 - facts.fee_share), ranking.treasury_weight(study.config)
+    )
+    gains = view[[f"{g}_diff" for g in ranking.GAINS]] @ np.array(value)
+    return gains - weight * view.annual_cost_ada_diff * (1 + loss * facts.split_gain)
 
 
 def _ranking(study, table, info):
@@ -316,6 +353,10 @@ def _ranking(study, table, info):
             "big loss if weak": ["" if ok else "yes" for ok in rows.floor],
             f"first {study.short_epochs} epochs": [
                 "" if np.isnan(v) else _money(v) for v in rows.short
+            ],
+            "tied for first": [
+                "yes" if t and i and n != BASELINE else ""
+                for i, n, t in zip(rows.index, rows.scheme, rows.ties)
             ],
             "behind the best": [f"{v / 1e6:.1f}M" for v in rows.behind],
             "pays off from": [
@@ -353,7 +394,9 @@ def _ranking(study, table, info):
         "interval over the same seeds for every design.",
         "",
         f"*First {study.short_epochs} epochs*: the same runs read after their first "
-        f"{study.short_epochs} epochs, what an interim review would see. *Behind the best*: "
+        f"{study.short_epochs} epochs, what an interim review would see. *Tied for first*: it falls "
+        "short of the first by no more than the luck of both their runs (their ± combined), so "
+        "which of the two is better is not known. *Behind the best*: "
         "the most it falls short of the best design in any one scenario. *Pays off from*: the "
         f"share of these values at which its gains cover its cost with the `{score}` reactions. "
         f"*First*: how often it ranks first when every value moves by up to {ranking.SHAKE:.0%} "
@@ -415,65 +458,62 @@ def _budgets(study, table, info):
     ]
 
 
-def _rests(study, summary, leaders, value, loss):
+def _rests(study, summary, few, leaders):
     """What the leaders' gains rest on: one reaction switched on at a time."""
     alone = [s for s in study.scenarios if s.endswith("_only")]
     if not alone:
         return []
     middle = study.config["ranking"]["score"]
     out = pd.DataFrame({"design": [f"`{n}`" for n in leaders]})
-    for s in [*alone, middle]:
+    for s in alone:
         view = summary[summary.scenario == s].set_index("scheme").loc[leaders]
-        out[f"`{s}`"] = [_money(v) for v in _net(view, value, loss)]
+        out[f"`{s}`"] = [_money(v) for v in _net(study, view)]
+    out[f"`{middle}`"] = [_money(v) for v in _net(study, few.xs(middle, level=1).loc[leaders])]
     return [
         "## What the gains rest on",
         "",
         f"Net benefit of the {len(leaders)} leading designs with only one reaction switched on "
         "at its central strength (DReps voting more, delegators chasing yield, DReps turning "
         "pay into reach, DReps adding pledge), beside all four together. A design whose gains "
-        f"rest on one reaction is only as sure as that reaction ({study.config['designs']['check_seeds']} "
-        "seeds each).",
+        "rest on one reaction is only as sure as that reaction. Every column is on the same "
+        f"{study.config['designs']['check_seeds']} seeds, so the last differs a little from the "
+        "ranking.",
         "",
         _table(out),
         "",
     ]
 
 
-def _stress(study, summary, leaders, value, loss):
-    """The leaders under the stress tests: a wealthy newcomer, and what DReps can pledge."""
-    named = [
-        s for s in study.scenarios if s not in study.ranking_scenarios and not s.endswith("_only")
-    ]
-    if not named:
+def _stress(study, summary, runs, leaders):
+    """The leaders when one thing about the world is changed, beside the same runs without it."""
+    tests, lines = stress(study), []
+    for seeds in sorted({t["seeds"] for t in tests}, reverse=True):
+        few = experiment.few_seeds(runs, seeds)
+        out = pd.DataFrame({"design": [f"`{n}`" for n in leaders]})
+        mine = [t for t in tests if t["seeds"] == seeds]
+        for base in dict.fromkeys(t["base"] for t in mine):  # what they are compared with
+            out[f"`{base}`"] = [_money(v) for v in _net(study, few.xs(base, level=1).loc[leaders])]
+        for t in mine:
+            view = summary[summary.scenario == t["name"]].set_index("scheme").loc[leaders]
+            cells = [_money(v) for v in _net(study, view)]
+            if t["whale"]:
+                cells = [f"{c} ({w:.0%})" for c, w in zip(cells, view.whale_take)]
+            out[f"`{t['name']}`"] = cells
+        lines += [f"On {seeds} seeds:", ""]
+        lines += [f"- `{t['name']}` (`{t['base']}` reactions): {t['label']}." for t in mine]
+        lines += ["", _table(out), ""]
+    if not tests:
         return []
-    out = pd.DataFrame({"design": [f"`{n}`" for n in leaders]})
-    lines = []
-    for s in named:
-        sc = study.scenarios[s]
-        view = summary[summary.scenario == s].set_index("scheme").loc[leaders]
-        cells = [_money(v) for v in _net(view, value, loss)]
-        if sc.whale_ada:
-            cells = [f"{c} ({t:.0%})" for c, t in zip(cells, view.whale_take)]
-            want = sc.pledge_min_return if sc.whale_min_return is None else sc.whale_min_return
-            say = f"a newcomer with {sc.whale_ada / 1e6:,.0f}M ADA wanting {want:.0%} a year"
-            if sc.whale_identities > 1:
-                say += f", as up to {sc.whale_identities} DReps"
-            if sc.whale_stays:
-                say += f", expecting {sc.whale_stays} more epochs of pay after"
-        else:
-            say = f"DReps can pledge up to {sc.pledge_wealth_multiple:g}× their holdings"
-        out[f"`{s}`"] = cells
-        lines.append(f"`{s}` ({_base(study, s)} reactions): {say}")
     return [
         "## Stress tests",
         "",
         f"Net benefit of the {len(leaders)} leading designs, ADA a year, when one thing about "
-        "the world is changed: "
-        + "; ".join(lines)
-        + ". In brackets: the newcomer's share of all that is paid.",
+        "the world is changed. None of it moves the ranking. In brackets: a newcomer's share of "
+        "all that is paid; the ADA it pledges counts as skin in the game like any DRep's, since "
+        "its value rides on how the newcomer votes. Columns of one table are on the same seeds; "
+        "with so few, small differences can be luck.",
         "",
-        _table(out),
-        "",
+        *lines,
     ]
 
 
@@ -489,6 +529,7 @@ def _facts(study, leaders):
             "DReps paid": static.paid_dreps.to_numpy(),
             "largest award / epoch": static.max_award.map("{:,.0f}".format).to_numpy(),
             "to 10 largest": static.top10_award_share.map("{:.0%}".format).to_numpy(),
+            "outsider's ADA": [f"{v / 1e6:g}M" for v in static.newcomer_ada],
             "outsider's take": static.newcomer_capture.map("{:.0%}".format).to_numpy(),
             "of which from splitting": static.newcomer_extra.map("{:.0%}".format).to_numpy(),
             "insider split gain": static.incumbent_extra.map("{:.0%}".format).to_numpy(),
@@ -497,14 +538,14 @@ def _facts(study, leaders):
             ],
         }
     )
-    capital = study.config["sybil"]["newcomer_capital_ada"]
+    sizes = ", ".join(f"{v / 1e6:g}M" for v in study.config["sybil"]["outsider_ada"])
     return [
         "## What the leaders do to today's DReps",
         "",
         "Exact arithmetic on the current snapshot, no behaviour change. *Outsider's take*: the "
-        f"share of the pay an outsider gets by bringing {capital:,.0f} ADA and voting on "
-        "everything, as as many DReps as pays best; the next column is how much of that comes "
-        "from splitting. *Insider split gain*: the most any existing DRep adds by splitting into "
+        f"share of the pay an outsider gets with its own ADA ({sizes}, whichever gains most from "
+        "splitting) and voting on everything, as as many DReps as pays best; the next column is "
+        "how much of that comes from splitting. *Insider split gain*: the most any existing DRep adds by splitting into "
         "2–20 DReps with its delegators following (an upper bound). *Delegators paid*: "
         "delegating accounts paid anything at all, one CIP-159 deposit each. "
         "`results/static.csv` has every design.",
@@ -610,14 +651,14 @@ def write(study):
     runs, summary = experiment.stored(study)
     if len(summary):
         info = {d.name: d for d in study.designs()}
-        table = ranking.ranking_table(study, runs, summary)
+        table = ranking.ranking_table(study, runs)
         table = table[table.scheme.isin([*info, BASELINE])].reset_index(drop=True)
-        value, loss = ranking.values(study.config)
+        few = experiment.few_seeds(runs, int(study.config["designs"]["check_seeds"]))
         leaders = [n for n in table.scheme if n != BASELINE][:LEADERS]
         text += _ranking(study, table, info)
         text += _budgets(study, table, info)
-        text += _rests(study, summary, leaders, value, loss)
-        text += _stress(study, summary, leaders, value, loss)
+        text += _rests(study, summary, few, leaders)
+        text += _stress(study, summary, runs, leaders)
         text += _facts(study, leaders)
 
     text += [

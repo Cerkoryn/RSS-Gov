@@ -220,13 +220,13 @@ function renderChecks(r) {
   kpi("Sybil risk", pct(c.split_gain));
   h("p", { className: "small" }, host, c.split_gain < 1e-9
     ? "Posing as several DReps would not pay with this rule."
-    : `Posing as several DReps would gain ${pct(c.split_gain)} of the budget. Like cost, this is not pass or fail: the ranking counts what splitting could take as lost, on top of the cost.`);
+    : `Posing as several DReps would gain ${pct(c.split_gain)} of the pay. Like cost, this is not pass or fail: the ranking counts what splitting could take as lost, on top of the cost.`);
   const more = h("details", { className: "more" }, host);
   h("summary", {}, more, "More exact checks");
   const dl = h("dl", { className: "facts" }, more);
   const row = (k, v) => { h("dt", {}, dl, k); h("dd", {}, dl, v); };
   if (c.top10_award_share !== null) row("Share paid to the 10 largest", pct(c.top10_award_share));
-  row(`An outsider with ${ada(D.meta.capital)} ADA could take`, pct(c.newcomer_capture));
+  if (c.newcomer_ada) row(`An outsider with ${ada(c.newcomer_ada)} ADA could take`, pct(c.newcomer_capture));
   row("…of which from splitting", pct(c.newcomer_extra));
   row("Most an existing DRep gains by splitting", pct(c.incumbent_extra));
   row("Voting power kept", pct(c.power_kept));
@@ -248,7 +248,8 @@ function actions() {
     b.title = "Opens a filled-in proposal on GitHub. Needs a GitHub account.";
     b.addEventListener("click", (e) => {
       const p = payload();
-      const bad = p.name ? invalid(p) : "Give the proposal a short name first (step 3).";
+      const same = sameAs(p);
+      const bad = !p.name ? "Give the proposal a short name first (step 3)." : invalid(p) || (same && `This rule is already listed as ${same}.`);
       if (bad) { e.preventDefault(); say(bad, "err"); return; }
       const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
       b.href = `${REPO}/issues/new?${q}`;

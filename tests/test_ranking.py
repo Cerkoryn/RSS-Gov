@@ -109,6 +109,19 @@ def test_a_big_loss_with_weak_reactions_marks_a_design_and_does_not_move_it():
     assert looser.floor.sum() > table.floor.sum() and list(looser.scheme) == list(table.index)
 
 
+def test_a_design_ties_with_the_first_when_the_gap_is_within_the_luck_of_both():
+    designs = inputs()
+    table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
+    assert list(table.index[table.ties]) == ["risky"]  # the first ties with itself only
+    # the same two with far more luck in their runs
+    for d in designs.values():
+        d["cov"] = d["cov"] + np.eye(len(d["cov"])) * 1e-2
+    table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
+    gap = table.loc["risky", "score"] - table.loc["buys", "score"]
+    luck = np.hypot(table.loc["risky", "ci"], table.loc["buys", "ci"])
+    assert table.loc["buys", "ties"] == (gap <= luck) and table.loc["buys", "ties"]
+
+
 def test_treasury_money_counts_for_more_than_a_fee_but_not_in_the_floor():
     designs = inputs()
     designs["gamed"]["treasury"] = 0.0  # paid by a proposer fee
@@ -190,6 +203,7 @@ def test_browser_ranking_matches_python(tmp_path):
         assert row["by"] == pytest.approx(list(ref[SCENARIOS]), rel=1e-9)
         assert row["behind"] == pytest.approx(ref.behind, rel=1e-9)
         assert row["floor"] == bool(ref.floor)
+        assert row["ties"] == bool(ref.ties)
         assert row["short"] == pytest.approx(ref.short, rel=1e-9, abs=1e-6)
         assert row["shortCi"] == pytest.approx(ref.short_ci, rel=1e-9, abs=1e-6)
         if row["worthFrom"] is None:

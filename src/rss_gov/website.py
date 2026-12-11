@@ -55,8 +55,8 @@ DISPLAY = dict(
     ),
     annual_cost_ada=("Cost", "ADA paid out each year, from a budget or from fees", "M ADA a year", "M", 1),
     split_gain=(
-        "Sybil risk", "How much of the budget one actor gains by posing as many DReps",
-        "% of budget", "%", 0,
+        "Sybil risk", "How much of the pay one actor gains by posing as many DReps",
+        "% of the pay", "%", 0,
     ),
 )  # fmt: skip
 CHANNELS = dict(
@@ -66,8 +66,8 @@ CHANNELS = dict(
     pledge_only="DReps add pledge",
 )
 FACTS = [
-    "paid_dreps", "max_award", "top10_award_share", "newcomer_capture", "newcomer_extra",
-    "newcomer_identities", "incumbent_extra", "incumbent_rank", "incumbent_parts", "power_kept",
+    "paid_dreps", "max_award", "top10_award_share", "newcomer_ada", "newcomer_capture",
+    "newcomer_extra", "newcomer_identities", "incumbent_extra", "incumbent_rank", "incumbent_parts", "power_kept",
     "paid_delegators", "fee_share",
 ]  # fmt: skip
 EXACT = ("annual_cost_ada", "split_gain")
@@ -132,31 +132,6 @@ def _axes(study):
     return rows
 
 
-def stress(study):
-    """The stress tests, each as the ranked scenario it changes and what it changes, in words."""
-    out = []
-    for name in study.scenarios:
-        if name in study.ranking_scenarios or name.endswith("_only"):
-            continue
-        sc, base = study.scenarios[name], report._base(study, name)
-        if sc.whale_ada:
-            want = sc.pledge_min_return if sc.whale_min_return is None else sc.whale_min_return
-            text = f"A newcomer with {sc.whale_ada / 1e6:,.0f}M ADA that wants {want:.0%} a year"
-            if sc.whale_identities > 1:
-                text += f", as up to {sc.whale_identities} DReps"
-            if sc.whale_stays:
-                text += f", expecting {sc.whale_stays} more epochs of pay after the programme"
-        else:
-            text = f"DReps can pledge up to {sc.pledge_wealth_multiple:g}× what they hold"
-            text += (
-                f", at least {sc.untraced_wealth_share:.1%} of their voting power"
-                if sc.untraced_wealth_share
-                else ", only what can be traced"
-            )
-        out.append(dict(name=name, base=base, label=text, whale=bool(sc.whale_ada)))
-    return out
-
-
 def _sources(config, design):
     """Links for a design: its idea's sources, the proposer fee's where it has one, and
     CIP-50's where it counts voting power up to L times the pledge."""
@@ -173,7 +148,13 @@ def build(study):
     names = [a.name for a in study.axes]
     ranked = study.ranking_scenarios
     runs, summary = experiment.stored(study)
-    net = scoring.designs(study, runs, summary)
+    net = scoring.designs(study, runs)
+    tests = report.stress(study)
+    few = {
+        n: experiment.few_seeds(runs, n)
+        for n in sorted({int(config["designs"]["check_seeds"])} | {t["seeds"] for t in tests})
+    }
+    ranking_axes = [f"{a}_diff" for a in scoring.COLUMNS]
     summary = summary.set_index(["scheme", "scenario"])
     simulated = set(summary.index.unique(level=0))
     listed = study.designs()
@@ -217,6 +198,11 @@ def build(study):
                 for a in names
             },
             results=results,
+            # the ranked scenarios on as few seeds as the others get: gains, then cost
+            few={
+                n: {sc: _short(f.loc[(d.name, sc), ranking_axes], 6) for sc in ranked}
+                for n, f in few.items()
+            },
             facts=facts.loc[d.name, FACTS].to_dict(),
             scheme={k: v for k, v in s.to_dict().items() if k != "name" and v != defaults[k]},
             refs=_sources(config, d),
@@ -276,10 +262,10 @@ def build(study):
                     for k in study.scenarios
                     if k.endswith("_only")
                 ],
-                stress=stress(study),
+                stress=tests,
                 validation_passed=study.validation_passed,
                 validation=calibration,
-                capital=config["sybil"]["newcomer_capital_ada"],
+                outsiders=config["sybil"]["outsider_ada"],
                 repository=site.get("repository"),
                 built=proposals.now(),
             ),

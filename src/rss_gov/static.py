@@ -36,9 +36,11 @@ def snapshot(study):
 
 
 def _take(scheme, rnd, pot, rows):
-    """Share of the pot going to these DReps and their delegators."""
+    """Share of what is paid (not of the budget, which some rules leave part of) that goes to
+    these DReps and their delegators."""
     award, yields = mechanisms.allocate(scheme, rnd, pot)
-    return float((award[rows].sum() + (yields[rows] * rnd.power[rows]).sum()) / pot)
+    received = award + yields * rnd.power
+    return float(received[rows].sum() / max(received.sum(), 1e-9))
 
 
 def _with(rnd, drop, power, activity, rationale, delegators, pledge, copies):
@@ -59,11 +61,11 @@ def _with(rnd, drop, power, activity, rationale, delegators, pledge, copies):
 
 
 def newcomer_split(scheme, rnd, pot, capital, deposit, delegator_min):
-    """An outsider splits its own ADA over fake DReps that vote on everything.
+    """An outsider splits its own ADA (`capital`) over fake DReps that vote on everything.
 
     Each fake DRep pays its deposit, attaches a rationale to every vote, holds its power
     in minimum-size accounts, and counts it as pledge. Returns the best share of
-    the pot, the number of identities that achieves it, and the share with one identity.
+    the pay, the number of identities that achieves it, and the share with one identity.
     """
     best, best_m, single = 0.0, 1, 0.0
     for m in NEWCOMER_SPLITS:
@@ -81,7 +83,7 @@ def newcomer_split(scheme, rnd, pot, capital, deposit, delegator_min):
 
 
 def incumbent_split(scheme, rnd, pot):
-    """The most any existing DRep gains by splitting into equal parts, as a share of the pot.
+    """The most any existing DRep gains by splitting into equal parts, as a share of the pay.
 
     Its delegators and pledge are assumed to follow in equal parts. That takes
     cooperation a real DRep may not get, so this is an upper bound on the temptation.
@@ -108,7 +110,7 @@ def incumbent_split(scheme, rnd, pot):
 def _constants(study):
     return dict(
         deposit=float(study.data.params.get("drep_deposit", 500_000_000)) / 1e6,
-        capital=float(study.config["sybil"]["newcomer_capital_ada"]),
+        outsiders=[float(x) for x in study.config["sybil"]["outsider_ada"]],
         delegator_min=float(study.params.delegator_min_ada),
         epochs=int(study.epochs),
         fee_halving=float(study.params.fee_halving_ada),
@@ -151,7 +153,7 @@ def analyse(study, schemes):
     today = snapshot(study)
     w = study.world
     c = _constants(study)
-    deposit, capital, epochs = c["deposit"], c["capital"], c["epochs"]
+    deposit, epochs = c["deposit"], c["epochs"]
     on_drep = w.acct_target >= 0
     unit = w.acct_ada[on_drep] / np.maximum(w.acct_count[on_drep], 1)
     top10 = np.argsort(-today.power)[:10]
@@ -178,15 +180,19 @@ def analyse(study, schemes):
             pot = scheme.income(epochs, rnd.actions)
             award, yields = mechanisms.allocate(scheme, rnd, pot)
             paid = award[award > 0]
-            best, identities, single = newcomer_split(
-                scheme, rnd, pot, capital, deposit, c["delegator_min"]
-            )
+            # the outsider, of those tried, that gains most by splitting (in a tie the smallest)
+            size, best, identities, single = None, 0.0, 1, 0.0
+            for capital in c["outsiders"]:
+                tried = newcomer_split(scheme, rnd, pot, capital, deposit, c["delegator_min"])
+                if size is None or tried[0] - tried[2] > best - single + 1e-12:
+                    size, (best, identities, single) = capital, tried
             extra, rank, parts = incumbent_split(scheme, rnd, pot)
             paid_to = yields[w.acct_target[on_drep]] * unit > 0
             row.update(
                 paid_dreps=int(len(paid)),
                 max_award=float(paid.max()) if len(paid) else 0.0,
                 top10_award_share=float(award[top10].sum() / max(award.sum(), 1e-9)),
+                newcomer_ada=size,
                 newcomer_capture=best,
                 newcomer_identities=identities,
                 newcomer_extra=best - single,

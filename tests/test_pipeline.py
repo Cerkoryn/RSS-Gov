@@ -1,5 +1,6 @@
 """The steps the workflows chain together, end to end on a tiny synthetic study."""
 
+from dataclasses import replace
 import json
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import pandas as pd
 import pytest
 
 from rss_gov import calibrate, cli, dataset, designs, experiment, model, proposals, report
-from rss_gov import website
+from rss_gov import mechanisms, ranking, website
 from tests.conftest import make_params
 
 CONFIG = Path(__file__).parents[1] / "config.yaml"
@@ -27,7 +28,8 @@ def study(pull, monkeypatch):
     config["programme"]["epochs"] = 6
     config["ranking"]["short_epochs"] = 3
     d = config["designs"]
-    d.update(seeds=3, check_seeds=2, budgets_ada=[1_000_000, 5_000_000])
+    d.update(seeds=3, check_seeds=1, budgets_ada=[1_000_000, 5_000_000])
+    d["more_seeds"] = dict(central_abstainers_stay=2, central_size_pull=2)
     d["grid"].update(split=["equal", "pledge"], skip=[0, 30], next=[0], delegators=[0, 0.8])
     d["ideas"] = [i for i in d["ideas"] if i["name"] in IDEAS]
     data = dataset.load(pull)
@@ -90,6 +92,23 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert (folder / "index.html").exists() and (folder / "data.js").exists()
     text = report.write(study).read_text()
     assert "## Ranking by net benefit" in text and "## Every idea at every budget" in text
+
+    # the report's tables by scenario use the ranking's own score, the treasury's weight too
+    runs = runs.fillna(0.3)  # six epochs may close no action
+    few = experiment.few_seeds(runs, 3).xs("central", level=1).loc[sorted(names)]
+    table = ranking.ranking_table(study, runs).set_index("scheme")
+    want = table.score[few.index].to_numpy()
+    assert report._net(study, few).to_numpy() == pytest.approx(want, abs=1000)  # ADA; float32
+
+    # unpaid is run once for all scenarios, but again where one changes governance without rewards
+    study.params = replace(study.params, hazard_large=0.5, hazard_small=0.5)  # many move
+    experiment._STUDY = study
+    alone = experiment.evaluate(study, [mechanisms.Scheme(name="unpaid")])
+    by = alone.groupby("scenario")
+    for name, s in study.scenarios.items():
+        assert by.get_group(name).seed.tolist() == list(range(study.seeds(name)))
+    a, b = (by.get_group(n).effective_n.tolist() for n in ("central_abstainers_stay", "central"))
+    assert a == b[:2] and by.get_group("central_size_pull").effective_n.tolist() != b[:2]
 
 
 def test_only_new_or_changed_designs_are_simulated_again(study):

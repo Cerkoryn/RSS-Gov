@@ -509,7 +509,7 @@ def from_text(text):
 
 
 def split(row):
-    """A `try` row without the proposal's text: (scheme row, meta)."""
+    """A stored row without the proposal's text: (scheme row, meta)."""
     if not isinstance(row, dict):
         return row, {}
     row = dict(row)

@@ -102,6 +102,12 @@ class Scenario:
     # Epochs after the programme that it expects to go on being paid for (0: it comes for the
     # programme only). Matters only where pledge must be held a while before it counts.
     whale_stays: int = 0
+    # What-ifs about the delegators. Always-abstain accounts re-delegate no sooner because
+    # DReps pay (when one does move, it still weighs the yields on offer).
+    abstainers_indifferent: bool = False
+    # Movers favour large DReps with this exponent instead of the fitted `theta` (None: the
+    # fit). It changes governance without rewards too, so unpaid is simulated under it as well.
+    size_pull: float | None = None
 
 
 @dataclass
@@ -163,8 +169,12 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     With `interim`, also the ranked measures over the first `interim` epochs of the same
     run, prefixed `short_`: what a review part-way through the programme would see.
     """
-    streams = np.random.SeedSequence(seed).spawn(6)
-    r_action, r_vote, r_move, r_balance, r_entry, r_fee = map(np.random.default_rng, streams)
+    if scenario.size_pull is not None:
+        params = replace(params, theta=scenario.size_pull)
+    streams = np.random.SeedSequence(seed).spawn(7)
+    r_action, r_vote, r_move, r_balance, r_entry, r_fee, r_whale = map(
+        np.random.default_rng, streams
+    )
 
     # Everything random about the outside world is drawn up front, identically per seed.
     n_closing = r_action.choice(world.closes, epochs).astype(int)
@@ -295,7 +305,10 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         )
         award, yields = mechanisms.allocate(scheme, rnd, pot)
         received = award + yields * rnd.power
-        carry = pot - received.sum()
+        # What a limit per DRep holds back stays unspent: carried over, it would raise the limit,
+        # a share of the pot, until the whole budget was paid after all.
+        held_back = scheme.max_award_share > 0 and received.sum() > 0
+        carry = 0.0 if held_back else pot - received.sum()
         mine = ws[registered[ws]]  # the last live slots: awards, and yield on its own ADA
         if len(mine):
             whale_paid += (award[-len(mine) :] + yields[-len(mine) :] * added[mine]).sum()
@@ -456,7 +469,9 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         no_confidence = acct_ada[target == NO_CONFIDENCE].sum()
         for _ in range(n_closing[t]):
             threshold, support, abstain, salience = drawn[action_i]
-            u_vote, u_rationale, u_choice = r_vote.random((3, D))
+            # the newcomer's draws are its own, so that everyone else's luck is as without it
+            draws = [r_vote.random((3, D - whale)), r_whale.random((3, whale))]
+            u_vote, u_rationale, u_choice = np.hstack(draws)
             votes = registered & (u_vote < expit(base_p + shift + salience))
             with_rationale = votes & (u_rationale < expit(base_q + shift_rationale))
             abstains = votes & (u_choice < abstain)
@@ -685,6 +700,8 @@ def _move(
         reference = np.average(yield_pp[paying], weights=delegated[paying] + 1e-9)
         current = np.where(target >= 0, yield_pp[np.maximum(target, 0)], 0.0)
         gain = yield_pull(reference - current, params)
+        if scenario.abstainers_indifferent:
+            gain = np.where(target == ABSTAIN, 0.0, gain)
         hazard = hazard * np.minimum(params.hazard_cap, 1 + scenario.delegator_response * gain)
     moving = (u_move < hazard) & (acct_ada > 0)
     if not moving.any():

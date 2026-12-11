@@ -128,8 +128,8 @@ def test_only_explicit_votes_are_paid(name):
 
 def test_every_vote_earns_the_same_increment():
     r = make_round()
-    half = m.weights(m.Scheme(budget_ada=1), m.replace_activity(r, np.full(5, 0.5)))
-    full = m.weights(m.Scheme(budget_ada=1), m.replace_activity(r, np.ones(5)))
+    half = m.weights(m.Scheme(budget_ada=1), m.replace(r, activity=np.full(5, 0.5)))
+    full = m.weights(m.Scheme(budget_ada=1), m.replace(r, activity=np.ones(5)))
     assert full == pytest.approx(2 * half)
 
 
@@ -138,6 +138,55 @@ def test_one_more_vote_is_worth_something_to_a_drep_that_has_not_voted():
     value = m.vote_value(rule("proportional", 1), r, 100.0)
     assert value[3] > 0
     assert value[0] > value[2]
+
+
+def test_what_a_vote_or_pledge_is_worth_is_reckoned_one_drep_at_a_time():
+    """A DRep weighs its own change only: others that do not vote, or lack the pledge, take
+    nobody's place in its reckoning. Checked against changing each DRep alone."""
+    rng = np.random.default_rng(0)
+    n, pot = 40, 1000.0
+    rules = [
+        dict(n_pay=8, activity_gate=0.7),
+        dict(k_exclude=5, n_pay=8, activity_gate=0.7),
+        dict(k_exclude=12, activity_gate=0.7),
+        dict(k_exclude=12, min_paid=20, activity_gate=0.9),
+        dict(skip_share=0.8, n_pay=3, activity_gate=0.7),
+        dict(k_exclude=5, top_weight=0.25, n_pay=6),
+        dict(k_exclude=5, n_pay=8, roll_down=True),
+        dict(k_exclude=5, n_pay=8, min_pledge_ada=5e5),
+        dict(n_pay=8, min_pledge_ada=5e5, pledge_leverage=2.0),
+    ]
+    for kw in rules:
+        s = m.Scheme(budget_ada=1, alpha=1.0, **kw)
+        r = m.Round(
+            power=rng.lognormal(14, 2, n),
+            activity=rng.choice([0.0, 0.3, 0.8, 1.0], n),
+            rationale=rng.random(n),
+            delegators=np.ones(n),
+            pledge=rng.lognormal(13, 1, n),
+        )
+        paid = m._kept(s, r) > 0
+        me = np.eye(n, dtype=bool)
+        votes = [m.replace(r, activity=np.where(i, 1.0, r.activity)) for i in me]
+        kept = m._kept_alone(s, r, m.replace(r, activity=np.ones(n)))
+        assert kept == pytest.approx([m._kept(s, v)[i] for i, v in enumerate(votes)]), kw
+        more = [m.replace(r, pledge=r.pledge + 5e5 * i) for i in me]
+        kept = m._kept_alone(s, r, m.replace(r, pledge=r.pledge + 5e5))
+        assert kept == pytest.approx([m._kept(s, v)[i] for i, v in enumerate(more)]), kw
+        value = m.vote_value(s, r, pot)
+        assert (value[paid] > 0).all(), kw
+        if not s.roll_down:  # a paid DRep's own change moves no one else in or out
+            alone = [m.allocate(s, votes[i], pot)[0][i] for i in np.flatnonzero(paid)]
+            assert value[paid] == pytest.approx(alone), kw
+
+
+def test_a_rule_can_give_the_whole_pot_to_delegators():
+    r = make_round()
+    for mode in ("passthrough", "flat", "per_drep"):
+        s = m.Scheme(budget_ada=1, delegator_share=1.0, delegator_mode=mode)
+        award, yields = m.allocate(s, r, 100.0)
+        assert not award.any() and (yields * r.power).sum() == pytest.approx(100.0)
+        assert yields[3] == 0  # still only through DReps that vote
 
 
 def test_a_fee_per_action_funds_the_pot_and_needs_a_hard_fork():
@@ -303,7 +352,7 @@ def test_a_pot_that_grows_with_pledge_pays_a_yearly_rate_on_it_up_to_the_budget(
     assert gain[2] == pytest.approx(rate * 1e6 * r.activity[2] / m.ROUNDS_PER_YEAR)
     # a vote is worth more when it also brings the DRep's pledge behind paid votes
     value = m.vote_value(s, r, 1e9)
-    full = m.allocate(s, m.replace_activity(r, np.where(np.arange(5) == 1, 1.0, r.activity)), 1e9)
+    full = m.allocate(s, m.replace(r, activity=np.where(np.arange(5) == 1, 1.0, r.activity)), 1e9)
     assert value[1] * r.actions == pytest.approx(full[0][1])
     with pytest.raises(ValueError):
         m.Scheme(pledge_rate=-0.1)

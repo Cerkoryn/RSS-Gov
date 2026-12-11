@@ -98,37 +98,38 @@ pytest -q && ruff check . && ruff format --check .
 
 ## How the site is published
 
-Everything runs on GitHub, with no server of our own:
+Everything but the data refresh runs on GitHub, with no server of our own:
 
 | Workflow | When | What it does |
 |---|---|---|
 | `pages.yml` | `results/site/` changes on `main`, or a proposal was published | copies it to the `gh-pages` branch, which GitHub Pages serves |
-| `proposal.yml` | a `proposal` issue is opened (or labelled `approved`) | checks the daily limits and the rule, runs `rss-gov run` and `rss-gov site`, commits the result to `main`, starts `pages.yml`, comments on and closes the issue |
-| `refresh.yml` | the 1st of each month, or by hand | pulls the latest mainnet data, refits and checks the model, simulates every design again, publishes the data release and opens a pull request with a preview |
-| `preview-cleanup.yml` | a refresh pull request is merged or closed | removes its preview |
+| `proposal.yml` | a `proposal` issue is opened (or labelled `approved`) | checks the daily limits and the rule, runs `rss-gov run` and `rss-gov report`, commits the result to `main`, starts `pages.yml`, comments on and closes the issue |
 | `tests.yml` | every push and pull request | tests and lint |
 
 **Data.** Runs use the mainnet data the calibration was fitted to, published as a release
 named `data-epoch-<tip>` (`data.tar.gz`: `manifest.json`, `tip.json`, `tables/`).
 `rss-gov data verify` checks it against the hashes in `results/calibration.json`.
 
-**Monthly refresh.** `refresh.yml` simulates every design again, which takes a few hours
-and may not fit in a GitHub runner's time limit; it does nothing when mainnet has not
-reached a new epoch. If it stops, `rss-gov run` on a desktop finishes it from where it got
-to. Its pull request says whether the model check
-passed; if it failed, read the validation table before merging. Proposals published while
-it was open are not in it and make it conflict: close it and run the refresh again by hand. The Koios API key, if any, is the
-repository secret `KOIOS_API_KEY`. GitHub pauses scheduled workflows in a repository with
-no activity for 60 days; **Actions → Refresh the data → Enable workflow** resumes it.
+**Refreshing the data**, about once a month. New chain data changes every design's runs, and a
+full run takes about eight hours on 8 cores, more than GitHub's runners allow, so a maintainer
+does it on their own machine:
 
-To refresh on your own machine instead, run `rss-gov data pull --fresh` (without
-`--fresh`, a finished pull in `data/pull/` is rebuilt from its cache at its old epoch),
-then `rss-gov all`, and publish the release yourself before merging the new results:
+```
+rss-gov data pull --fresh      # without --fresh, a finished pull is rebuilt at its old epoch
+rss-gov --processes 8 all      # stopped, `rss-gov --processes 8 run` carries on; then `rss-gov report`
+```
+
+Read the validation table `calibrate` prints before anything else: if the model check failed,
+do not publish. Then publish the data as a release, and the new `results/` on `main`:
 
 ```
 tar -czf data.tar.gz -C data/pull manifest.json tip.json tables
 gh release create data-epoch-<tip> data.tar.gz --title "Mainnet data, epoch <tip>"
 ```
+
+A proposal published in the meantime makes `results/` conflict: pull, keep your own
+`runs.parquet` and `summary.parquet`, and run `rss-gov run` and `rss-gov report` again, which
+simulates only that proposal.
 
 **Looking after proposals.** Nobody approves a proposal: it is published as it arrives,
 as one commit ("Simulate proposal issue_N (#N)") that changes only `results/`; the job

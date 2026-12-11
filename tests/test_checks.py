@@ -59,6 +59,7 @@ RULES = [
         delegator_k_exclude=55,
     ),
     dict(alpha=1.0, k_exclude=4, min_paid=3, delegator_share=0.8, min_pledge_ada=1.0),
+    dict(alpha=1.0, delegator_share=1.0),  # all of it to delegators
     dict(alpha=0.0, k_exclude=3, n_pay=2, roll_down=True, min_paid=4, activity_gate=0.3),
     dict(alpha=1.0, skip_share=0.8, min_paid=5, delegator_share=0.8, pledge_leverage=1.0),
     dict(alpha=0.5, skip_share=0.6, top_weight=0.25, n_pay=30, delegator_share=0.3),
@@ -83,7 +84,7 @@ def study():
         world=world,
         params=make_params(),
         data=SimpleNamespace(params={"drep_deposit": 500_000_000}),
-        config={"sybil": {"newcomer_capital_ada": 1_000_000}},
+        config={"sybil": {"outsider_ada": [1_000_000, 30_000_000]}},
         epochs=36,
     )
 

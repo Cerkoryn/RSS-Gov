@@ -61,6 +61,28 @@ def test_each_response_channel_is_off_unless_switched_on(world, params):
     assert backing(0.0, 0.0, 0.0, 0.5) > backing(0.0, 0.0)
 
 
+def test_always_abstain_accounts_can_be_left_out_of_the_reaction_to_yield(world, params):
+    def go(scheme, **kw):
+        scenario = model.Scenario("s", delegator_response=2.0, **kw)
+        return [model.run(world, params, scheme, scenario, 12, s)["abstain"] for s in range(6)]
+
+    yielding = rule("delegator_flat", 2e6)
+    assert np.mean(go(yielding)) < np.mean(go(yielding, abstainers_indifferent=True))
+    # with no yield to react to, it changes nothing
+    assert go(rule("equal", 2e6)) == go(rule("equal", 2e6), abstainers_indifferent=True)
+
+
+def test_a_stronger_pull_of_size_concentrates_power_and_is_no_reaction_to_pay(world, params):
+    def tau(scheme, **kw):
+        scenario = model.Scenario("s", **kw)
+        return [model.run(world, params, scheme, scenario, 36, s)["effective_n"] for s in range(6)]
+
+    unpaid = mechanisms.Scheme()
+    assert np.mean(tau(unpaid, size_pull=1.5)) < np.mean(tau(unpaid, size_pull=0.2))
+    assert tau(unpaid, size_pull=params.theta) == tau(unpaid)
+    assert tau(rule("proportional", 2e5), size_pull=1.5) == tau(unpaid, size_pull=1.5)
+
+
 def test_reinvested_awards_concentrate_power_under_a_proportional_rule(world, params):
     def tau_gap(scheme):
         gaps = []
@@ -238,6 +260,15 @@ def test_pledge_added_counts_in_the_ada_participation_is_measured_against(world,
     assert all(a["participation"] <= a["turnout"] + 1e-12 for a in actions)
 
 
+def test_what_a_limit_per_drep_holds_back_is_never_paid(world, params):
+    def spent(**kw):
+        scheme = mechanisms.Scheme(name="s", budget_ada=1.2e6, alpha=0.0, n_pay=10, **kw)
+        return model.run(world, params, scheme, model.Scenario(), epochs=12, seed=3)["spent_ada"]
+
+    assert spent() == pytest.approx(1.2e6)
+    assert spent(max_award_share=0.05) <= 0.5 * 1.2e6 + 1  # at most ten times 5% every round
+
+
 def test_a_wealthy_newcomer_joins_only_where_it_pays_more_than_its_hurdle(world, params):
     contest = mechanisms.Scheme(
         name="contest", budget_ada=5e6, alpha=1.0, pledge_leverage=1.0, n_pay=100
@@ -260,6 +291,10 @@ def test_a_wealthy_newcomer_joins_only_where_it_pays_more_than_its_hurdle(world,
         world, params, contest, model.Scenario("w", pledge_min_return=50.0, whale_ada=5e7), 12, 3
     )
     assert steep["whale_pledge"] == 0
+    # while it stays out, everyone else has the same luck as without it
+    assert steep == model.run(
+        world, params, contest, model.Scenario("w", pledge_min_return=50.0), 12, 3
+    )
     # a pot that grows with pledge pays it that rate on its ADA: below the hurdle, nothing
     slow = mechanisms.scheme(**{**contest.to_dict(), "pledge_rate": 0.02})
     assert go(slow, whale_ada=5e7)["whale_pledge"] == 0

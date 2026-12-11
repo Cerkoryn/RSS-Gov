@@ -94,7 +94,7 @@ def test_world_matches_observed_totals(pull, monkeypatch):
         config=dict(
             results=str(pull / "results"),
             programme=dict(epochs=36),
-            sybil=dict(newcomer_capital_ada=1e6),
+            sybil=dict(outsider_ada=[1e6]),
         ),
         data=data, params=make_params(), world=world, scenarios={}, validation_passed=True,
     )  # fmt: skip
@@ -105,6 +105,11 @@ def test_world_matches_observed_totals(pull, monkeypatch):
     assert table.loc["proportional", "split_gain"] < 1e-9  # splitting never helps a linear rule
     assert table.loc["equal", "newcomer_extra"] > 0.5  # fake DReps swamp an equal split
     assert table.loc["equal", "newcomer_identities"] > 100
+    # several outsiders: the one that gains most by splitting counts, in a tie the smallest
+    study.config["sybil"]["outsider_ada"] = [1e6, 3e7]
+    both = static.analyse(study, schemes).set_index("scheme")
+    assert (both.newcomer_extra >= table.newcomer_extra - 1e-9).all()
+    assert both.loc["proportional", "newcomer_ada"] == 1e6
 
 
 def test_linked_accounts_replace_the_stand_in_for_pledge(pull, monkeypatch):

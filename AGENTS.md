@@ -28,7 +28,7 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
       proposals.py         what a proposal may set, checking it, results/proposals/
       cli.py               the `rss-gov` command
     tests/                 fast, offline, synthetic data
-    .github/               issue form, and workflows: Pages, proposals, previews, tests
+    .github/               issue form, and workflows: Pages, proposals, tests
     scripts/               publish-pages.sh: results/site/ to the gh-pages branch
     data/                  downloaded tables (not in git)
     results/               outputs; small text files are in git

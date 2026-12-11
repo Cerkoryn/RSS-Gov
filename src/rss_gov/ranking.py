@@ -118,6 +118,8 @@ def table(
     `ci`: the score's 95% half-interval. `floor`: inside the floor, a mark only. `short`, `short_ci`: the
     net benefit over the first six months with the score's reactions, where it was run
     (`short` holds its inputs).
+    `ties`: it falls short of the first by no more than the luck of both their runs (their
+    intervals combined), so which of the two is better is not known.
     `behind`: the most it falls short of the best design in any one scenario (regret).
     `worth_from`: the share of the stated values at which its gains pay for its cost.
     `first`: how often it ranks first when every value moves by up to SHAKE either way.
@@ -158,26 +160,28 @@ def table(
     # equal scores (two rules that pay the same) are put in order of name, as in web/ranking.js
     frame["key"] = frame.scheme.where(frame.scheme != BASELINE, "")
     frame = frame.sort_values(["score", "key"], ascending=[False, True], kind="stable")
+    lead = frame.iloc[0]
+    frame["ties"] = lead.score - frame.score <= np.hypot(lead.ci, frame.ci)
     return frame.drop(columns="key").reset_index(drop=True)
 
 
-def designs(study, runs=None, summary=None):
+def designs(study, runs=None):
     """Every design's inputs over the programme, and over its first six months with the
-    score's reactions; from the stored runs unless given."""
+    score's reactions; from the stored runs unless given. The exact facts (`static.csv`) are
+    worked out anew by every `run`, so a change to the Sybil test needs no new simulation."""
     if runs is None:
-        runs, summary = experiment.stored(study)
-    split = summary.drop_duplicates("scheme").set_index("scheme").split_gain
-    fees = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").fee_share
-    treasury = 1 - fees.reindex(split.index).fillna(0.0)
+        runs, _ = experiment.stored(study)
+    facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme")
+    split, treasury = facts.split_gain, 1 - facts.fee_share
     whole = inputs(runs, study.ranking_scenarios, split, treasury)
     return whole, inputs(runs, [SHORT], split, treasury)
 
 
-def ranking_table(study, runs=None, summary=None):
+def ranking_table(study, runs=None):
     """The table for every design, at the config's values."""
     scenarios = study.ranking_scenarios
     value, loss = values(study.config)
-    whole, short = designs(study, runs, summary)
+    whole, short = designs(study, runs)
     return table(
         whole, value, loss, scenarios, rule(study.config, scenarios), short,
         treasury=treasury_weight(study.config),

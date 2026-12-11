@@ -26,7 +26,7 @@ every other design.
 | Decentralisation | DReps needed for two thirds of DRep voting power | higher |
 | Skin in the game | Share of the ADA delegated to DReps that their own pledge backs | higher |
 | Reward sustainability | Cost a year, from a budget or from fees | lower |
-| Sybil resistance | Share of the budget gained by splitting one identity | lower |
+| Sybil resistance | Share of the pay gained by splitting one identity | lower |
 
 Decision quality is deliberately left out: it cannot be observed on chain. Proposal
 completion is left out too: too few actions close during one programme to compare schemes

@@ -109,8 +109,8 @@ def cmd_static(args):
     table = static.analyse(study, unpaid + [d.scheme for d in study.designs()])
     table.to_csv(study.results / experiment.STATIC, index=False)
     columns = [
-        "scheme", "paid_dreps", "max_award", "top10_award_share", "newcomer_capture",
-        "newcomer_extra", "incumbent_extra", "split_gain", "power_kept", "paid_delegators",
+        "scheme", "paid_dreps", "max_award", "top10_award_share", "newcomer_ada",
+        "newcomer_capture", "newcomer_extra", "incumbent_extra", "split_gain", "power_kept", "paid_delegators",
         "pilot_testable",
     ]  # fmt: skip
     with pd.option_context("display.width", 250, "display.float_format", "{:,.3f}".format):
@@ -136,7 +136,7 @@ def cmd_submit(args):
         payload = proposals.from_text(Path(args.file).read_text())
         payload.update({k: v for k, v in (("name", args.name), ("author", args.author)) if v})
         scheme, meta = proposals.accept(config, payload)
-    except (ValueError, yaml.YAMLError) as error:
+    except (ValueError, OverflowError, RecursionError, yaml.YAMLError) as error:
         sys.exit(f"refused: {error}")
     proposals.submit(config["results"], scheme, meta, args.source)
     _say(scheme.name)
