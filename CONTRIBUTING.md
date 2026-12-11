@@ -111,7 +111,7 @@ named `data-epoch-<tip>` (`data.tar.gz`: `manifest.json`, `tip.json`, `tables/`)
 `rss-gov data verify` checks it against the hashes in `results/calibration.json`.
 
 **Refreshing the data**, about once a month. New chain data changes every design's runs, and a
-full run takes about eight hours on 8 cores, more than GitHub's runners allow, so a maintainer
+full run takes about two hours on 8 cores, more than GitHub's runners allow, so a maintainer
 does it on their own machine:
 
 ```

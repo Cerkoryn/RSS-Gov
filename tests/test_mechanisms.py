@@ -155,6 +155,9 @@ def test_what_a_vote_or_pledge_is_worth_is_reckoned_one_drep_at_a_time():
         dict(k_exclude=5, n_pay=8, roll_down=True),
         dict(k_exclude=5, n_pay=8, min_pledge_ada=5e5),
         dict(n_pay=8, min_pledge_ada=5e5, pledge_leverage=2.0),
+        dict(k_exclude=5, n_pay=8, min_pledge_ada=5e5, pledge_rate=0.01, activity_gate=0.7),
+        dict(k_exclude=5, n_pay=8, activity_gate=0.7, equal_share=0.5),
+        dict(activity_gate=0.7, max_award_share=0.05),
     ]
     for kw in rules:
         s = m.Scheme(budget_ada=1, alpha=1.0, **kw)
@@ -165,19 +168,16 @@ def test_what_a_vote_or_pledge_is_worth_is_reckoned_one_drep_at_a_time():
             delegators=np.ones(n),
             pledge=rng.lognormal(13, 1, n),
         )
-        paid = m._kept(s, r) > 0
         me = np.eye(n, dtype=bool)
         votes = [m.replace(r, activity=np.where(i, 1.0, r.activity)) for i in me]
-        kept = m._kept_alone(s, r, m.replace(r, activity=np.ones(n)))
-        assert kept == pytest.approx([m._kept(s, v)[i] for i, v in enumerate(votes)]), kw
-        more = [m.replace(r, pledge=r.pledge + 5e5 * i) for i in me]
-        kept = m._kept_alone(s, r, m.replace(r, pledge=r.pledge + 5e5))
-        assert kept == pytest.approx([m._kept(s, v)[i] for i, v in enumerate(more)]), kw
-        value = m.vote_value(s, r, pot)
-        assert (value[paid] > 0).all(), kw
-        if not s.roll_down:  # a paid DRep's own change moves no one else in or out
-            alone = [m.allocate(s, votes[i], pot)[0][i] for i in np.flatnonzero(paid)]
-            assert value[paid] == pytest.approx(alone), kw
+        alone = [m.allocate(s, v, pot)[0][i] for i, v in enumerate(votes)]
+        assert m.vote_value(s, r, pot) == pytest.approx(alone), kw
+        assert (m.vote_value(s, r, pot)[m._kept(s, r) > 0] > 0).all(), kw
+        now = m.allocate(s, r, pot)[0]
+        for extra in (5e5, -0.5 * r.pledge):  # adding pledge, and taking some back
+            other = [m.replace(r, pledge=np.where(i, r.pledge + extra, r.pledge)) for i in me]
+            alone = [m.allocate(s, v, pot)[0][i] for i, v in enumerate(other)]
+            assert m.pledge_gain(s, r, pot, extra) == pytest.approx(alone - now, abs=1e-9), kw
 
 
 def test_a_rule_can_give_the_whole_pot_to_delegators():

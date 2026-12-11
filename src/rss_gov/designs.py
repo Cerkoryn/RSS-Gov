@@ -10,8 +10,8 @@ A design is a rule and a budget. The rules come from three places, treated alike
 Every rule runs at every budget in `designs.budgets_ada`, so no idea is judged at a budget
 that suits another; a rule paid by a proposer fee runs at every fee in `designs.fees_ada`
 instead, on the fee alone. A rule with `pledge_leverage: true` counts voting power up to L
-times the DRep's pledge at each L in `designs.L`, each its own rule; a number is a rule's own
-L, as in a proposal. Rules that are the same are run once, under the first name: ideas
+times the DRep's pledge: a grid rule at each L in `designs.L`, each its own rule, an idea at
+the first; a number is a rule's own L, as in a proposal. Rules that are the same are run once, under the first name: ideas
 before the grid, the grid before proposals.
 """
 
@@ -50,9 +50,12 @@ def grid_rules(config):
     paid = [(share, n) for share in g["delegators"] if share for n in g["not_via"]]
     delegators = [(0, 0)] * (0 in g["delegators"]) + paid
     out = {}
-    for split, skip, top, (share, not_via) in itertools.product(
-        g["split"], g["skip"], g["next"], delegators
-    ):
+    blocks = [
+        (split, *rest)
+        for split in g["split"]
+        for rest in itertools.product(g["skip"], g["next"].get(split, [0]), delegators)
+    ]
+    for split, skip, top, (share, not_via) in blocks:
         name = NAMES[split] + (f"_skip{skip}" if skip else "") + (f"_next{top}" if top else "")
         if share:
             name += f"_d{round(share * 100)}" + (f"_not{not_via}" if not_via else "")
@@ -96,20 +99,12 @@ def leverage_tag(L):
     return "" if L == 1 else "_L" + f"{float(L):g}".replace(".", "_")
 
 
-def _at_leverage(config, grid, name, rule, meta):
-    """A rule with `pledge_leverage: true` once at each L; with a number, or none, as it is."""
+def _at_leverage(config, name, rule, meta):
+    """A rule with `pledge_leverage: true` at each L (an idea at the first); others as they are."""
     if rule.get("pledge_leverage") is not True:
         return [(name, rule, meta)]
-    base = meta.get("base", "")
-    tied = bool(base and grid[base].get("pledge_leverage"))  # its base runs at each L too
-    return [
-        (
-            name + leverage_tag(L),
-            {**rule, "pledge_leverage": float(L)},
-            dict(meta, base=base + leverage_tag(L)) if tied else meta,
-        )
-        for L in config["designs"]["L"]
-    ]
+    levels = config["designs"]["L"][: None if meta["kind"] == "grid" else 1]
+    return [(name + leverage_tag(L), {**rule, "pledge_leverage": float(L)}, meta) for L in levels]
 
 
 def rules(config, results=None):
@@ -131,7 +126,7 @@ def rules(config, results=None):
         for name, row in proposals.submitted(results).items():
             rule = {k: v for k, v in proposals.split(row)[0].items() if k != "name"}
             out.append((name, rule, dict(kind="proposal")))
-    return [x for name, rule, meta in out for x in _at_leverage(config, grid, name, rule, meta)]
+    return [x for name, rule, meta in out for x in _at_leverage(config, name, rule, meta)]
 
 
 def every(config, results=None):

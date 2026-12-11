@@ -74,7 +74,7 @@ def cmd_calibrate(args):
     data = dataset.load(config["data"])
     if data.delegators is None:
         sys.exit("calibration needs the account table: run `rss-gov data pull`")
-    result, bands = calibrate.run(data, config, _say)
+    result, bands = calibrate.run(data, config, _say, args.processes)
     result["data"] = {k: v["sha256"] for k, v in data.manifest.get("tables", {}).items()}
     out = Path(config["results"])
     out.mkdir(parents=True, exist_ok=True)

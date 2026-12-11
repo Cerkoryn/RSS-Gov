@@ -16,8 +16,8 @@
   <rect class="hist" x="259" y="28" width="4" height="72" rx="2"/>
   <circle class="react" cx="450" cy="32" r="5"/>
   <text class="t" x="274" y="44">2  DReps come and go</text>
-  <text x="274" y="68">New DReps register and some</text>
-  <text x="274" y="86">retire, at historical rates.</text>
+  <text x="274" y="68">DReps register, retire or</text>
+  <text x="274" y="86">stop voting, as on chain.</text>
 
   <rect class="box rule" x="500" y="16" width="212" height="96" rx="10"/>
   <rect class="pay" x="505" y="28" width="4" height="72" rx="2"/>

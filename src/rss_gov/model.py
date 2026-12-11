@@ -17,6 +17,7 @@ from rss_gov import mechanisms
 from rss_gov.metrics import effective_number, tau
 
 NONE, ABSTAIN, NO_CONFIDENCE = -1, -2, -3  # account targets that are not a DRep slot
+OTHERS = -4  # the owner of an account that is not a DRep's own
 EPOCHS_PER_YEAR = mechanisms.ROUNDS_PER_YEAR
 MOVE_BATCH = 100  # accounts that re-delegate before pass-through yields are recomputed
 # Shares of its wealth a wealthy newcomer weighs self-delegating each epoch (0: stay out).
@@ -38,10 +39,16 @@ class Params:
     no_confidence_share: float
     sigma_balance: float  # per-epoch log-sd of an account balance
     drift_drep: float  # per-epoch log growth of balances delegated to DReps
-    drift_abstain: float  # the same for always-abstain balances
+    drift_abstain: float  # the same for always-abstain balances, ...
     entry_rate: float  # DRep registrations per epoch
     exit_rate: float  # DRep retirements per epoch
     half_life: float  # epochs; recency weighting of a DRep's vote history
+    trend_abstain: float = 0.0  # ... plus this, the growth it starts with, which fades
+    lapse_rate: float = 0.0  # per-epoch chance that a DRep with 1M ADA stops voting for good ...
+    lapse_size: float = 0.0  # ... times (ADA in millions) ** -this: small DReps stop sooner ...
+    lapse_top: float = np.inf  # ... times exp(-ADA / this): the very largest hardly ever do
+    shock_drep: float = 0.0  # per-epoch log-sd of what moves all ADA delegated to DReps at once
+    shock_abstain: float = 0.0  # the same for always-abstain
     # Conventions and assumptions (config.yaml)
     prior_strength: float = 2.0
     forecast_lag: int = 18  # epochs ahead that fitted vote rates must hold for
@@ -49,6 +56,8 @@ class Params:
     power_floor_ada: float = 1000.0
     activity_window: int = 12
     drep_activity: int = 20
+    trend_half_life: float = 30.0  # epochs after which the growth of always-abstain has halved
+    block_epochs: int = 10  # history's actions are replayed in stretches of this many epochs
     delegator_min_ada: float = 100.0
     vote_cost_ada: float = 50.0
     rationale_cost_ada: float = 100.0
@@ -57,6 +66,10 @@ class Params:
     hazard_cap: float = 10.0  # an account's re-delegation rate, likewise
     payout_fee_ada: float = 0.002  # cost of one payment: a CIP-159 direct deposit
     fee_halving_ada: float = 10_000.0  # each this much proposer fee halves the actions made
+
+    @property
+    def lapse(self):
+        return self.lapse_rate, self.lapse_size, self.lapse_top
 
     def to_dict(self):
         return asdict(self)
@@ -124,11 +137,12 @@ class World:
     acct_ada: np.ndarray  # ADA represented by each account row (balance x weight)
     acct_count: np.ndarray  # accounts represented by each row
     acct_target: np.ndarray  # DRep slot, or NONE / ABSTAIN / NO_CONFIDENCE
+    acct_owner: np.ndarray  # slot of the DRep whose own account it is, or OTHERS
     window: list  # recent epochs as (eligible, voted, rationale) count vectors
-    closes: np.ndarray  # pool: actions closing per epoch
-    actions: (
-        np.ndarray
-    )  # pool rows: threshold (nan = info action), support, abstain share, salience
+    closes: np.ndarray  # pool: actions closing in each past epoch, in order
+    # pool rows, in that order: threshold (nan = info action), support, abstain share, salience, and whether
+    # it is a motion of no confidence (1 or 0)
+    actions: np.ndarray
     entrant_power: np.ndarray  # pool: first-epoch power of new DReps
     entrant_p: np.ndarray  # pool: vote propensity of recently registered DReps
     entrant_q: np.ndarray
@@ -155,12 +169,30 @@ def proposals_made(scheme, params):
     return 0.5 ** (scheme.fee_ada / params.fee_halving_ada)
 
 
+def lapse_rates(power, rate, size, top):
+    """Chance per epoch that a DRep with this much voting power stops voting for good."""
+    small = (np.maximum(power, 1000.0) / 1e6) ** -size
+    return np.minimum(rate * small * np.exp(-power / top), 1.0)
+
+
 def logit(x):
     return np.log(x / (1 - x))
 
 
 def expit(x):
     return 1 / (1 + np.exp(-x))
+
+
+def replay(world, params, rng, epochs):
+    """The actions to vote on: past ones, in stretches of `block_epochs` starting anywhere, so
+    that busy times and contested times stay together. Returns (closings per epoch, rows)."""
+    size = len(world.closes)
+    starts = rng.integers(0, size, -(-epochs // params.block_epochs))
+    past = (starts[:, None] + np.arange(params.block_epochs)).ravel()[:epochs] % size
+    closing = world.closes[past].astype(int)
+    first = (np.cumsum(world.closes) - world.closes).astype(int)[past]
+    rows = [np.arange(at, at + n) for at, n in zip(first, closing)]
+    return closing, world.actions[np.concatenate(rows).astype(int)]
 
 
 def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=False, interim=0):
@@ -171,14 +203,13 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     """
     if scenario.size_pull is not None:
         params = replace(params, theta=scenario.size_pull)
-    streams = np.random.SeedSequence(seed).spawn(7)
-    r_action, r_vote, r_move, r_balance, r_entry, r_fee, r_whale = map(
+    streams = np.random.SeedSequence(seed).spawn(9)
+    r_action, r_vote, r_move, r_balance, r_entry, r_fee, r_whale, r_lapse, r_shock = map(
         np.random.default_rng, streams
     )
 
     # Everything random about the outside world is drawn up front, identically per seed.
-    n_closing = r_action.choice(world.closes, epochs).astype(int)
-    drawn = world.actions[r_action.integers(0, len(world.actions), n_closing.sum())]
+    n_closing, drawn = replay(world, params, r_action, epochs)
     # A proposer fee puts some proposals off: each action history would bring is made or not.
     made = proposals_made(scheme, params)
     if made < 1:
@@ -205,7 +236,8 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         if scenario.whale_min_return is None
         else scenario.whale_min_return
     )
-    D, A = n0 + n_new + whale, a0 + n_new
+    # A new DRep brings two accounts: its own, then the rest of what it starts with.
+    D, A = n0 + n_new + whale, a0 + 2 * n_new
     ws = np.arange(D - whale, D)
     registered = np.zeros(D, bool)
     registered[:n0] = True
@@ -221,14 +253,17 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         )
         holdings = np.maximum(holdings, scenario.untraced_wealth_share * start)
     added = np.zeros(D)  # pledge added during the programme; it votes with the DRep
+    lapsed = np.zeros(D, bool)  # stopped voting for good
     # With a holding period, the pledge of each slot at the last `hold` rounds: pledge in
     # place at the start counts as held (the chain shows how long it was there); a DRep
     # that registers later starts from nothing.
     hold = scheme.pledge_wait
     held_before = deque([np.where(registered, pledge, 0.0)] * hold, maxlen=hold or 1)
-    acct_ada = np.concatenate([world.acct_ada, np.zeros(n_new)])
-    acct_count = np.concatenate([world.acct_count, np.zeros(n_new)])
-    target = np.concatenate([world.acct_target, np.full(n_new, NONE)])
+    acct_ada = np.concatenate([world.acct_ada, np.zeros(2 * n_new)])
+    acct_count = np.concatenate([world.acct_count, np.zeros(2 * n_new)])
+    target = np.concatenate([world.acct_target, np.full(2 * n_new, NONE)])
+    new_owner = np.column_stack([n0 + np.arange(n_new), np.full(n_new, OTHERS)]).ravel()
+    owner = np.concatenate([world.acct_owner, new_owner])
     window = deque(
         (tuple(np.pad(x, (0, n_new + whale)) for x in row) for row in world.window),
         maxlen=params.activity_window,
@@ -249,7 +284,12 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         epoch = world.epoch + 1 + t
 
         # 1. Balances drift and wobble.
-        drift = np.where(target == ABSTAIN, params.drift_abstain, params.drift_drep)
+        sd = np.array([params.shock_drep, params.shock_abstain])
+        both = (
+            [params.drift_drep, params.drift_abstain] + sd * r_shock.standard_normal(2) - sd**2 / 2
+        )
+        both[1] += params.trend_abstain * 0.5 ** (t / params.trend_half_life)
+        drift = np.where(target == ABSTAIN, both[1], both[0])
         acct_ada = acct_ada * np.exp(
             drift
             + params.sigma_balance * r_balance.standard_normal(A)
@@ -259,12 +299,14 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         # 2. Registrations (thinned from a fixed candidate list) and retirements.
         for _ in range(n_candidates[t]):
             if marks[candidate_i] < entry_multiplier[candidate_i] / params.entry_cap:
-                slot, account = n0 + candidate_i, a0 + candidate_i
+                slot, account = n0 + candidate_i, a0 + 2 * candidate_i
                 registered[slot] = True
                 last_active[slot] = epoch
-                acct_ada[account] = new_power[candidate_i]
-                acct_count[account] = 1
-                target[account] = slot
+                own = new_own[candidate_i]
+                brought = np.array([own, new_power[candidate_i] - own])
+                acct_ada[account : account + 2] = brought
+                acct_count[account : account + 2] = brought > 0
+                target[account : account + 2] = slot
                 entrants += 1
             candidate_i += 1
         delegated = _by_drep(target, acct_ada, D) + added
@@ -442,6 +484,11 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                 params.entry_cap, 1 + scenario.drep_response * np.log1p(newcomer / upkeep)
             )
 
+        # Some DReps stop voting for good. What raises the log-odds that a DRep votes lowers
+        # the odds that it stops by as much. The newcomer is there for the pay.
+        lapses = lapse_rates(delegated[: D - whale], *params.lapse) * np.exp(-shift[: D - whale])
+        lapsed[: D - whale] |= registered[: D - whale] & (r_lapse.random(D - whale) < lapses)
+
         # 5. Accounts re-delegate.
         yield_pp = np.zeros(D)
         yield_pp[live] = yields * EPOCHS_PER_YEAR * 100
@@ -451,6 +498,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             scenario,
             r_move,
             target,
+            owner,
             acct_ada,
             acct_count,
             delegated,
@@ -468,11 +516,11 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         voted_n, rationale_n = np.zeros(D), np.zeros(D)
         no_confidence = acct_ada[target == NO_CONFIDENCE].sum()
         for _ in range(n_closing[t]):
-            threshold, support, abstain, salience = drawn[action_i]
+            threshold, support, abstain, salience, motion = drawn[action_i]
             # the newcomer's draws are its own, so that everyone else's luck is as without it
             draws = [r_vote.random((3, D - whale)), r_whale.random((3, whale))]
             u_vote, u_rationale, u_choice = np.hstack(draws)
-            votes = registered & (u_vote < expit(base_p + shift + salience))
+            votes = registered & ~lapsed & (u_vote < expit(base_p + shift + salience))
             with_rationale = votes & (u_rationale < expit(base_q + shift_rationale))
             abstains = votes & (u_choice < abstain)
             yes = votes & ~abstains & (u_choice < abstain + (1 - abstain) * support)
@@ -481,7 +529,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             ratified = bool(
                 not np.isnan(threshold)
                 and denominator > 0
-                and power[yes].sum() / denominator >= threshold
+                and (power[yes].sum() + motion * no_confidence) / denominator >= threshold
             )
             actions.append(
                 dict(
@@ -677,6 +725,7 @@ def _move(
     scenario,
     rng,
     target,
+    owner,
     acct_ada,
     acct_count,
     delegated,
@@ -687,7 +736,8 @@ def _move(
 ):
     """Each account re-delegates with a small probability and picks a new destination.
 
-    Large and small accounts have their own fitted move rate and always-abstain share.
+    Large and small accounts have their own fitted move rate and always-abstain share. A DRep's
+    own accounts stay with it until it retires.
     """
     u_move, u_pick = rng.random((2, len(target)))
     unit = acct_ada / np.maximum(acct_count, 1)  # balance of one account in the row
@@ -696,14 +746,15 @@ def _move(
     paying = yield_pp > 0
     responsive = scenario.delegator_response > 0 and paying.any()
     if responsive:
-        # A typical paying DRep's yield, against what the account earns where it is now.
+        # A typical paying DRep's yield, against what the account earns where it is now: the
+        # same for all accounts with one target (the last three entries: those without a DRep).
         reference = np.average(yield_pp[paying], weights=delegated[paying] + 1e-9)
-        current = np.where(target >= 0, yield_pp[np.maximum(target, 0)], 0.0)
-        gain = yield_pull(reference - current, params)
+        gain = yield_pull(reference - np.append(yield_pp, np.zeros(-NO_CONFIDENCE)), params)
         if scenario.abstainers_indifferent:
-            gain = np.where(target == ABSTAIN, 0.0, gain)
-        hazard = hazard * np.minimum(params.hazard_cap, 1 + scenario.delegator_response * gain)
-    moving = (u_move < hazard) & (acct_ada > 0)
+            gain[ABSTAIN] = 0.0
+        more = np.minimum(params.hazard_cap, 1 + scenario.delegator_response * gain)
+        hazard = hazard * more[target]
+    moving = (u_move < hazard) & (acct_ada > 0) & (target != owner)
     if not moving.any():
         return target
 
@@ -715,7 +766,6 @@ def _move(
     )
     base = base / base.sum()
     codes = np.concatenate([[ABSTAIN, NO_CONFIDENCE], live])
-    abstain = np.where(large, params.abstain_large, params.abstain_small)
     target = target.copy()
 
     if not (responsive and scheme.delegator_mode != "flat"):
@@ -737,24 +787,28 @@ def _move(
     # batches and the DRep totals are updated between batches.
     movers = np.flatnonzero(moving)
     movers = movers[np.argsort(u_move[movers] / hazard[movers])]
+    abstain = np.where(large, params.abstain_large, params.abstain_small)
     position = np.full(len(registered), -1)
     position[live] = np.arange(len(live))
     power_now = delegated[live].copy()
     pool = yield_pp[live] * power_now  # annual percentage points x ADA on each DRep
-    pays = np.flatnonzero(pool > 0)  # elsewhere nothing is offered and the boost is exp(0) = 1
+    pays = np.flatnonzero(pool > 0)  # elsewhere nothing is offered and the odds stay as they are
+    below = np.cumsum(base)
+    none = params.no_confidence_share
     for chunk in np.array_split(movers, max(1, len(movers) // MOVE_BATCH)):
-        weights = np.empty((len(chunk), len(codes)))
-        weights[:, 0] = abstain[chunk]
-        weights[:, 1] = params.no_confidence_share
-        to_dreps = weights[:, 2:]
-        np.multiply(
-            (1 - abstain[chunk] - params.no_confidence_share)[:, None], base[None, :], out=to_dreps
-        )
-        offered = pool[None, pays] / (power_now[None, pays] + unit[chunk][:, None])
-        to_dreps[:, pays] *= np.exp(scenario.delegator_response * yield_pull(offered, params))
-        cdf = np.cumsum(weights, axis=1)
-        choice = (cdf < (u_pick[chunk] * cdf[:, -1])[:, None]).sum(axis=1)
-        choice = np.minimum(choice, len(codes) - 1)
+        # Each mover's odds, added up in order: always-abstain, no confidence, the DReps. Yields
+        # add to those of the paying DReps only, so only these are added up per mover.
+        offered = pool[pays] / (power_now[pays] + unit[chunk][:, None])
+        boost = np.exp(scenario.delegator_response * yield_pull(offered, params))
+        added = np.cumsum(base[pays] * (boost - 1), axis=1)
+        rest = 1 - abstain[chunk] - none
+        drawn = u_pick[chunk] * (abstain[chunk] + none + rest * (below[-1] + added[:, -1]))
+        point = (drawn - abstain[chunk] - none) / rest  # where the draw falls among the DReps
+        passed = (below[pays] + added < point[:, None]).sum(axis=1)
+        so_far = np.where(passed > 0, added[np.arange(len(chunk)), passed - 1], 0.0)
+        pick = np.searchsorted(below, point - so_far)
+        pick = np.minimum(pick, np.append(pays, len(live) - 1)[passed])
+        choice = np.where(drawn > abstain[chunk] + none, pick + 2, drawn > abstain[chunk])
         left = position[np.maximum(target[chunk], 0)]
         left = np.where(target[chunk] >= 0, left, -1)
         np.subtract.at(power_now, left[left >= 0], acct_ada[chunk][left >= 0])

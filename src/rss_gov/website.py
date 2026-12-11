@@ -77,7 +77,6 @@ CHECKS = dict(
     turnover="Delegation share moving per epoch",
     turnout="Turnout of active DRep power",
     supported_ratified="Supported actions ratified",
-    ratified="Actions ratified",
     ballots="Ballots per action",
 )
 
@@ -212,12 +211,7 @@ def build(study):
         entries.append(entry)
 
     calibration = json.loads((out / "calibration.json").read_text())["validation"]
-    checks = []
-    for check in calibration["checks"]:
-        scale = 1e9 if check["metric"] in ("drep_power", "abstain") else 1.0
-        label = CHECKS.get(check["metric"], check["metric"].replace("_", " "))
-        scaled = {k: check[k] / scale for k in ("observed", "simulated", "low", "high")}
-        checks.append({**check, **scaled, "metric": label})
+    checks = [{**c, "metric": CHECKS[c["metric"]]} for c in calibration.pop("checks")]
     bands = None
     if (out / "validation_bands.csv").exists():
         table = pd.read_csv(out / "validation_bands.csv", index_col=0)
@@ -229,14 +223,16 @@ def build(study):
 
     value, loss = scoring.values(config)
     whole, short = net
-    upper = np.triu_indices(len(ranked) * len(scoring.COLUMNS))
-    one = np.triu_indices(len(scoring.COLUMNS))
+    upper = np.triu_indices(len(scoring.COLUMNS))
+
+    def spread(design):
+        return [_short(cov[upper]) for cov in design["cov"]]
 
     def inputs(n):
         d = whole[n]
-        row = dict(m=d["mean"].tolist(), c=_short(d["cov"][upper]), s=d["split"], t=d["treasury"])
+        row = dict(m=d["mean"].tolist(), c=spread(d), s=d["split"], t=d["treasury"])
         if n in short:
-            row.update(p=short[n]["mean"][0].tolist(), pc=_short(short[n]["cov"][one]))
+            row.update(p=short[n]["mean"][0].tolist(), pc=spread(short[n]))
         return row
 
     site = config.get("site") or {}
@@ -251,6 +247,7 @@ def build(study):
                 fee_halving=study.params.fee_halving_ada,
                 treasury=study.data.treasury,
                 seeds=int(config["designs"]["seeds"]),
+                runs=sum(len(s) for _, s in experiment.plan(study)),
                 check_seeds=int(config["designs"]["check_seeds"]),
                 budgets=config["designs"]["budgets_ada"],
                 fees=config["designs"]["fees_ada"],

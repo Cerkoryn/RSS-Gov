@@ -194,7 +194,7 @@ function hero() {
   const m = D.meta;
   const meta = $("#meta");
   h("span", { className: "badge" }, meta, `Mainnet data to epoch ${m.tip_epoch}`);
-  h("span", { className: "badge" }, meta, DES.length < m.listed ? `${DES.length} of ${m.listed} designs simulated so far` : `${DES.length} designs, each simulated ${num(m.seeds, 0)} times per reaction`);
+  h("span", { className: "badge" }, meta, DES.length < m.listed ? `${DES.length} of ${m.listed} designs simulated so far` : `${DES.length} designs, each simulated ${num(m.runs, 0)} times`);
   const v = h("a", { className: "badge " + (m.validation_passed ? "good" : "bad"), href: "#deeper" }, meta,
     m.validation_passed ? "✓ Model passed its history check" : "✕ Model failed a history check");
   v.addEventListener("click", () => setTab("model"));
@@ -940,15 +940,22 @@ function heat() {
 // ---------- does the model match history? ----------
 let validInfo = [];
 function validation() {
-  const v = D.meta.validation;
-  const fitStart = v.start - (v.end - v.start) + 1;
-  const gated = D.checks.filter((c) => c.gated), inside = gated.filter((c) => c.low <= c.observed && c.observed <= c.high);
-  $("#valid-note").textContent = `Predicting epochs ${v.start + 1}–${v.end} from the ones before: ${v.passed ? "every check is within the error allowed" : "at least one check failed"}. On ${inside.length} of ${gated.length}, what happened also lies inside 95% of model runs.`;
+  const v = D.meta.validation, newest = v.starts[v.starts.length - 1];
+  const off = (c, e) => c.kind === "relative" ? pct(e, 0) : `${num(e * 100, 1)} points`;
+  const signed = (c, e) => (e > 0 ? "+" : "−") + off(c, Math.abs(e));
+  const misses = D.checks.filter((c) => Math.abs(c.latest.error) > c.tolerance);
+  $("#valid-note").textContent = `Starting from ${v.starts.length} past dates, the model forecast the next ${v.epochs} epochs. ` +
+    (v.passed ? "Its typical error is within the limit on every measure. " : "Its typical error is over the limit on at least one measure. ") +
+    `The charts show the newest forecast, epochs ${newest + 1}–${newest + v.epochs}` +
+    (misses.length ? `, which by itself is over the limit on: ${misses.map((c) => `${c.metric} (${signed(c, c.latest.error)})`).join(", ")}. ` : ". ") +
+    "No DRep has been paid on mainnet yet, so this tests the model without rewards; how people react to pay is assumed.";
   validInfo = [
     "Before trusting the model with rewards, it is tested without them.",
-    `It is fitted on epochs ${fitStart}–${v.start}, started from mainnet as it was at epoch ${v.start}, and asked to predict epochs ${v.start + 1}–${v.end} (${v.seeds} runs).`,
-    "It did not see those epochs, with one exception: the chain shows only when each account last delegated, so how often accounts move was learned partly from them.",
-    "The charts compare its predictions with what actually happened on mainnet. Where that lies outside 95% of model runs, the model is too sure of itself: the ± beside a design covers luck within the model, not what the model gets wrong.",
+    `It is fitted only on what was known at a past date (at most ${v.window} epochs of history) and asked to predict the next ${v.epochs} epochs (${v.seeds} runs). This is done from epochs ${v.starts.join(", ")}.`,
+    "The typical error is the average size of the miss over those dates. It is shown beside the error of simply assuming that nothing changes.",
+    "One thing was partly learned from later epochs: the chain shows only when each account last delegated, so how often accounts move is read from today's table.",
+    "The way the model is built was also chosen with this history in view. The next data is the real test.",
+    "Where what happened lies outside 95% of model runs, the model is too sure of itself: the ± beside a design covers luck within the model, not what the model gets wrong.",
   ];
   const host = $("#bands");
   host.textContent = "";
@@ -1000,20 +1007,13 @@ function validation() {
   tbl.textContent = "";
   const table = h("table", {}, tbl);
   const head = h("tr", {}, h("thead", {}, table));
-  for (const c of ["Check", "What happened", "Model", "95% of runs", "Error", "Allowed", "Result"]) h("th", { className: c === "Check" || c === "Result" ? "" : "num" }, head, c);
+  for (const c of ["Measure", "Typical error", "If nothing changed", "Allowed", "Newest forecast", "Inside 95% of runs", "Result"]) h("th", { className: c === "Measure" || c === "Result" ? "" : "num" }, head, c);
   const body = h("tbody", {}, table);
   for (const c of D.checks) {
     const tr = h("tr", {}, body);
-    const d = Math.abs(c.observed) < 10 ? 3 : 2;
     h("td", {}, tr, c.metric);
-    h("td", { className: "num" }, tr, num(c.observed, d));
-    h("td", { className: "num" }, tr, num(c.simulated, d));
-    h("td", { className: "num" }, tr, `${num(c.low, d)}–${num(c.high, d)}`);
-    h("td", { className: "num" }, tr, (c.error > 0 ? "+" : "") + num(c.error * (c.kind === "relative" ? 100 : 1), c.kind === "relative" ? 1 : 3) + (c.kind === "relative" ? "%" : ""));
-    h("td", { className: "num" }, tr, c.tolerance === null || c.tolerance === undefined ? "–" : c.kind === "relative" ? pct(c.tolerance) : num(c.tolerance, 2));
-    const td = h("td", {}, tr);
-    if (!c.gated) td.textContent = "for context";
-    else h("span", { className: c.passed ? "mark-good" : "mark-bad" }, td, c.passed ? "✓ pass" : "✕ FAIL");
+    for (const t of [off(c, c.error), off(c, c.no_change), off(c, c.tolerance), signed(c, c.latest.error), `${c.inside} of ${v.starts.length}`]) h("td", { className: "num" }, tr, t);
+    h("span", { className: c.passed ? "mark-good" : "mark-bad" }, h("td", {}, tr), c.passed ? "✓ pass" : "✕ FAIL");
   }
 }
 
@@ -1029,11 +1029,11 @@ function glossary() {
     ["Reaction to rewards", "How strongly DReps and delegators change what they do when paid is not known yet. Every design is simulated with a weak, a medium and a strong reaction, and with each of the four reactions alone. A result that only shows up with a strong reaction is a hope, not a finding."],
     ["Stress test", "The medium (or weak) reactions with one thing changed: delegators who abstain and stay put, delegators who favour large DReps more, a wealthy newcomer chasing the pay, or DReps able to pledge more or less. The ADA a newcomer pledges counts as skin in the game like any DRep's: its value rides on how the newcomer votes."],
     ["Sybil attack", "One person posing as many independent DReps to collect more rewards. Rules that favour small DReps, or cap large ones, invite it."],
-    ["± and intervals", `Each design is simulated ${num(m.seeds, 0)} times per reaction strength, on the same random luck as every other design. The ± is the 95% range of the average; differences smaller than it are not differences.`],
+    ["± and intervals", `Each design is simulated ${num(m.seeds, 0)} times with the medium reactions, which set its score, and fewer times with every other set of assumptions, on the same random luck as every other design. The ± is the 95% range of the average; differences smaller than it are not differences.`],
     ["Exact versus assumed", "Cost and Sybil risk are exact properties of a rule applied to today's DReps. The other three measures depend on the assumed reactions."],
     ["Sybil tests", `Sybil risk is the larger of two tests: an outsider with as much ADA as the largest account today (${ada(m.outsider)}) posing as many look-alike DReps instead of running one, and an existing DRep splitting into 2–20 with its delegators and traced pledge following. Delegators may not follow; but a DRep that owns more ADA than can be traced could gain more where pay follows pledge.`],
     ["Pledge", "The ADA a DRep owns itself and delegates to itself, estimated from accounts linked to it on chain (the funder of its registration, its declared payment address). It misses ADA held elsewhere; a real programme would need signed declarations."],
-    ["Pledge leverage L", `A rule that counts voting power up to the DRep's pledge counts at most L times the pledge, the same L as CIP-50 proposes for stake pools. The grid rules and ideas that tie pay to pledge this way are simulated at L = ${m.L.join(" and ")}, each its own rule; a proposal sets its own L. A larger L counts more of the ADA delegators bring, so the pledge matters less.`],
+    ["Pledge leverage L", `A rule that counts voting power up to the DRep's pledge counts at most L times the pledge, the same L as CIP-50 proposes for stake pools. The grid rules that tie pay to pledge this way are simulated at L = ${m.L.join(" and ")}, each its own rule; ideas at L = ${m.L[0]}, and a proposal sets its own L. A larger L counts more of the ADA delegators bring, so the pledge matters less.`],
     ["Hard fork", "Limiting voting power itself, or keeping part of a proposer's deposit, changes the ledger's rules and needs a hard fork beyond CIP-159."],
   ];
   const dl = $("#glossary");

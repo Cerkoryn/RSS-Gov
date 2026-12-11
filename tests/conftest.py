@@ -10,6 +10,7 @@ from rss_gov import designs, mechanisms, model
 
 CONFIG = yaml.safe_load((Path(__file__).parents[1] / "config.yaml").read_text())
 RULES = {name: rule for name, rule, _ in designs.rules(CONFIG)}  # every listed rule
+RULES["delegator_flat"] = dict(alpha=1, delegator_share=0.8, delegator_mode="flat")  # the tests'
 
 
 def rule(name, budget, **changes):
@@ -32,6 +33,12 @@ def make_params(**overrides):
         entry_rate=1.0,
         exit_rate=0.5,
         half_life=10.0,
+        trend_abstain=0.002,
+        lapse_rate=0.01,
+        lapse_size=0.2,
+        lapse_top=1e8,
+        shock_drep=0.005,
+        shock_abstain=0.005,
     )
     return model.Params(**{**values, **overrides})
 
@@ -51,14 +58,16 @@ def make_world(n=60, accounts_each=8, seed=0):
         [target, np.full(extra, model.ABSTAIN), np.full(5, model.NO_CONFIDENCE)]
     )
     balance = np.concatenate([balance, rng.lognormal(12, 2, extra), rng.lognormal(10, 1, 5)])
+    owner = np.full(len(target), model.OTHERS)  # each DRep's first account is its own
+    owner[: n * accounts_each : accounts_each] = np.arange(n)
     p = np.clip(np.linspace(0.9, 0.02, n), 0.002, 0.998)
     window = [(np.full(n, 2.0), np.round(2 * p), np.round(p)) for _ in range(12)]
     actions = np.array(
         [
-            [0.67, 0.9, 0.05, 0.0],
-            [0.67, 0.6, 0.1, -0.5],
-            [np.nan, 0.8, 0.1, 0.3],
-            [0.75, 0.95, 0.02, 0.5],
+            [0.67, 0.9, 0.05, 0.0, 0.0],
+            [0.67, 0.6, 0.1, -0.5, 0.0],
+            [np.nan, 0.8, 0.1, 0.3, 0.0],
+            [0.75, 0.95, 0.02, 0.5, 0.0],
         ]
     )
     return model.World(
@@ -72,8 +81,9 @@ def make_world(n=60, accounts_each=8, seed=0):
         acct_ada=balance,
         acct_count=np.ones(len(balance)),
         acct_target=target.astype(int),
+        acct_owner=owner,
         window=window,
-        closes=np.array([0, 1, 1, 2, 3]),
+        closes=np.array([0, 1, 2, 1]),  # one count per past epoch: the four rows above, in order
         actions=actions,
         entrant_power=np.array([1000.0, 50_000.0]),
         entrant_p=np.array([0.1, 0.5]),

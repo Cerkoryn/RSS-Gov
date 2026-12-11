@@ -22,11 +22,49 @@ def test_same_seed_same_result(world, params):
 
 def test_without_a_response_paying_changes_nothing(world, params):
     unpaid = run(world, params)
-    for name in ("proportional", "equal", "delegator_flat", "delegator_passthrough_sqrt"):
+    for name in ("proportional", "equal", "delegator_flat", "by_power_d80"):
         paid = run(world, params, name)
         for key in ("participation", "tau67", "supported_ratified", "backing", "drep_power"):
             assert paid[key] == unpaid[key], (name, key)
         assert paid["spent_ada"] > 0
+
+
+def test_past_actions_are_replayed_whole_and_in_order(world, params):
+    """Every stretch repeats consecutive epochs of history, each with its own actions."""
+    numbered = replace(world, actions=np.arange(4.0)[:, None] * np.ones(5))
+    closing, rows = model.replay(numbered, params, np.random.default_rng(1), 25)
+    assert len(closing) == 25 and len(rows) == closing.sum()
+    assert np.array_equal(closing[4:10], closing[:6])  # history is 4 epochs long and wraps
+    steps = np.diff(rows[: closing[:10].sum(), 0])
+    assert set(steps) <= {1.0, -3.0}  # the next action, or back to the first
+
+
+def test_dreps_that_stop_voting_stay_silent_and_pay_keeps_them(world, params):
+    def voting(params, scheme="unpaid", response=(0.0, 0.0)):
+        return np.mean([run(world, params, scheme, response, s)["ballots"] for s in range(5)])
+
+    everyone_stays = voting(replace(params, lapse_rate=0.0))
+    assert voting(params) < everyone_stays
+    assert voting(replace(params, lapse_rate=1.0, lapse_size=0.0, lapse_top=np.inf)) == 0
+    # pay raises the odds of voting and lowers the odds of stopping
+    likely = replace(params, lapse_rate=0.1)
+    gain = voting(likely, "equal", (1.0, 0.0)) / voting(likely)
+    assert gain > voting(replace(params, lapse_rate=0.0), "equal", (1.0, 0.0)) / everyone_stays
+    small, large, largest = model.lapse_rates(np.array([1e4, 1e6, 1e9]), *params.lapse)
+    assert small > large > 100 * largest
+
+
+def test_a_dreps_own_account_stays_until_it_retires(params):
+    """The pledge behind a DRep does not wander off, whatever others pay."""
+    always = replace(params, hazard_large=1.0, hazard_small=1.0)
+    target = np.array([0, 0, model.NONE])  # its own, a delegator's, and one whose DRep retired
+    owner = np.array([0, model.OTHERS, 1])
+    moved = model._move(
+        always, mechanisms.Scheme(), model.Scenario(), np.random.default_rng(0), target, owner,
+        np.full(3, 1e5), np.ones(3), np.array([2e5, 0.0, 1e5]), np.array([True, False, True]),
+        np.zeros(3), np.zeros(3), np.ones(3),
+    )  # fmt: skip
+    assert moved[0] == 0 and moved[2] != model.NONE
 
 
 def test_the_budget_is_never_overspent(world, params):
@@ -99,8 +137,8 @@ def test_reinvested_awards_concentrate_power_under_a_proportional_rule(world, pa
 def test_a_fee_per_action_pays_what_the_closing_actions_bring(world, params):
     fee = mechanisms.Scheme(name="fee", alpha=0.0, fee_ada=1_000.0)
     params = replace(params, fee_halving_ada=np.inf)  # a fee that puts no one off
-    draw = np.random.default_rng(np.random.SeedSequence(3).spawn(5)[0])
-    closing = draw.choice(world.closes, 12).sum()  # the run's own draw of closing actions
+    draw = np.random.default_rng(np.random.SeedSequence(3).spawn(1)[0])  # the run's own draw
+    closing = model.replay(world, params, draw, 12)[0].sum()
     out = model.run(world, params, fee, model.Scenario("s"), epochs=12, seed=3)
     assert closing > 0 and np.isclose(out["spent_ada"], 1_000.0 * closing)
     assert out["participation"] == run(world, params)["participation"]  # no response: no change
@@ -199,7 +237,7 @@ def test_a_delegator_pot_per_drep_dilutes_as_delegation_arrives(params, mode):
     scheme = mechanisms.Scheme(budget_ada=1.0, delegator_share=0.8, delegator_mode=mode)
     moved = model._move(
         params, scheme, model.Scenario("s", 0.0, 1.0), np.random.default_rng(0), target,
-        acct_ada, np.ones(n + 2), power, np.array([True, True]), np.zeros(2), yield_pp,
+        np.full(n + 2, model.OTHERS), acct_ada, np.ones(n + 2), power, np.array([True, True]), np.zeros(2), yield_pp,
         np.ones(2),
     )  # fmt: skip
     after = np.bincount(moved[moved >= 0], weights=acct_ada[moved >= 0], minlength=2)
@@ -235,6 +273,21 @@ def test_pledge_added_is_limited_by_wealth_and_votes_with_the_drep(world, params
     base, poor, free = run(world, params, "unpaid"), out(1.0), out(0.0)
     assert base["backing"] < poor["backing"] < free["backing"]
     assert free["drep_power"] > poor["drep_power"] > base["drep_power"]
+
+
+def test_no_confidence_ada_backs_a_motion_of_no_confidence_and_nothing_else(world, params):
+    """As in the ledger: always-no-confidence counts as yes there, and as no on the rest."""
+    special = world.acct_target == model.NO_CONFIDENCE
+    ada = world.acct_ada.copy()
+    ada[special] = 9 * ada[world.acct_target >= 0].sum() / special.sum()
+
+    def ratified(motion):
+        pool = np.array([[0.67, 0.9, 0.0, 0.0, motion]])
+        w = replace(world, acct_ada=ada, actions=pool, closes=np.array([1]))
+        _, actions = run(w, params, trace=True)
+        return {a["ratified"] for a in actions}
+
+    assert ratified(1.0) == {True} and ratified(0.0) == {False}
 
 
 def test_untraced_wealth_raises_what_a_drep_can_add_and_nothing_else(world, params):

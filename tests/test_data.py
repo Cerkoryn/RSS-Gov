@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -114,7 +115,8 @@ def test_world_matches_observed_totals(pull, monkeypatch):
     assert world.acct_ada[world.acct_target == model.ABSTAIN].sum() == 5e6
     assert world.acct_ada[world.acct_target == model.NO_CONFIDENCE].sum() == 1e5
     assert world.pledge[0] == world.holdings[0] == 0.6e6  # the earliest delegator stands in
-    assert world.actions.shape[1] == 4
+    assert world.actions.shape[1] == 5 and len(world.actions) == world.closes.sum()
+    assert list(world.acct_owner[:4]) == [0, model.OTHERS, 1, model.OTHERS]  # the stand-in
 
     study = experiment.Study(
         config=dict(
@@ -152,6 +154,48 @@ def test_linked_accounts_replace_the_stand_in_for_pledge(pull, monkeypatch):
     world = calibrate.build_world(data, 570, make_params())
     assert world.holdings[:3].tolist() == [8000.0, 0.0, 0.0]  # an account counts once
     assert world.pledge[:3].tolist() == [7000.0, 0.0, 0.0]  # only what votes with the DRep
+    assert np.flatnonzero(world.acct_owner == 0).tolist() == [0]  # s0a, which stays with drep0
+
+
+def test_a_drep_left_by_its_last_delegator_has_not_retired(pull):
+    """The model empties DReps by itself, so only deregistrations are fitted as exits."""
+    path = pull / "tables" / "drep_power.parquet"
+    gone = [
+        dict(drep_id=d, epoch_no=e, amount=int(2e12))
+        for d in ("emptied", "retired")
+        for e in range(560, 568)
+    ]
+    pd.concat([pd.read_parquet(path), pd.DataFrame(gone)]).to_parquet(path)
+    path = pull / "tables" / "drep_updates.parquet"
+    left = dict(drep_id="retired", epoch_no=568, action="deregistered", block_time=2)
+    pd.concat([pd.read_parquet(path), pd.DataFrame([left])]).to_parquet(path)
+    moves = calibrate.churn(dataset.load(pull), 570)
+    assert moves["exit_rate"] == 1 / 9 and moves["exit_power"].tolist() == [2e6]
+    assert moves["entry_rate"] == 1 / 9  # drep5, from 565
+
+
+def test_history_is_read_as_the_model_is(pull):
+    data = dataset.load(pull)
+    seen = calibrate.happened(data, 564, 570)
+    assert seen["supported_ratified"] == 2 / 3 and seen["ballots"] == 3  # 566, 568 and 570
+    assert seen["turnout"] == pytest.approx(12 / 21)  # DReps 3 to 5 of six
+    assert seen["dreps"] == 6 and seen["drep_power"] == 21e6
+
+
+def test_the_check_judges_the_typical_error_over_all_start_dates():
+    rows = pd.DataFrame(
+        [
+            dict(metric=m, start=s, observed=1.0, simulated=1 + e, low=0.9, high=1.1, error=e,
+                 no_change=0.2)
+            for m, errors in dict(tau67=(0.2, -0.04), turnout=(0.2, 0.1)).items()
+            for s, e in zip((605, 609), errors)
+        ]
+    )  # fmt: skip
+    tau, turnout = calibrate.verdict(rows, dict(tau67=0.15, turnout=0.05))
+    assert tau["passed"] and not turnout["passed"]
+    # errors in both directions do not cancel out
+    assert tau["error"] == pytest.approx(0.12) and tau["bias"] == pytest.approx(0.08)
+    assert tau["latest"]["error"] == -0.04 and tau["inside"] == 2
 
 
 def test_splitting_is_compared_with_the_best_single_drep():
@@ -190,6 +234,11 @@ def test_an_incumbent_above_a_cap_gains_by_splitting():
     linear = static.incumbent_split(rule("proportional", 1), rnd, 100.0)
     assert capped[0] > 0.3 and capped[1] == 1  # the largest DRep is the one that gains
     assert linear[0] < 1e-9
+    # a DRep below the minimum vote rate today gains what it would if it voted
+    silent = replace(rnd, activity=np.array([0.0, 1.0, 1.0, 1.0]))
+    strict = mechanisms.scheme(alpha=1.0, k_exclude=1, activity_gate=0.5)
+    gain = static.incumbent_split(strict, rnd, 100.0)
+    assert gain[0] > 0.3 and static.incumbent_split(strict, silent, 100.0) == gain
 
 
 def test_todays_facts_hold_when_a_drep_with_past_power_has_none_now(pull):

@@ -418,7 +418,7 @@ def _budgets(study, table, info):
         rules.setdefault(d.rule, []).append(d)
     best = {r: min(ds, key=lambda d: rank.get(d.name, 1e9)) for r, ds in rules.items()}
     grid = sorted(
-        (r for r, d in best.items() if d.kind == "grid"), key=lambda r: rank[best[r].name]
+        (r for r, d in best.items() if d.kind == "grid"), key=lambda r: rank.get(best[r].name, 1e9)
     )
     shown = [r for r, d in best.items() if d.kind != "grid"] + grid[:10]
     shown += sorted({best[r].base for r in shown if best[r].base in best} - set(shown))
@@ -612,34 +612,40 @@ def write(study):
         "",
         "## Does the unpaid model reproduce history?",
         "",
-        f"Fitted on epochs {validation['start'] - (validation['end'] - validation['start']) + 1}"
-        f"–{validation['start']}, started from the observed state at epoch {validation['start']}, "
-        f"and compared with epochs {validation['start'] + 1}–{validation['end']} "
-        f"({validation['seeds']} runs). "
+        f"The model was fitted on what was known at {len(validation['starts'])} past dates "
+        f"(epochs {validation['starts'][0]}–{validation['starts'][-1]}; at most "
+        f"{validation['window']} epochs of history each) and each time forecast the next "
+        f"{validation['epochs']} epochs ({validation['seeds']} runs). "
         + (
-            "**Every gated check passed.**"
+            "**The typical error is within its limit on every measure.**"
             if validation["passed"]
-            else "**At least one gated check failed; treat everything below as provisional.**"
-        ),
+            else "**At least one typical error is over its limit; treat everything below as "
+            "provisional.**"
+        )
+        + " No DRep has been paid on mainnet, so this tests the model without rewards. How "
+        "people react to pay cannot be tested yet: it is assumed, at three strengths.",
         "",
-    ]
-    checks = pd.DataFrame(validation["checks"])
-    for name in ("drep_power", "abstain"):  # show voting power in billions of ADA
-        mask = checks.metric == name
-        checks.loc[mask, ["observed", "simulated", "low", "high"]] /= 1e9
-        checks.loc[mask, "metric"] = f"{name} (B ADA)"
-    checks["result"] = [
-        "context" if not g else "pass" if p else "FAIL" for g, p in zip(checks.gated, checks.passed)
-    ]
-    columns = ["metric", "observed", "simulated", "low", "high", "error", "kind", "tolerance"]
-    text += [
         _table(
-            checks[columns + ["result"]],
-            {c: "{:,.3f}" for c in ("observed", "simulated", "low", "high")} | {"error": "{:+.3f}"},
+            pd.DataFrame(
+                [
+                    {
+                        "measure": c["metric"],
+                        "typical error": f"{c['error']:.3f}",
+                        "if nothing changed": f"{c['no_change']:.3f}",
+                        "limit": c["tolerance"],
+                        "result": "pass" if c["passed"] else "FAIL",
+                        "average error": f"{c['bias']:+.3f}",
+                        "inside 95% of runs": f"{c['inside']} of {len(validation['starts'])}",
+                        "newest forecast": f"{c['latest']['error']:+.3f}",
+                    }
+                    for c in validation["checks"]
+                ]
+            )
         ),
         "",
-        "`error` is relative unless `kind` says absolute. `context` rows depend on which "
-        "proposals get submitted, which the model takes from history rather than predicts.",
+        "Errors are relative, except turnout and supported_ratified (in shares). `if nothing "
+        "changed` is the typical error of forecasting that each measure stays as it was. The "
+        "chart is the newest forecast.",
         "",
     ]
     bands_path = out / "validation_bands.csv"

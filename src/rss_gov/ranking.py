@@ -55,8 +55,8 @@ def treasury_weight(config):
 
 def inputs(runs, scenarios, split, treasury=None):
     """Per design: mean paired differences from unpaid (scenario x COLUMNS), the covariance
-    of those means over seeds (scenario-major, as one flat vector), its split gain (`split`,
-    by design) and the share of its pay from the treasury (`treasury`, by design; else all)."""
+    of those means over seeds in each scenario, its split gain (`split`, by design) and the
+    share of its pay from the treasury (`treasury`, by design; else all)."""
     cols = list(COLUMNS)
     runs = runs[runs.scenario.isin(scenarios)]
     if BASELINE not in set(runs.scheme):
@@ -69,10 +69,10 @@ def inputs(runs, scenarios, split, treasury=None):
         if name == BASELINE or set(own.index.unique(level=0)) != set(scenarios):
             continue
         diff = own[cols] - base.reindex(own.index)  # same scenario, same seed
-        wide = np.hstack([diff.loc[s].sort_index().to_numpy() for s in scenarios])
+        per_seed = [diff.loc[s].to_numpy() for s in scenarios]
         out[name] = dict(
-            mean=wide.mean(axis=0).reshape(len(scenarios), len(cols)),
-            cov=np.cov(wide, rowvar=False) / len(wide),
+            mean=np.array([x.mean(axis=0) for x in per_seed]),
+            cov=np.array([np.cov(x, rowvar=False) / len(x) for x in per_seed]),
             split=float(split[name]),
             treasury=1.0 if treasury is None else float(treasury[name]),
         )
@@ -93,14 +93,8 @@ def _weights(design, value, sybil_loss, k=1.0, treasury=1.0):
 def score(design, value, sybil_loss, k=1.0, treasury=1.0):
     """Net benefit in each scenario, and the 95% half-interval of each."""
     g = _weights(design, value, sybil_loss, k, treasury)
-    by_scenario = design["mean"] @ g
-    n = len(g)
-    half = [
-        1.96
-        * float(np.sqrt(max(g @ design["cov"][s * n : (s + 1) * n, s * n : (s + 1) * n] @ g, 0)))
-        for s in range(len(by_scenario))
-    ]
-    return by_scenario, np.array(half)
+    half = [1.96 * float(np.sqrt(max(g @ cov @ g, 0))) for cov in design["cov"]]
+    return design["mean"] @ g, np.array(half)
 
 
 def passes(by_scenario, cost, rule):

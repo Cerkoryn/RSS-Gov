@@ -13,7 +13,7 @@ from rss_gov import mechanisms, ranking, website
 from tests.conftest import make_params
 
 CONFIG = Path(__file__).parents[1] / "config.yaml"
-IDEAS = ("proportional", "capped", "skip_by_share", "proposer_fee")
+IDEAS = ("proportional", "capped", "skipped_paid_quarter", "proposer_fee")
 PROPOSAL = dict(name="Flat test", alpha=0.0, k_exclude=3, author="tester", hypothesis="why")
 
 
@@ -30,19 +30,22 @@ def study(pull, monkeypatch):
     config["ranking"]["short_epochs"] = 3
     d = config["designs"]
     d.update(seeds=3, check_seeds=1, budgets_ada=[1_000_000, 5_000_000])
-    d["more_seeds"] = dict(central_abstainers_stay=2, central_size_pull=2)
-    d["grid"].update(split=["equal", "pledge"], skip=[0, 30], next=[0], delegators=[0, 0.8])
+    d["more_seeds"] = dict(low=2, high=2, central_abstainers_stay=2, central_size_pull=2)
+    d["grid"].update(split=["equal", "pledge"], skip=[0, 30], next={}, delegators=[0, 0.8])
     d["ideas"] = [i for i in d["ideas"] if i["name"] in IDEAS]
     data = dataset.load(pull)
     params = make_params()
     world = calibrate.build_world(data, data.tip_epoch, params)
     scenarios = {k: model.Scenario(k, **(v or {})) for k, v in config["scenarios"].items()}
     study = experiment.Study(config, data, params, world, scenarios, validation_passed=True)
-    check = dict(
-        metric="tau67", observed=3.0, simulated=3.1, low=2.9, high=3.3, error=0.03,
-        kind="relative", tolerance=0.15, gated=True, passed=True,
-    )  # fmt: skip
-    validation = dict(start=565, end=570, seeds=2, passed=True, checks=[check])
+    checks = [
+        dict(
+            metric=m, kind="relative", error=0.03, bias=0.01, no_change=0.05, inside=2,
+            tolerance=0.15, passed=True, latest=dict(error=-0.02),
+        )
+        for m in calibrate.SERIES
+    ]  # fmt: skip
+    validation = dict(starts=[561, 565], epochs=5, window=80, seeds=2, passed=True, checks=checks)
     (study.results / "calibration.json").write_text(
         json.dumps(dict(tip_epoch=data.tip_epoch, validation=validation))
     )
@@ -61,9 +64,9 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     names = {d.name for d in listed}
     grid = len(designs.grid_rules(study.config))
     fees = len(study.config["designs"]["fees_ada"])
-    twins = {n for n in names if "_L2" in n}  # each L: a rule tied to pledge again at L = 2
+    twins = {n for n in names if "_L2" in n}  # each L: a grid rule tied to pledge, again at 2
     assert len(names - twins) == (grid + len(IDEAS) - 1) * 2 + fees  # each budget; each fee
-    tied = {d.name for d in listed if d.scheme.pledge_leverage == 1}
+    tied = {d.name for d in listed if d.scheme.pledge_leverage == 1 and d.kind == "grid"}
     assert tied and {n.replace("_L2", "") for n in twins} == tied
     assert set(summary.scheme) == names | {experiment.BASELINE}
     seeds = dict((name, len(s)) for name, s in experiment.plan(study))
@@ -72,7 +75,9 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert summary.groupby("scheme").scenario.nunique().eq(len(study.scenarios)).all()
     # per seed: the ranked reactions, and the first months of the score's runs
     assert set(runs.scenario) == {*study.ranking_scenarios, experiment.SHORT}
-    assert runs.groupby(["scheme", "scenario"]).seed.nunique().eq(3).all()
+    kept = runs.groupby(["scheme", "scenario"]).seed.nunique().unstack()
+    assert all((kept[s] == study.seeds(s)).all() for s in study.ranking_scenarios)
+    assert (kept[experiment.SHORT] == study.seeds("central")).all()
     # paying nothing is run once and is the same whatever the reaction
     unpaid = summary[summary.scheme == experiment.BASELINE].set_index("scenario")
     assert unpaid.participation.nunique() == 1 or unpaid.seeds.nunique() > 1
@@ -83,7 +88,7 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
     fee = [d for d in data["designs"] if d["fee"]]
-    assert len(fee) == fees * len(study.config["designs"]["L"])  # its base is tied to pledge
+    assert len(fee) == fees
     assert all(d["fork"] for d in fee)
     assert all(
         "methods.html#paying-from-a-proposer-fee" in [r["url"] for r in d["refs"]] for d in fee

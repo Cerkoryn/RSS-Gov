@@ -89,9 +89,11 @@ Proposals go through GitHub issues and are simulated on GitHub's runners.
 `results/report.md` has the same results as tables. `METHODS.md` explains how each number is produced and what it does not
 show. Things to keep in mind:
 
-1. **The unpaid model is fitted and tested.** Started 40 epochs back from data it was not
-   fitted on, it has to reproduce what then happened to concentration, delegation totals,
-   turnout and ratification. `rss-gov calibrate` prints the result of each check.
+1. **The unpaid model is fitted and tested.** From each of eight past dates, fitted only on
+   what was known then, it has to foresee what the next 40 epochs did to concentration,
+   delegation totals, turnout and ratification. `rss-gov calibrate` prints the result. No DRep
+   has been paid on mainnet, so this tests the world without rewards that designs are compared
+   with, not how people react to them.
 2. **The response to money is assumed.** Nobody has been paid yet. Four response channels
    (DReps voting more, delegators chasing yield, awards buying reach, DReps adding
    pledge) each run from "no reaction" to "strong reaction". A verdict counts only if it

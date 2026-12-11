@@ -115,7 +115,7 @@ def test_a_design_ties_with_the_first_when_the_gap_is_within_the_luck_of_both():
     assert list(table.index[table.ties]) == ["risky"]  # the first ties with itself only
     # the same two with far more luck in their runs
     for d in designs.values():
-        d["cov"] = d["cov"] + np.eye(len(d["cov"])) * 1e-2
+        d["cov"] = d["cov"] + np.eye(len(ranking.COLUMNS)) * 1e-2
     table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
     gap = table.loc["risky", "score"] - table.loc["buys", "score"]
     luck = np.hypot(table.loc["risky", "ci"], table.loc["buys", "ci"])
@@ -153,6 +153,19 @@ def test_the_interval_comes_from_the_paired_seeds():
     assert half[1] == pytest.approx(1.96 * np.std(per_seed, ddof=1) / np.sqrt(30))
 
 
+def test_reactions_may_be_run_on_different_numbers_of_seeds():
+    """Only the score's reactions need them all; the others keep their own, wider intervals."""
+    frame = runs()
+    few = frame[(frame.scenario == "central") | (frame.seed < 10)]
+    split = frame.groupby("scheme").split_gain.first()
+    a, b = (ranking.inputs(f, SCENARIOS, split)["buys"] for f in (frame, few))
+    assert b["mean"][1] == pytest.approx(a["mean"][1]) and b["mean"][0] != pytest.approx(
+        a["mean"][0], rel=1e-9
+    )
+    (_, all_seeds), (_, some) = (ranking.score(d, VALUE, 1.0) for d in (a, b))
+    assert some[1] == pytest.approx(all_seeds[1]) and some[0] > all_seeds[0]
+
+
 def test_config_values_are_ada_a_year_per_unit():
     config = {
         "ranking": {
@@ -172,16 +185,15 @@ def test_browser_ranking_matches_python(tmp_path):
     designs = inputs()
     designs["gamed"]["treasury"] = 0.0  # paid by a proposer fee
     short = inputs(["high"])  # stands in for the first six months
-    upper = np.triu_indices(len(SCENARIOS) * len(ranking.COLUMNS))
-    one = np.triu_indices(len(ranking.COLUMNS))
+    upper = np.triu_indices(len(ranking.COLUMNS))
     exported = {
         n: dict(
             m=d["mean"].tolist(),
-            c=d["cov"][upper].tolist(),
+            c=[cov[upper].tolist() for cov in d["cov"]],
             s=d["split"],
             t=d["treasury"],
             p=short[n]["mean"][0].tolist(),
-            pc=short[n]["cov"][one].tolist(),
+            pc=[cov[upper].tolist() for cov in short[n]["cov"]],
         )
         for n, d in designs.items()
     }

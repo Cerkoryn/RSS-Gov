@@ -16,14 +16,21 @@ conventions:
   large_ada: 100000         # accounts at or above this get their own fitted move rate
   power_floor_ada: 1000     # keeps an empty DRep choosable by movers
   prior_strength: 2         # pseudo-actions of shrinkage in a DRep's vote rate
+  half_life: 10             # epochs after which a past vote counts half in a DRep's vote rate
   forecast_lag: 18          # epochs ahead that fitted vote rates must hold for (about three months)
+  trend_half_life: 30       # epochs after which the growth of always-abstain has halved
+  block_epochs: 10          # past governance actions are replayed in stretches of this length
 
 calibration:
-  window_epochs: 40         # fit window; the held-out validation window has the same length
+  window_epochs: 80         # a fit uses at most this much history
   fit_seeds: 12
-  validation_seeds: 40
-  # Largest acceptable gap between the held-out history and the model started 40 epochs
-  # earlier. Relative, except turnout (absolute, in share of voting power).
+  # The check: fit on what was known at each of these past dates, forecast the epochs after it.
+  test_epochs: 40           # how far ahead each forecast reaches
+  test_starts: 8            # how many start dates, the last one this far before the newest data
+  test_every: 4             # epochs between them
+  test_seeds: 40
+  # Largest acceptable typical (mean absolute) error over the start dates. Relative, except
+  # turnout and supported_ratified (absolute, as shares).
   tolerances:
     tau67: 0.15
     effective_n: 0.15
@@ -95,32 +102,24 @@ scenarios:
   # delegators, and decide more than any other how much the designs that pay delegators gain:
   # always-abstain accounts that move no sooner because DReps pay (stake-pool moves suggest
   # they would, but nobody has paid them to leave yet); and movers that favour large DReps
-  # more, with the exponent as fitted to epochs 587-626, with which the model passes its
-  # history check, instead of the one fitted to all 80 epochs to 666.
+  # more: in proportion to their size, not by the smaller exponent that fits history.
   central_abstainers_stay: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                             pledge_response: 0.25, pledge_min_return: 0.05,
                             pledge_wealth_multiple: 5, untraced_wealth_share: 0.001,
                             abstainers_indifferent: true}
   central_size_pull: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                       pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
-                      untraced_wealth_share: 0.001, size_pull: 0.98}
-  # The others are about who shows up and what they own: a newcomer with 100M ADA
-  # that self-delegates whatever earns it more than 5% a year; the same newcomer wanting
-  # only 1% (ADA it already holds), as one DRep or as many as 20; and what DReps can afford
-  # to add as pledge, as at low (only traced wealth, 2x) and as at high (1% of power, 7x).
+                      untraced_wealth_share: 0.001, size_pull: 1.0}
+  # The others are about who shows up and what they own: a newcomer with 100M ADA that
+  # self-delegates whatever earns it more than 5% a year, as one DRep; the same newcomer at its
+  # worst, wanting only 1% (ADA it already holds), as up to 20 DReps, and expecting to be paid
+  # for a year after the programme (where pledge must be held before it counts, it can wait);
+  # and what DReps can afford to add as pledge, as at low (only traced wealth, 2x) and as at
+  # high (1% of power, 7x).
   central_whale: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                   pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                   untraced_wealth_share: 0.001, whale_ada: 100000000}
-  central_whale_idle: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
-                       pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
-                       untraced_wealth_share: 0.001, whale_ada: 100000000, whale_min_return: 0.01}
   central_whale_split: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
-                        pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
-                        untraced_wealth_share: 0.001, whale_ada: 100000000, whale_min_return: 0.01,
-                        whale_identities: 20}
-  # The splitting newcomer expecting to go on being paid for a year after the programme: where
-  # pledge must be held a while before it counts, it waits for longer (LESSONS-HISTORY.md, L42).
-  central_whale_stays: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                         pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                         untraced_wealth_share: 0.001, whale_ada: 100000000, whale_min_return: 0.01,
                         whale_identities: 20, whale_stays: 73}
@@ -130,12 +129,6 @@ scenarios:
   central_rich: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                  pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 7,
                  untraced_wealth_share: 0.01}
-  # The splitting newcomer with the low reactions (LESSONS-HISTORY.md, L36): where few DReps vote
-  # enough to be paid, the pay may go to a handful of them, and it can be one of them.
-  low_whale_split: {drep_response: 0.25, delegator_response: 0.14, reinvest_response: 0.1,
-                    pledge_response: 0.1, pledge_min_return: 0.10, pledge_wealth_multiple: 2,
-                    untraced_wealth_share: 0, whale_ada: 100000000, whale_min_return: 0.01,
-                    whale_identities: 20}
 ranking_scenarios: [low, central, high]   # every ranked design is run in these (`ranking` below)
 
 # The axes designs are measured on: one per objective family. Every axis is reported on
@@ -195,26 +188,29 @@ ranking:
 
 # What is ranked (designs.py). A design is a rule and a budget: every rule runs at every
 # budget below, so no idea is judged at a budget that suits another, and every design gets
-# the same runs: `seeds` runs with each reaction strength in `ranking_scenarios`, and
-# `check_seeds` runs (or `more_seeds`) in every other scenario.
+# the same runs: `seeds` in the scenario the score is read in, and in every other scenario the
+# number in `more_seeds`, or else `check_seeds`.
 designs:
   budgets_ada: [1000000, 2000000, 5000000, 10000000, 20000000]   # a year
   # A rule paid by a proposer fee (`fee_ada: true`) runs at each of these instead, ADA per
   # action: 1% to 10% of the 100,000 ADA deposit.
   fees_ada: [1000, 5000, 10000]
   # Pledge leverage L: voting power counts only up to L times the DRep's pledge, as CIP-50
-  # proposes for stake pools (1 <= L <= 10,000). Every grid rule and idea below that says
-  # `pledge_leverage: true` runs at each L here, each its own rule, named with `_L2` for L = 2
-  # (nothing for 1). A number instead of `true` is a rule's own L, as in a proposal.
+  # proposes for stake pools (1 <= L <= 10,000). Grid rules tied to pledge run at each L here,
+  # each its own rule, named with `_L2` for L = 2 (nothing for 1); ideas with
+  # `pledge_leverage: true` at the first, since what an idea changes hardly depends on L. A
+  # number instead of `true` is a rule's own L, as in a proposal.
   L: [1, 2]
   seeds: 100
   check_seeds: 10
-  more_seeds: {central_abstainers_stay: 40, central_size_pull: 40}   # these instead of check_seeds
+  more_seeds: {low: 40, high: 40, central_abstainers_stay: 20, central_size_pull: 20}
   # The grid: every combination of these building blocks.
   grid:
     activity_gate: 0.7        # DReps that voted on at least this share of recent actions qualify
     skip: [0, 10, 30]         # the largest this many DReps are not paid
-    next: [0, 100]            # of the others, only the largest this many are paid (0: all)
+    # Of the others, only the largest this many are paid (0: all). Tried where the split is
+    # equal; elsewhere the DReps left out would be paid next to nothing anyway.
+    next: {equal: [0, 100]}
     split: [equal, power, pledge]  # DReps' money: equally, by voting power, or by voting
                               # power counted up to L times the DRep's pledge
     delegators: [0, 0.5, 0.8] # share paid to delegators, split across paid DReps the same way
@@ -228,14 +224,8 @@ designs:
     - {name: sqrt, idea: Pay by the square root of voting power, rule: {alpha: 0.5}}
     - {name: capped, idea: Count at most 20M ADA of any DRep's voting power,
        rule: {alpha: 1, cap_ada: 20000000}}
-    - {name: rationale_bonus, idea: Pay more for votes with a published rationale,
-       rule: {alpha: 0.5, rationale_bonus: 1}}
     - {name: small_drep_floor, idea: Pay only DReps with some following,
        rule: {alpha: 0.5, min_delegators: 10, min_power_ada: 100000}}
-    - {name: delegator_flat, idea: Pay delegators one yield per ADA through every voting DRep,
-       rule: {alpha: 1, delegator_share: 0.8, delegator_mode: flat}}
-    - {name: delegator_passthrough_sqrt, idea: Each DRep shares its pay with its delegators,
-       rule: {alpha: 0.5, delegator_share: 0.8}}
     # Published proposals and designs from other DAOs.
     - {name: middle_out, idea: Skip the largest and pay the next ones the same, sources: [ekpn],
        rule: {alpha: 0, k_exclude: 10, n_pay: 100}}
@@ -264,15 +254,9 @@ designs:
     # Its own L: a hard cap at 1 or 2 would take away about 99% of today's voting power.
     - {name: pledge_hard_cap, idea: Cap voting power itself at 1000 times pledge (hard fork),
        sources: [pledge], rule: {alpha: 1, pledge_leverage: 1000, hard_cap: true}}
-    - {name: pledge_contest, idea: The largest 100 compete with their pledge, sources: [own, pledge],
-       rule: {alpha: 1, n_pay: 100, pledge_leverage: true}}
     # One block changed in the grid rule that led in R14.
     - {name: no_vote_minimum, idea: No minimum vote rate, base: by_pledge_skip30_d80_not70,
        rule: {activity_gate: 0}}
-    - {name: skip_by_share, idea: Skip the largest by the share of power they hold,
-       base: by_pledge_skip30_d80_not70, rule: {k_exclude: 0, skip_share: 0.77}}
-    - {name: pay_at_least, idea: Pay at least 60 DReps however many are skipped,
-       base: by_pledge_skip30_d80_not70, rule: {min_paid: 60}}
     - {name: skipped_paid_quarter, idea: Pay the skipped DReps at a quarter of the rate,
        base: by_pledge_skip30_d80_not70, rule: {top_weight: 0.25}}
     - {name: min_pledge, idea: A minimum pledge to be paid, base: by_pledge_skip30_d80_not70,

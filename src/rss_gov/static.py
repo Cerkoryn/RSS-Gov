@@ -95,24 +95,27 @@ def newcomer_split(scheme, rnd, pot, capital, deposit, delegator_min):
 def incumbent_split(scheme, rnd, pot):
     """The most any existing DRep gains by splitting into equal parts, as a share of the pay.
 
-    Its delegators and pledge are assumed to follow in equal parts. That takes
+    It votes on everything with a rationale, whole or split, like the outsider: otherwise a
+    DRep that happens to be below the minimum vote rate today would seem unable to gain. Its
+    delegators and pledge are assumed to follow in equal parts. That takes
     cooperation a real DRep may not get, so for rules that do not read pledge this is an upper
     bound. Rules that do count only traced pledge, so for them it may be too low.
     Returns (extra share, power rank of the DRep, number of parts).
     """
     order = np.argsort(-rnd.power, kind="stable")
     best = (0.0, None, 1)
+
+    def take(i, m):
+        power, delegators, pledge = rnd.power[i] / m, rnd.delegators[i] / m, rnd.pledge[i] / m
+        parts = _with(rnd, i, power, 1.0, 1.0, delegators, pledge, m)
+        return _take(scheme, parts, pot, slice(len(rnd.power) - 1, None))
+
     for rank in INCUMBENT_RANKS:
         if rank >= len(order):
             break
-        i = order[rank]
-        whole = _take(scheme, rnd, pot, [i])
+        whole = take(order[rank], 1)
         for m in INCUMBENT_SPLITS:
-            parts = _with(
-                rnd, i, rnd.power[i] / m, rnd.activity[i], rnd.rationale[i],
-                rnd.delegators[i] / m, rnd.pledge[i] / m, m,
-            )  # fmt: skip
-            extra = _take(scheme, parts, pot, slice(len(rnd.power) - 1, None)) - whole
+            extra = take(order[rank], m) - whole
             if extra > best[0]:
                 best = (extra, rank + 1, m)
     return best

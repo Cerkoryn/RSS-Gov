@@ -160,6 +160,7 @@ def load(folder):
         delegators = read("delegators")
         delegators["amount"] = delegators["amount"].clip(lower=0) / 1e6
         delegators = delegators[delegators.amount > 0].reset_index(drop=True)
+        delegators["own"] = False  # the DRep's own account, delegated to itself
 
     own = pledged = None
     if (tables / "drep_own.parquet").exists():
@@ -170,6 +171,10 @@ def load(folder):
         # Only own ADA delegated to the DRep itself stands behind its votes: its pledge.
         mine = links.delegated_drep == links.drep_id
         pledged = balance[mine].groupby(links.drep_id[mine]).sum().reindex(own.index).fillna(0.0)
+        if delegators is not None:
+            pairs = pd.MultiIndex.from_frame(links.loc[mine, ["drep_id", "stake_address"]])
+            rows = pd.MultiIndex.from_frame(delegators[["drep_id", "stake_address"]])
+            delegators["own"] = rows.isin(pairs)
 
     treasury = None
     if (tables / "totals.parquet").exists():

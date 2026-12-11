@@ -32,10 +32,14 @@ would gain. How people *react* to being paid cannot be known before anyone has b
 So RSS-Gov does three things:
 
 - It builds a model of governance *without* rewards from the chain's history: how often
-  each DRep votes, how delegators move, how DReps come and go. It then checks that model
-  by starting it 40 epochs in the past and seeing whether it reproduces what actually
-  happened. It does, within the error allowed (*Validation gate*, below, says what that
-  does and does not show).
+  each DRep votes and when it stops, how delegators move, how DReps come and go. It then
+  checks that model: from each of eight past dates, knowing only what was known then, it must
+  foresee the next 40 epochs, over half a year, within a stated error (*Validation gate*,
+  below, says what that does and does not show).
+- No DRep has been paid on mainnet, so that history says nothing about pay. It sets only the
+  world to compare with: what would happen if nothing were paid. A design is judged by how
+  far it moves that world, and the model check cannot say whether the reactions below are
+  right.
 - It adds four reactions to money, each switched on and off separately: DReps vote more,
   delegators move towards paying DReps, DReps spend awards on attracting delegation, and
   DReps add pledge when a rule rewards it. Each is tried at a low, a central and
@@ -50,8 +54,8 @@ So RSS-Gov does three things:
 **What is compared.** Every design is a rule and a budget. Rules are built from a few
 plain building blocks: who qualifies, whether the largest DReps are left out, how the
 money is split, and how much of it goes to delegators. Every combination is run, beside
-one rule for every idea tried so far (the published proposals, and dead ends kept so that
-the trade-off they make can be seen) and every rule people propose. Each rule runs at
+one rule for every distinct idea tried so far (the published proposals, and dead ends kept so
+that the trade-off they make can be seen) and every rule people propose. Each rule runs at
 every budget from 1M to 20M ADA a year (a rule paid by a proposer fee at each of a few
 fees instead), on the same runs, so all are compared on the same footing.
 
@@ -122,17 +126,22 @@ reaction switched off, a paid run is identical to an unpaid one.*
 
 - **Voting.** Each DRep has its own chance of voting on an action, learned from its record.
   Recent votes count more than old ones, and a DRep with a short record is pulled toward
-  the typical rate of DReps of its size. Each action is a real past action picked at
-  random, and it keeps the attention it drew: on a busy action every DRep is more likely
-  to vote. Whether a DRep votes is then a weighted coin toss. Votes split into Yes, No and
-  Abstain in the proportions the real action got; the model does not try to predict what
-  DReps think of a proposal.
+  the typical rate of DReps of its size. The actions are real past ones, replayed in
+  stretches of ten epochs picked at random, so busy and quiet times come as they did. Each
+  keeps the attention it drew: on a busy action every DRep is more likely to vote. Whether a
+  DRep votes is then a weighted coin toss. Votes split into Yes, No and Abstain in the
+  proportions the real action got; the model does not try to predict what DReps think of a
+  proposal.
+- **Stopping.** In every epoch some DReps stop voting and do not come back, though they stay
+  registered and keep their delegators. On chain small DReps stop far sooner than large ones,
+  and the very largest hardly ever do; the model copies those rates.
 - **Vote rate.** Rules pay by a DRep's *vote rate*: the share of the actions closed in the
   last 12 epochs that it voted on. A DRep that stops voting earns nothing within 12 epochs.
 - **Coming and going.** New DReps register at the historical rate. Each starts with a
   delegation, voting habits and pledge drawn from those of real recent newcomers; the
-  delegation is new ADA, not taken from another DRep. DReps retire at the historical rate; the one that retires is the one closest in size to
-  a DRep that really retired. Its delegators are left undelegated until they choose again.
+  delegation is new ADA, not taken from another DRep. DReps retire (deregister) at the
+  historical rate; the one that retires is the one closest in size to a DRep that really
+  retired. Its delegators are left undelegated until they choose again.
 
 **With rewards**, a DRep can react in the ways below, each only when its response strength
 is above zero. Every reaction is worked out afresh each epoch from what the rule pays at
@@ -144,7 +153,10 @@ that moment; none builds up on its own.
   example, at the central strength a DRep that votes on half of the actions votes on
   about 59% when a vote pays 50 ADA, and about 76% when it pays 450 ADA. Doubling the pay
   does not double the effect. A DRep the rule would not pay, because it is too small or
-  among the largest that are skipped, sees no gain and does not change.
+  among the largest that are skipped, sees no gain and does not change. Where a rule pays a
+  fixed number of places, a DRep that would take one also counts the DRep it moves out as gone.
+  The same pull keeps DReps from stopping: what raises the odds that a DRep votes lowers the
+  odds that it stops for good by as much.
 - **Writing rationales** (the same strength). The same reaction, for rules that pay extra for a rationale, with
   the effort of a rationale put at 100 ADA.
 - **Registering** (the same strength). Each would-be DRep, with its own size and its own
@@ -165,11 +177,13 @@ that moment; none builds up on its own.
 
 **Without rewards**:
 
-- **Balances drift.** Each account grows or shrinks a little every epoch, at the pace and
-  with the ups and downs seen on chain. Accounts with always-abstain have their own pace.
+- **Balances drift.** Each account grows or shrinks a little every epoch. All ADA delegated
+  to DReps also swings together, and so does all ADA with always-abstain, as much as they have
+  on chain. On average the total delegated to DReps stays level, and always-abstain goes on
+  growing, at a pace that fades.
 - **Most accounts never move.** In each epoch an account re-delegates with a small
   probability, learned from how long today's delegations have lasted. Accounts of 100,000
-  ADA or more have their own rate.
+  ADA or more have their own rate. A DRep's own accounts stay with it until it retires.
 - **Where movers go.** A mover chooses always-abstain, no-confidence or a DRep, in the
   proportions recent movers chose them. Among DReps it favours large ones and active ones,
   with strengths fitted to history so that the spread of voting power keeps to its real
@@ -254,9 +268,9 @@ same L as [CIP-50](https://cips.cardano.org/cip/CIP-0050) proposes for stake poo
 - **A pledge hard cap** on voting power itself: that DRep would vote with 2M. This needs a
   change to the ledger.
 
-Every grid rule and idea with a soft cap runs at each L in `designs.L` (1 and 2), each its
-own rule, so no idea is judged at an L that suits another. A proposal sets its own L, from 1
-to 10,000, the range CIP-50 allows; there, stake above L times the pledge earns no rewards, a
+Every grid rule with a soft cap runs at each L in `designs.L` (1 and 2), each its own rule.
+Ideas run at the first only: until R21 they ran at both, and what an idea changed was nearly
+the same at either. A proposal sets its own L, from 1 to 10,000, the range CIP-50 allows; there, stake above L times the pledge earns no rewards, a
 second soft cap beside the one set by k. A larger L counts more of the ADA delegators bring
 and makes the DRep's own ADA matter less.
 
@@ -451,16 +465,19 @@ combination of the blocks under `designs.grid` in `config.yaml`:
 |---|---|
 | Who qualifies | DReps that voted on at least 70% of the actions closed in the last 12 epochs |
 | Skip the largest | none, or the 10 or 30 largest DReps are not paid |
-| Pay only the next | all the others, or only the next 100 |
+| Pay only the next | all the others, or, where the split is equal, only the next 100 |
 | How the DReps' money is split | equally, by voting power, or by voting power counted up to L times the DRep's pledge |
 | Share to delegators | none, half or 80%, split across the paid DReps the same way as the DReps' money |
 | Not through the largest | delegators of every paid DRep, or not those of the 70 largest |
+
+A limit on how many are paid is tried only under an equal split. Under the other two, the
+DReps it would leave out get next to nothing anyway.
 
 A grid rule's name lists its blocks: `by_pledge_skip30_d80_not70` is split by pledge, the
 30 largest skipped, 80% to delegators, not through the 70 largest; `_L2` after them means
 L = 2, and none means L = 1. Beside the grid:
 
-- **Ideas**: one rule for each idea tried so far, under `designs.ideas`, whether it led
+- **Ideas**: one rule for each distinct idea tried so far, under `designs.ideas`, whether it led
   anywhere or not, so that anyone can see the trade-off it makes. Some are the shapes
   anyone would think of first (pay by voting power, pay every DRep the same), some are the
   published proposals in the table below, and some change one block in a grid rule, or
@@ -472,12 +489,12 @@ Every rule runs at every budget in `designs.budgets_ada`, 1M to 20M ADA a year, 
 evenly over the programme, so no idea is judged at a budget that suits another. A design is
 named after its rule and budget (`by_pledge_skip30_d80_not70_5m`). A rule paid by a
 proposer fee runs at every fee in `designs.fees_ada` instead, on the fee alone, whether it
-is an idea or a proposal. A grid rule or idea with a pledge soft cap runs at every L in
-`designs.L` as well, each its own rule; an idea that changes one block in such a grid rule
-changes it at the same L. Two rules with the same settings are run once, under the first
-name: ideas before the grid, the grid before proposals. An idea that pays exactly what
-another rule pays, in every case, is not listed either: delegators sharing in their DRep's
-own pay (`passthrough`) is what the grid's delegator block already does.
+is an idea or a proposal. A grid rule with a pledge soft cap runs at every L in `designs.L`
+as well, each its own rule; an idea with one at the first. Two rules with the same settings
+are run once, under the first name: ideas before the grid, the grid before proposals. An idea
+that does what another listed rule does is not listed either: delegators sharing in their
+DRep's own pay (`passthrough`) is what the grid's delegator block already does, and ideas that
+changed nothing beyond luck until R21 were taken off the list (`LESSONS.md` names them).
 
 ### Every setting (`mechanisms.py`)
 
@@ -691,7 +708,9 @@ one owner may have several accounts, and a large account may hold ADA that belon
 
 **An insider splitting.** For each of the 20 largest DReps and three smaller ones: what it
 adds by splitting into 2, 5, 10 or 20 equal DReps with its delegators and pledge
-following. The largest gain is reported. Delegators may not follow, so for rules that do not
+following. The largest gain is reported. Whole or split, it votes on everything with a
+rationale, like the outsider. Otherwise a DRep a vote short of the minimum today would seem
+unable to gain, and the test would change with one DRep's votes. Delegators may not follow, so for rules that do not
 read pledge this is an upper bound. Stake pool operators did split pools in response to a cap,
 so it is not a theoretical one. Rules that read pledge count only what can be traced today. A
 DRep that owns more and declares it would gain more by splitting, so for them the test may
@@ -715,18 +734,18 @@ State: every DRep with voting power, and about 64,000 account rows that stand fo
   everything was paid after all.
 - A mover picks always-abstain, no-confidence, or a DRep with weight
   `(voting power + floor)^theta × exp(beta × vote rate)`, times the reactions in the table below.
-- Each action is a whole historical action resampled (its threshold, the support it had
-  among voters, its abstention share and the attention it drew), so the links between
-  those stay as observed. A DRep votes with its own fitted probability, shifted on the
-  log-odds scale by the action's attention.
+- Past actions are replayed whole (threshold, support among voters, abstention share and the
+  attention drawn), in stretches of `block_epochs` (10) epochs that may start anywhere, so the
+  links between those, and how many close at once, stay as observed. A DRep votes with its own
+  fitted probability, shifted on the log-odds scale by the action's attention.
+- A DRep with ADA `x` stops voting for good with chance
+  `rate × (x / 1M)^-size × exp(-x / top)` per epoch. Pay multiplies that by `exp(-shift)`, with
+  `shift` what the pay adds to its log-odds of voting. Nobody has been paid to stay either, so
+  this is assumed along with `drep_response`.
 - Ratification follows the ledger rule for DReps: yes power over active power, with
   non-voters counted as no, abstain votes and inactive DReps removed, and no-confidence
-  ADA counted as no. On history this rule alone reproduces 119 of 120 outcomes.
-- Two known errors, left in until new chain data makes every design run again anyway. On a motion
-  of no confidence, no-confidence ADA should count as yes; the data has no such motion, so no run
-  is affected. And where a rule pays a fixed number of DReps, one that works out what voting or
-  more pledge would earn it still counts the DRep whose place it would take; in the designs
-  checked, that moves the incentive by at most 0.5%.
+  ADA counted as yes on a motion of no confidence and as no on everything else. On history
+  this rule alone reproduces 122 of 123 outcomes.
 
 SPOs and the Constitutional Committee are not modelled. The scope is DReps and their
 delegators.
@@ -735,48 +754,75 @@ delegators.
 
 | Parameter | Source |
 |---|---|
-| Each DRep's vote probability | Its own recency-weighted vote history, shrunk toward DReps of similar size. The half-life is chosen by how well votes are predicted 18 epochs ahead. |
-| Attention per action | The logit shift that reconciles that forecast with the action's real turnout |
-| Re-delegation rate, large and small accounts | Age of current delegations in the account table |
+| Each DRep's vote probability | Its own vote history, a vote counting half after 10 epochs (`half_life`), shrunk toward DReps of similar size, and faded by how many such DReps have since stopped voting |
+| How soon DReps stop voting, by size | Maximum likelihood: how much vote rates must fade to match the votes cast 20 and 40 epochs later |
+| Attention per action | The logit shift that reconciles the vote rates of 18 epochs earlier with the action's real turnout |
+| Re-delegation rate, large and small accounts | Age of current delegations in the account table, DReps' own accounts left out |
 | Share of moves to abstain / no-confidence | Where recent movers went |
 | Preference for active DReps (`beta`) | Maximum likelihood on where large recent movers went |
-| Preference for large DReps (`theta`) | Simulated moments: the value that keeps the effective number of DReps on its observed path over the fit window |
-| Balance drift and volatility | Simulated moments: end totals and the turnover of DRep power shares |
-| DRep entry and exit | Counts and sizes over the last 80 epochs |
+| Preference for large DReps (`theta`) | Simulated: the value that keeps the effective number of DReps level on average |
+| Balance drift | Simulated: ADA delegated to DReps level on average; always-abstain growing at its recent pace, which halves every 30 epochs (`trend_half_life`) |
+| Balance swings | How much each total has moved in steps of ten epochs, and the turnover of DRep power shares |
+| DRep arrivals and retirements | Counts and sizes; a DRep that only lost its last delegator has not retired, since the model empties those by itself |
 
-`theta` deserves a note. Fitting it to individual movers' choices gives 0.45–0.80, and a
-model run with that value slowly dissolves concentration, which has not happened on
-chain: 20–26 DReps have held two thirds of the power throughout. Real inflows are lumpier
-than a size rule (the five most-chosen DReps take 40–60% of moving accounts), so `theta`
-is fitted to the concentration path instead and the cross-section value is kept as a
-diagnostic.
+A fit uses at most the last 80 epochs (`window_epochs`) and nothing before epoch 561: until
+then too few votes had been counted to forecast any, and DReps were registering in a rush for
+the hard fork that made them count.
+
+Four of these choices are about how to carry the past forward, and each was made by what
+forecast best from many past dates:
+
+- *Level, not trend*, for the ADA delegated to DReps and for concentration. Their rises and
+  falls over 40 to 80 epochs did not last, and a model that carried them on missed by more than
+  one that assumed no change. Always-abstain is the exception: it has kept growing, ever more
+  slowly.
+- *DReps stop voting.* Without this the model expects too many votes, and more so the further
+  ahead it looks: a DRep's vote rate is a fair guess for the next few epochs, not for a year.
+- *Stretches of past actions* rather than single ones: contested times last for weeks.
+- *DReps' own accounts stay.* They rarely move on chain. When the model let them, it emptied
+  small DReps that have one delegator, themselves, several times faster than happens.
+
+`theta` is not taken from individual movers' choices, though those are close to it (0.6 to 0.9
+over the dates tried) and are kept as a diagnostic. Real inflows are lumpier than a size rule
+(the five most-chosen DReps take 40–60% of moving accounts), so a rule fitted to choices alone
+lets concentration drift, while two thirds of the power has stayed with 20 to 28 DReps.
 
 ### Validation gate
 
-The model is fitted on epochs T-79..T-40 only, started from the observed state at T-40,
-and run 40 times without rewards to T. It passes when simulated concentration, totals,
-DRep count, share turnover, turnout, ballots per action and the ratification rate of
-supported actions are within the tolerances in `config.yaml`. `rss-gov calibrate` prints
-each check; every later command warns if the gate failed.
+The whole procedure above is repeated as if it were an earlier date, eight times
+(`test_starts`), four epochs apart, the last one 40 epochs before the newest data. Each time it
+sees only what was known then, starts from the state of that day, and is run 40 times without
+rewards over the next 40 epochs (`test_epochs`). The *typical error* of a measure is the
+average size of its miss over the eight dates, so misses in opposite directions do not cancel.
+The check passes when it is within the tolerance in `config.yaml` on every measure: the DReps
+holding two thirds, the effective number of DReps, the ADA with DReps and with always-abstain,
+the number of DReps, share turnover, turnout, ballots per action, and the share of supported
+actions that are ratified. Beside it stands the typical error of *no change*, which takes every
+measure to stay as it was. `rss-gov calibrate` prints the table; every later command warns if
+the check failed.
 
-Honest limits of this test:
+Until R21 the check had one start date. A single date can pass by luck, or fail on one event:
+the model then in use passed with data to epoch 666, failed with data to 673, and on the newer
+data failed from all 31 dates tried. The tolerances are the same as then.
 
-- It shows that the model does not drift away from history, not that it foresees change:
-  most of these quantities move little in 40 epochs, and a forecast of no change does about
-  as well on them.
-- On several checks what happened lies outside 95% of the model's own runs (the report and the
-  site show which). Its runs differ less from each other than reality does from them, so the ±
-  beside a design covers luck within the model, not what the model gets wrong.
-- The tolerances were set while building the model, not before. The next data pull is the
-  first fully out-of-sample check: rerun `rss-gov calibrate` and see whether it still
-  passes.
-- The account table exists only for today, so the re-delegation rate uses information
-  from the validation window. For earlier epochs each DRep's observed total is split into
-  accounts the way it is split today.
-- Total ADA delegated to DReps passes narrowly. One large account leaving moved it by
-  8% inside the window; the model cannot foresee such an event.
-- The raw ratification rate is reported but not gated: it depends on which proposals get
-  submitted, and recent proposals were more contested than earlier ones.
+What this test does and does not show:
+
+- It tests the model *without* rewards, all that history can test. Whether people would react
+  to pay as assumed, nobody can check before a real programme.
+- The eight periods overlap, so they are far fewer than eight independent tests. One event that
+  nobody could foresee, such as a much contested vote, moves several at once, and a single date
+  can be over a tolerance while the typical error is not. The report and the site show the
+  newest forecast by itself.
+- Most of these quantities move little in 40 epochs, so assuming no change is hard to beat. The
+  model is of use where it does as well as that, because it also says what moves.
+- Where what happened lies outside 95% of the model's runs, the model is too sure of itself.
+  The ± beside a design covers luck within the model, not what the model gets wrong.
+- The tolerances, and the choices listed above, were made with this history in view. The next
+  data pull is the first fully out-of-sample check: rerun `rss-gov calibrate` and see whether it
+  still passes.
+- The account table exists only for today, so the re-delegation rate uses information from
+  after each start date. For earlier epochs each DRep's observed total is split into accounts
+  the way it is split today.
 
 ### What is assumed: four response channels
 
@@ -785,7 +831,7 @@ on. With every channel at zero, paying changes nothing (the tests check this).
 
 | Channel | What it does | Trade-off it drives |
 |---|---|---|
-| `drep_response` | A DRep's log-odds of voting rise by `response × log(1 + reward for one more vote / vote cost)`. The same strength scales rationale publishing and new registrations. | Participation |
+| `drep_response` | A DRep's log-odds of voting rise by `response × log(1 + reward for one more vote / vote cost)`, and its odds of stopping for good fall by as much. The same strength scales rationale publishing and new registrations. | Participation |
 | `delegator_response` | A mover's log-weight for a DRep rises by `response` per point of annual yield; accounts earning less than a typical paying DRep offers become more likely to move. Yield falls as delegation arrives. | Mobilising idle ADA; where it goes |
 | `reinvest_response` | A DRep's pull on movers is multiplied by `(1 + award / upkeep)^response`: awards pay for reach. Under a power-proportional rule this adds about `response` to the exponent with which movers already favour large DReps. | Concentration under proportional pay |
 | `pledge_response` | Under a rule that ties rewards or voting power to pledge, a DRep closes this share of its missing pledge over the programme. Under a pledge soft cap, only the pledge that would count for rewards is missing (no more than any cap on counted power allows), and a DRep adds each part only while the extra award it brings is at least `pledge_min_return` a year on that ADA. Under a pledge hard cap a DRep adds it to keep its voting power, whatever it earns. Either way its pledge grows to at most `pledge_wealth_multiple` times its holdings (the ADA in its linked accounts, or `untraced_wealth_share` of its voting power if more), a bound on what it could buy, and the ADA it adds joins its voting power. Under a soft cap it takes added pledge back at the same pace once it earns less than that return. | Skin in the game |
@@ -831,9 +877,10 @@ account's rate of moving at most `hazard_cap` (10) times, and the rate of DRep
 registrations at most `entry_cap` (8) times. The runs do not vary them; earlier rounds
 that did are in `LESSONS-HISTORY.md`.
 
-Nine stress tests are run for every design, and reported but not ranked. Two are about how
-delegators behave, which decides more than anything else how much the designs that pay
-delegators gain, so they get more runs than the rest (`more_seeds`, 40):
+Six stress tests are run for every design, and reported but not ranked. Each is the `central`
+reactions with one thing changed. Two are about how delegators behave, which decides more than
+anything else how much the designs that pay delegators gain, so they get more runs than the
+rest (`more_seeds`, 20 against 10):
 
 - `central_abstainers_stay`: always-abstain accounts re-delegate no sooner because DReps pay.
   With `central` they do, like any account that earns less than it could. They hold
@@ -841,17 +888,12 @@ delegators gain, so they get more runs than the rest (`more_seeds`, 40):
   The sample of stake-pool moves gives some support: accounts that now always abstain follow
   pool yields at least as closely as accounts with a DRep (a one-off look, not part of the
   pipeline). But a pool is chosen for its yield, and someone may mean to abstain whatever DReps pay.
-- `central_size_pull`: movers favour large DReps more, with `theta` at 0.98, its value in the
-  fit that is checked against history (*Validation gate*, above), instead of the fit to all
-  80 epochs that the runs use. It changes governance without rewards as well, so paying
-  nothing is simulated under it and the design compared with that.
+- `central_size_pull`: movers favour large DReps more, in proportion to their size (`theta` at
+  1), above every value fitted at the dates of the model check. It changes governance without
+  rewards as well, so paying nothing is simulated under it and the design compared with that.
 
-The other seven are run on `check_seeds` (10). Five are the `central` reactions with one
-thing changed; `low_whale_split` is `central_whale_split` (below) with the `low`
-reactions, where few DReps may vote enough to be paid; and `central_whale_stays` is
-`central_whale_split` with a newcomer that expects `whale_stays` (73) more epochs of pay
-after the programme. `central_poor` and `central_rich` change only what DReps can afford to add
-as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,
+The other four are about who shows up and what they own. `central_poor` and `central_rich`
+change only what DReps can afford to add as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,
 seven times). `central_whale` adds a *wealthy newcomer* with `whale_ada` (100M ADA) of
 its own. Each epoch it weighs self-delegating none of it or 25 amounts from 1/4096 of it
 to all of it, and takes the one that earns the most over `whale_min_return` a year on the
@@ -863,17 +905,17 @@ it self-delegates is its pledge and joins its voting power. It counts as skin in
 any DRep's pledge: it is the newcomer's own ADA, which loses value if its votes do harm. So a
 design can score higher with the newcomer than without, even where it takes most of the pay.
 That shows in its share of the pay, and in decentralisation only where its DReps come to hold
-much of the voting power. `central_whale_idle` has it want only 1%: self-delegating ADA one already holds locks nothing, so a holder's hurdle
-may be far below a DRep's that must buy ADA. `central_whale_split` also lets it run up
-to `whale_identities` (20) DReps: every six epochs it weighs splitting its ADA equally
+much of the voting power. `central_whale_split` is the same newcomer at its worst. It wants only
+1%: self-delegating ADA one already holds locks nothing, so a holder's hurdle may be far below a
+DRep's that must buy ADA. And it may run up to `whale_identities` (20) DReps: every six epochs it weighs splitting its ADA equally
 over 1, 2, 3, 5, 8, 13 or 20 of them, each paying the cost of voting. DReps it stops using
 keep their delegators. Its DReps count as one in the concentration measures (DReps
 holding two thirds, effective number). The report shows its share of what is paid
 (`whale_take`), the ADA it self-delegates, how many DReps it uses, and the share of all
 voting power its DReps hold, its own ADA and what others delegate to them (`whale_power`).
 Where pledge must be held a while before it counts, the newcomer looks ahead: it values
-each amount by what it earns over the rounds left in the programme (and in
-`central_whale_stays` a year after it), counting during the wait only the least each of its
+each amount by what it earns over the rounds left in the programme (and, in
+`central_whale_split`, a year after it: `whale_stays`), counting during the wait only the least each of its
 DReps held over the rounds still in the window, and pays its hurdle on all of the ADA
 throughout. ADA it keeps where it is waits no more; ADA it moves between its DReps, or
 adds, waits in full. Since splitting later would start the wait again, under a wait it
@@ -900,11 +942,11 @@ pledge only where counted voting power grows with it.
    (which actions arrive, who would register, which accounts move) is common across
    designs within a seed. Effects are mean paired differences from unpaid with a 95%
    interval across seeds.
-4. **Same runs.** Every design gets `designs.seeds` (100) runs in each of `low`, `central`
-   and `high`, which the ranking reads, and `designs.check_seeds` (10) in every other
-   scenario, each reaction alone and the stress tests, but for the two stress tests with more
-   (`designs.more_seeds`). The first six months are read from
-   the same runs. No design gets more runs, other seeds or a second look.
+4. **Same runs.** Every design gets `designs.seeds` (100) runs in `central`, which its score is
+   read from, 40 each in `low` and `high`, 20 in two of the stress tests (`designs.more_seeds`)
+   and `designs.check_seeds` (10) in every other scenario, each reaction alone among them. The
+   first six months are read from the same runs. No design gets more runs, other seeds or a
+   second look.
 5. **Same yardstick.** Each axis gets a verdict against unpaid: better, worse, or no
    meaningful difference. Verdicts are computed per scenario, and a verdict counts as
    solid only when it holds in `low`, `central` and `high`.

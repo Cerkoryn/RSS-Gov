@@ -3,9 +3,9 @@
 Every design starts from the same chain snapshot and sees the same seeds (common random
 numbers), so comparisons are paired: a design's effect is the mean of (design - unpaid)
 within a seed, with an interval across seeds. Every design gets the same runs:
-`designs.seeds` with each reaction strength the ranking reads (`ranking_scenarios`), and
-`designs.check_seeds` (or its `more_seeds`) in every other scenario. What a design's runs depend on is kept as
-its key, so `run` simulates only designs that are new or whose key changed (a new
+`designs.seeds` in the scenario the score is read in, and in every other scenario the number
+in `designs.more_seeds` or else `designs.check_seeds`. What a design's runs depend on is kept
+as its key, so `run` simulates only designs that are new or whose key changed (a new
 calibration, other settings); the rest are read back.
 
     results/runs.parquet     per design, ranked scenario and seed: the measures the ranking
@@ -102,7 +102,7 @@ class Study:
     def seeds(self, scenario):
         """How many runs every design gets in a scenario."""
         d = self.config["designs"]
-        if scenario in self.ranking_scenarios:
+        if scenario == self.config["ranking"]["score"]:
             return int(d["seeds"])
         return int(d.get("more_seeds", {}).get(scenario, d["check_seeds"]))
 

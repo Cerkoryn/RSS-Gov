@@ -2,7 +2,7 @@
 // improvement is worth: a line-by-line port of ranking.py. tests/test_ranking.py runs both
 // on the same numbers and requires the same answers, so change the two together.
 // A design d is { m: mean change per scenario over the programme [gains..., cost], c:
-// covariance of those means (upper triangle, row by row), s: share of the pay one actor
+// covariance of those means in each scenario (upper triangle, row by row), s: share of the pay one actor
 // gains by splitting, t: share of its pay from the treasury, and, where it was run over the
 // first six months, p and pc: the same for that run with the score's reactions }.
 // treasury: what an ADA from the treasury counts as; an ADA from a proposer fee counts as one.
@@ -22,11 +22,11 @@ const Ranking = (() => {
 
   // net benefit in each scenario, and the 95% half-interval of each
   function score(d, value, loss, k = 1, m = d.m, c = d.c, treasury = 1) {
-    const g = weights(d, value, loss, k, treasury), S = m.length, n = g.length;
+    const g = weights(d, value, loss, k, treasury), n = g.length;
     const by = m.map((row) => row.reduce((t, x, j) => t + x * g[j], 0));
     const half = by.map((_, s) => {
       let v = 0;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) v += g[i] * g[j] * at(c, S * n, s * n + i, s * n + j);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) v += g[i] * g[j] * at(c[s], n, i, j);
       return 1.96 * Math.sqrt(Math.max(v, 0));
     });
     return { by, half };

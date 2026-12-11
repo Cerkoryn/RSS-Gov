@@ -61,7 +61,8 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
 - Every design gets the same runs: the same seeds, scenarios and programme. Do not give
   any design, a proposal or a favourite, more runs, other seeds or a second look.
 - A new idea is listed as a rule under `designs.ideas`, even if it leads nowhere, so that
-  its trade-off can be seen. A new setting needs a sentence in `designs.sentence` (and
+  its trade-off can be seen. One that turns out to do what another listed rule does is taken
+  off again, and `LESSONS.md` says so. A new setting needs a sentence in `designs.sentence` (and
   `web/checks.js`) and a field in `proposals.FIELDS`.
 - A change to `model.py` or `calibrate.py` needs `rss-gov calibrate` rerun and its
   validation table reported, pass or fail. Do not loosen a tolerance to make it pass.

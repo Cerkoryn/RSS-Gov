@@ -44,7 +44,7 @@ class Scheme:
     top_weight: float = 0.0  # weight of the K largest relative to everyone else
     n_pay: int = 0  # after the K largest, only the next N eligible ranks are paid (0 = all)
     # A design that skips the largest always pays at least as many DReps as it skips, where
-    # that many qualify (see _ranked); this raises that floor further (0: as many as skipped).
+    # that many qualify (see _places); this raises that floor further (0: as many as skipped).
     min_paid: int = 0
     roll_down: bool = False  # a rank's slot passes down when a DRep above does not vote
     min_power_ada: float = 0.0
@@ -219,12 +219,13 @@ def spendable(s, r, pot):
     return min(pot, s.pledge_rate * float(_pledge_behind(s, r).sum()) / ROUNDS_PER_YEAR)
 
 
-def _spendable_each(s, r, pot, now, then):
-    """`spendable` for each DRep if only its own pledge behind paid votes went from `now`
-    to `then` (both per DRep); others are held as they are."""
+def _spendable_each(s, r, pot, changed, keep, others):
+    """`spendable` for each DRep if it alone changed to what `changed` says and kept `keep`;
+    `others` sums over the rest (see _alone)."""
     if s.pledge_rate <= 0:
         return pot
-    base = now.sum() - now + then
+    everyone = np.ones(len(r.power))
+    base = others(_pledge_behind(s, r, everyone)) + _pledge_behind(s, changed, keep)
     return np.minimum(pot, s.pledge_rate * base / ROUNDS_PER_YEAR)
 
 
@@ -249,50 +250,90 @@ def eligible(s, r):
     return ok
 
 
-def _ranked(s, r, ok, expected):
-    """What each DRep's rank would let it keep if it qualified, with the others as they are:
-    top_weight for the K largest, 1 for the next N. `ok` says who qualifies now.
+def _places(s, r, ok, expected):
+    """What a DRep's rank lets it keep if it qualifies, with the others as they are: top_weight
+    for the K largest, 1 for the next N. `ok` says who qualifies now.
 
     With roll-down, an action pays the first N voters below the K largest, so a rank keeps
     the share of a slot left after the DReps above it are expected to vote (`expected`
     holds their chances; close to what per-action roll-down pays on average).
+
+    Returns the DReps from the largest down, how many of them are skipped, and what each
+    place `at` in that order keeps, were one more DRep to qualify that takes `above` of a
+    slot above it, is one of the skipped `behind` it, or is `more` below the skipped.
     """
-    n = len(r.power)
-    if not (s.k_exclude or s.skip_share or s.n_pay):
-        return np.ones(n)
     order = np.argsort(-r.power, kind="stable")
     k = skipped(s, r, order)
-    below = np.arange(n) >= k
+    below = np.arange(len(order)) >= k
     top, rest = ok[order] & ~below, ok[order] & below
     # Never fewer paid than left out: when the skipped are paid nothing, at least as many
     # DReps as are skipped are paid (or min_paid, if more), as far as that many qualify. If
     # too few do below the K largest, the smallest that qualify among them come back.
     floor = max(s.min_paid, 0 if s.top_weight else k)
     smaller = top.sum() - np.cumsum(top)  # qualifying DReps of the K largest ranked below it
-    share = 1.0
-    if s.n_pay:  # "pay at most N" yields to the floor, so whoever comes back has a place
-        taken = rest * (expected[order] if s.roll_down else 1.0)
-        share = np.clip(max(s.n_pay, floor) - (np.cumsum(taken) - taken), 0.0, 1.0)
-    keep = np.empty(n)
-    keep[order] = np.where(below | (smaller < floor - rest.sum()), share, s.top_weight)
-    return keep
+    back = floor - rest.sum()
+    taken = rest * (expected[order] if s.roll_down else 1.0)
+    taken = np.cumsum(taken) - taken
+
+    def keeps(at=slice(None), above=0.0, behind=0, more=0):
+        share = 1.0
+        if s.n_pay:  # "pay at most N" yields to the floor, so whoever comes back has a place
+            share = np.clip(max(s.n_pay, floor) - taken[at] - above, 0.0, 1.0)
+        return np.where(below[at] | (smaller[at] + behind < back - more), share, s.top_weight)
+
+    return order, k, keeps
+
+
+def _by_rank(s):
+    return bool(s.k_exclude or s.skip_share or s.n_pay)
 
 
 def _kept(s, r):
     """What each DRep's rank lets it keep; zero for one that does not qualify."""
     ok = eligible(s, r)
-    return _ranked(s, r, ok, r.activity * ok) * ok
+    if not _by_rank(s):
+        return ok * 1.0
+    order, _, keeps = _places(s, r, ok, r.activity * ok)
+    keep = np.empty(len(ok))
+    keep[order] = keeps()
+    return keep * ok
 
 
-def _kept_alone(s, r, changed):
-    """What each DRep's rank would let it keep if it alone changed to what `changed` says."""
-    ok = eligible(s, r)
-    return _ranked(s, r, ok, r.activity * ok) * eligible(s, changed)
+def _alone(s, r, changed):
+    """What each DRep's rank would let it keep if it alone changed to what `changed` says, and
+    a function that sums over the others in that case: given a value per DRep, the sum of
+    what each other DRep's rank keeps of it. A DRep that takes a place moves someone out of
+    it, who then no longer counts."""
+    ok, then = eligible(s, r), eligible(s, changed)
+    if not _by_rank(s):
+        return then * 1.0, lambda value: (ok * value).sum() - ok * value
+    order, k, keeps = _places(s, r, ok, r.activity * ok)
+    places = keeps()
+    rank = np.empty(len(ok))
+    rank[order] = places
+    now, keep = rank * ok, rank * then
+    # Who would take more of a slot than now, and the places that could change hands for it.
+    votes = (changed.activity, r.activity) if s.roll_down else (1.0, 1.0)
+    takes = (then * votes[0] - ok * votes[1])[order]
+    who = np.flatnonzero((keep[order] > 0) & (takes > 0))[:, None]
+    loses = (keeps(above=1.0, more=1) < places) | (keeps(behind=1) < places)
+    at = np.flatnonzero(loses & ok[order])
+    new, low = ~ok[order][who], who >= k
+    moved = -places[at] + keeps(
+        at, above=takes[who] * (low & (at > who)), behind=new & ~low & (at < who), more=new & low
+    )
+
+    def others(value):
+        total = (now * value).sum() - now * value
+        total[order[who[:, 0]]] += moved @ value[order[at]]
+        return total
+
+    return keep, others
 
 
 # Bump when a change to the rules, or to what the model returns, changes what existing
 # designs give, so that runs kept under a design's key (experiment.py) are not reused.
-RULES_VERSION = 5
+RULES_VERSION = 6
 
 
 def skipped(s, r, order):
@@ -419,38 +460,37 @@ def _cap_yields(yields, paid, r, pot, k):
 def vote_value(s, r, pot):
     """Each DRep's reward for one more vote: its award at a full vote rate, per vote.
 
-    Each is taken alone: the others keep their current activity and their places, so a DRep
-    that does not vote now takes nobody's place in another's reckoning.
+    Each is taken alone: the others keep their current activity, so a DRep that does not
+    vote now takes nobody's place in another's reckoning, but whoever it would move out of a
+    paid place itself is gone from the total.
     """
     if pot <= 0:
         return np.zeros(len(r.power))
     everyone = replace(r, activity=np.ones_like(r.activity))
-    keep = _kept_alone(s, r, everyone)
-    full = _parts(s, everyone, keep)
-    now = _parts(s, r)
-    totals = [w_now.sum() - w_now + w_full for (_, w_full), (_, w_now) in zip(full, now)]
-    pot = _spendable_each(s, r, pot, _pledge_behind(s, r), _pledge_behind(s, everyone, keep))
-    award = _awards(s, full, totals, pot * (1 - s.delegator_share), r.actions)
-    return np.zeros(len(r.power)) + award / max(r.actions, 1e-9)
+    return _award_alone(s, r, pot, everyone) / max(r.actions, 1e-9)
 
 
 def pledge_gain(s, r, pot, extra):
     """Each DRep's gain in award per round from adding `extra` pledge.
 
-    Each is taken alone: the others are held as they are.
+    Each is taken alone, as in `vote_value`.
     """
     if pot <= 0:
         return np.zeros(len(r.power))
-    plus = replace(r, pledge=r.pledge + extra)
-    keep = _kept_alone(s, r, plus)
     now = _parts(s, r)
-    more = _parts(s, plus, keep)
-    alone = [w_now.sum() - w_now + w_more for (_, w_more), (_, w_now) in zip(more, now)]
     reps = spendable(s, r, pot) * (1 - s.delegator_share)
     before = _awards(s, now, [w.sum() for _, w in now], reps, r.actions)
-    pots = _spendable_each(s, r, pot, _pledge_behind(s, r), _pledge_behind(s, plus, keep))
-    after = _awards(s, more, alone, pots * (1 - s.delegator_share), r.actions)
-    return np.zeros(len(r.power)) + after - before
+    return _award_alone(s, r, pot, replace(r, pledge=r.pledge + extra)) - before
+
+
+def _award_alone(s, r, pot, changed):
+    """Each DRep's award if it alone changed to what `changed` says."""
+    keep, others = _alone(s, r, changed)
+    mine = _parts(s, changed, keep)
+    unit = _parts(s, r, np.ones(len(r.power)))  # what a DRep weighs if its rank keeps it whole
+    totals = [others(w) + w_mine for (_, w_mine), (_, w) in zip(mine, unit)]
+    reps = _spendable_each(s, r, pot, changed, keep, others) * (1 - s.delegator_share)
+    return np.zeros(len(r.power)) + _awards(s, mine, totals, reps, r.actions)
 
 
 def voting_power(s, power, pledge):

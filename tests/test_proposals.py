@@ -104,8 +104,9 @@ def test_accept_refuses_a_rule_that_is_already_listed(tmp_path):
     assert listed == list(map(float, config["designs"]["fees_ada"]))
     with pytest.raises(ValueError, match="already listed as pledge_soft_cap"):
         proposals.accept(config, dict(name="copy", alpha=1.0, pledge_leverage=1))
-    with pytest.raises(ValueError, match="already listed as pledge_soft_cap_L2"):
-        proposals.accept(config, dict(name="copy", alpha=1.0, pledge_leverage=2))
+    with pytest.raises(ValueError, match="already listed as by_pledge_L2"):
+        rule = dict(name="copy", alpha=1.0, pledge_leverage=2, activity_gate=0.7)
+        proposals.accept(config, rule)
     own, _ = proposals.accept(config, dict(name="own", alpha=1.0, pledge_leverage=25))
     proposals.submit(tmp_path, own, {}, "issue #2")  # a listed idea at its own L, and only that
     mine = [d.scheme for d in designs.every(config, tmp_path) if d.rule.startswith("own")]

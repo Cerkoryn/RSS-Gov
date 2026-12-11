@@ -25,14 +25,16 @@ def test_every_rule_runs_at_every_budget_once():
             assert all(d.name.startswith(rule + "_fee_") and not d.scheme.budget_ada for d in items)
         else:
             assert sorted(d.scheme.budget_ada for d in items) == sorted(map(float, budgets))
-    # a rule with a pledge soft cap runs at every L, each its own rule; a hard cap at its own
-    levels = {}
+    # a grid rule with a pledge soft cap runs at every L, an idea at the first; a hard cap at its own
+    levels = {"grid": {}, "idea": {}}
     for rule, items in by_rule.items():
         s = items[0].scheme
         if s.pledge_leverage and not s.hard_cap:
             stem = rule.removesuffix(designs.leverage_tag(s.pledge_leverage))
-            levels.setdefault(stem, []).append(s.pledge_leverage)
-    assert levels and all(v == [float(L) for L in CONFIG["designs"]["L"]] for v in levels.values())
+            levels[items[0].kind].setdefault(stem, []).append(s.pledge_leverage)
+    each = [float(L) for L in CONFIG["designs"]["L"]]
+    assert levels["grid"] and all(v == each for v in levels["grid"].values())
+    assert levels["idea"] and all(v == each[:1] for v in levels["idea"].values())
     assert by_rule["pledge_hard_cap"][0].scheme.pledge_leverage == 1000
     names = [d.name for d in every]
     assert len(names) == len(set(names))
@@ -49,7 +51,8 @@ def test_grid_has_every_combination():
     g = CONFIG["designs"]["grid"]
     rules = designs.grid_rules(CONFIG)
     paid = sum(1 for s in g["delegators"] if s) * len(g["not_via"])
-    assert len(rules) == len(g["split"]) * len(g["skip"]) * len(g["next"]) * (paid + 1)
+    tops = sum(len(g["next"].get(split, [0])) for split in g["split"])
+    assert len(rules) == tops * len(g["skip"]) * (paid + 1)
     rule = rules["by_pledge_skip30_d80_not70"]
     assert rule["pledge_leverage"] is True and rule["k_exclude"] == 30  # at each L
     assert rule["delegator_share"] == 0.8 and rule["delegator_k_exclude"] == 70
