@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RSS-Gov results</title>
 <meta name="description" content="What happens if Cardano DReps are paid to vote? Every reward design simulated the same way and ranked by net benefit: participation, decentralisation, skin in the game, cost and Sybil risk.">
-<link rel="stylesheet" href="site.css?v=aba8c16a0c">
+<link rel="stylesheet" href="site.css?v=8d9e06797a">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -22,16 +22,48 @@
 <main>
   <header class="hero">
     <h1>What happens if DReps are paid to vote?</h1>
-    <p class="lead">Every reward design we could think of, and every one proposed, simulated the same way and ranked by one score. Each gains something and gives something up.</p>
+    <p class="lead">Compare reward rules with paying nothing. The model learns from unpaid governance. How people respond to rewards is still an open question.</p>
     <div class="meta" id="meta"></div>
   </header>
   <div id="banner"></div>
 
+  <section class="block" id="outreach" aria-labelledby="outreach-title" hidden>
+    <h2 id="outreach-title">Does paid outreach change who leads?</h2>
+    <p class="sub">If awards buy publicity, paying large DReps can attract even more delegation to them. Excluding them can redirect that advantage. In both cases below, delegators can still favour active DReps.</p>
+    <div id="outreach-leaders"></div>
+    <p id="outreach-note" class="small"></p>
+    <details class="more" id="outreach-expand">
+      <summary>Compare both top tens or explore every design</summary>
+      <p class="small">Scores are in millions of ADA per year relative to paying nothing (zero). Change means without minus with outreach, paired by seed. A positive change favours the design when publicity has no effect. Ranks exclude the unpaid option.</p>
+      <div class="table-tools">
+        <select id="outreach-set" aria-label="Designs to compare">
+          <option value="top">Top ten in either case</option>
+          <option value="all">All designs</option>
+        </select>
+        <label class="control-group">Sort by
+          <select id="outreach-sort">
+            <option value="both">Best rank in either case</option>
+            <option value="on">With paid outreach</option>
+            <option value="off">Without paid outreach</option>
+            <option value="delta">Largest increase</option>
+            <option value="drop">Largest decrease</option>
+            <option value="default">Default ranking</option>
+          </select>
+        </label>
+        <input type="search" id="outreach-find" aria-label="Search all designs in the outreach comparison" placeholder="Find a design or proposal">
+        <span class="small count-note" id="outreach-count"></span>
+      </div>
+      <div class="tablewrap" id="outreach-table"></div>
+      <div class="pager" id="outreach-pager"></div>
+    </details>
+  </section>
+
   <section class="block" id="ranking" aria-labelledby="ranking-title">
     <div class="section-head title-row">
-      <h2 id="ranking-title">Every design, ranked</h2>
-      <button class="info" type="button" aria-label="About the ranking" data-info="A design is a rule and a budget. Every rule is simulated at every budget, on the same random runs, so all of them are compared on the same footing.||Net benefit is what a design's gains are worth, minus its cost and what one actor could take by splitting into many DReps, in ADA a year. What a gain is worth is a judgement; set it yourself with the sliders.||The filters only hide rows: a design's rank is always among all designs. “Best budget of each rule” keeps one row per rule.||Click a design to read it in plain words, with what it would take to run and how it does under each reaction and stress test."></button>
+      <h2 id="ranking-title">Default ranking with paid outreach</h2>
+      <button class="info" type="button" aria-label="About the ranking" data-info="A design is a rule and a budget. Every rule is simulated at every budget, on the same random runs, so all of them are compared on the same footing.||Net benefit is what a design's gains are worth, minus its cost and the extra pay a splitting group could receive, including accompanying delegators, in ADA a year. What a gain is worth is a judgement; set it yourself with the sliders.||The filters only hide rows: a design's rank is always among all designs. “Best budget of each rule” keeps one row per rule.||Click a design to read it in plain words, with what it would take to run and how it does under each reaction and stress test."></button>
     </div>
+    <p class="small">The default uses medium reactions. The sliders change both comparisons. Pledge-sensitive results remain provisional because credited pledge can diverge from the balance of the owner's accounts.</p>
     <div class="card">
       <div class="card-head">
         <div class="control-group">
@@ -136,10 +168,10 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=0263eabb53"></script>
+<script src="data.js?v=13c6005078"></script>
 <script src="common.js?v=3969813d3a"></script>
-<script src="checks.js?v=0f9be7e753"></script>
-<script src="ranking.js?v=ba97071bff"></script>
-<script src="dashboard.js?v=d0039bc460"></script>
+<script src="checks.js?v=c9efc46475"></script>
+<script src="ranking.js?v=7a72aeb794"></script>
+<script src="dashboard.js?v=bdd1f6b2ca"></script>
 </body>
 </html>

@@ -2,9 +2,9 @@
 const F = D.form;
 const values = { ...F.defaults };
 const OPEN = new Set(["The building blocks"]); // always shown; the other groups fold away
-let previewTimer = null;
+let previewTimer = null, previewSerial = 0, splitWorker = null;
+const CHECKS_URL = document.querySelector('script[src^="checks.js"]')?.src || "checks.js";
 const REPO = D.meta.repository ? D.meta.repository.replace(/\/$/, "") : null;
-const YEAR = D.meta.epochs_per_year;
 const inputs = {};
 const groups = {};
 
@@ -149,6 +149,7 @@ function changed() {
   $("#budget-note").textContent = p.fee_ada ? "It runs at every fee; shown at:" : "It runs at every budget; shown at:";
   $("#yaml").textContent = yaml(p);
   clearTimeout(previewTimer);
+  previewSerial++;
   previewTimer = setTimeout(() => renderChecks(check(p)), 150);
 }
 
@@ -161,7 +162,8 @@ function invalid(p) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max) return `${f.label}: between ${setting(f, f.min)} and ${setting(f, f.max)}.`;
     if (f.kind === "int" && v !== Math.round(v)) return `${f.label}: a whole number.`;
   }
-  if (p.per_vote_ada && (p.alpha !== 0 || p.delegator_share)) return "Fixed pay per vote is the same for every DRep: set how pay grows with voting power to 0 and pay nothing to delegators.";
+  const fixedPay = Checks.fixedPayError(p);
+  if (fixedPay) return fixedPay;
   if (p.skip_share && p.k_exclude) return "Skip the largest by number or by share of voting power, not both: set one of them to 0.";
   if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return "The delegator yield cap is 0 (off) or at least 1, the flat yield itself.";
   if (p.pledge_leverage && p.pledge_leverage < 1) return "The pledge leverage L is 0 (off) or at least 1.";
@@ -169,12 +171,15 @@ function invalid(p) {
 }
 function sameAs(p) {
   const keys = F.fields.map((f) => f.name);
-  const plain = (k, v) => (k === "fee_ada" ? !!v : v); // a fee rule runs at every fee
-  const same = [...RULES.values()].find((s) => keys.every((k) => plain(k, ({ ...F.defaults, ...s.scheme })[k]) === plain(k, p[k] ?? F.defaults[k])));
+  const canonical = Checks.normalized({ ...F.defaults, ...p });
+  const same = [...RULES.values()].find((s) => {
+    const other = Checks.normalized({ ...F.defaults, ...s.scheme });
+    return keys.every((k) => other[k] === canonical[k]);
+  });
   return same ? same.rule : null;
 }
 let accountsLoading = false;
-function check(p) {
+function check(p, splits = false) {
   const today = window.RSS_TODAY;
   p = previewed(p);
   if (!today) return { error: "The instant checks need today.js, which this copy of the site lacks." };
@@ -192,11 +197,42 @@ function check(p) {
   return {
     pilot_testable: !(p.hard_cap || p.fee_ada > 0), // Scheme.feasibility
     notes: Checks.notes(p),
-    checks: Checks.analyse(p, today, window.RSS_ACCOUNTS),
-    annual_cost: (p.budget_ada / today.epochs + (p.fee_ada || 0) * Checks.actions(p, today)) * YEAR,
+    checks: Checks.analyse(p, today, window.RSS_ACCOUNTS, { splits }),
     same_as: sameAs(p),
   };
 }
+// Exhaustive calculations are requested explicitly and use the same checks.js in a
+// worker, leaving form controls responsive. A local-file copy can fall back on demand.
+function runSplits(result, button) {
+  const id = previewSerial;
+  button.disabled = true; button.textContent = "Checking every incumbent…";
+  const finish = (message) => {
+    if (id !== previewSerial) return;
+    if (message.error) { button.disabled = false; button.textContent = "Retry all split checks"; say(message.error, "err"); return; }
+    renderChecks({ ...result, checks: message.checks });
+  };
+  const scheme = previewed(payload());
+  const fallback = () => setTimeout(() => {
+    if (id === previewSerial) finish({ checks: Checks.analyse(scheme, window.RSS_TODAY, window.RSS_ACCOUNTS) });
+  }, 0);
+  try {
+    if (!splitWorker) {
+      splitWorker = new Worker(CHECKS_URL);
+      splitWorker.addEventListener("message", ({ data }) => {
+        if (data.id === previewSerial && splitWorker.finish) splitWorker.finish(data);
+      });
+      splitWorker.addEventListener("error", () => {
+        const retry = splitWorker.fallback;
+        splitWorker.terminate(); splitWorker = null;
+        if (retry) retry();
+      });
+    }
+    splitWorker.finish = finish;
+    splitWorker.fallback = fallback;
+    splitWorker.postMessage({ id, scheme, today: window.RSS_TODAY, accounts: window.RSS_ACCOUNTS });
+  } catch (_) { fallback(); }
+}
+
 function renderChecks(r) {
   const host = $("#checks"), badges = $("#badges");
   host.textContent = "";
@@ -215,20 +251,38 @@ function renderChecks(r) {
   const kpis = h("div", { className: "kpis" }, host);
   const kpi = (label, value) => { const k = h("div", { className: "kpi" }, kpis); h("div", { className: "k" }, k, label); h("div", { className: "v" }, k, value); };
   kpi("DReps paid today", num(c.paid_dreps, 0));
-  kpi("Cost a year, about", ada(r.annual_cost) + " ADA");
+  kpi(c.fee_share ? "Expected annual fee funding" : "Annual funding ceiling", ada(c.annual_budget_ceiling_ada) + " ADA");
+  kpi("Today's spend at a yearly pace", ada(c.annual_snapshot_cost_ada) + " ADA");
   kpi("Largest award per epoch", c.max_award === null ? "–" : ada(c.max_award) + " ADA");
-  kpi("Sybil risk", pct(c.split_gain));
-  h("p", { className: "small" }, host, c.split_gain < 1e-9
-    ? "Posing as several DReps would not pay with this rule."
-    : `Posing as several DReps would gain ${pct(c.split_gain)} of the pay. Like cost, this is not pass or fail: the ranking counts what splitting could take as lost, on top of the cost.`);
+  const points = (q) => num(q * 100, 1) + " pp";
+  kpi("Group split exposure", c.splits_computed ? points(c.split_gain) : "Not computed");
+  h("p", { className: "small" }, host, "Today's spend applies the snapshot allocation for a year. Simulated yearly expense depends on changing participation, delegation and actions.");
+  if (!c.splits_computed) {
+    const run = h("button", { type: "button", className: "ghost" }, host, "Run all split checks");
+    run.addEventListener("click", () => runSplits(r, run));
+    h("p", { className: "small" }, host, "Checks every incumbent at 2, 5, 10 and 20 equal identities, with full voting on both sides. The full search runs when requested.");
+  } else h("p", { className: "small" }, host, `The largest group gain in these tests is ${num(c.split_gain * 100, 1)} percentage points of total pay. The ranking prices this exposure assuming full voting and equal cooperation from delegators.`);
   const more = h("details", { className: "more" }, host);
   h("summary", {}, more, "More exact checks");
   const dl = h("dl", { className: "facts" }, more);
   const row = (k, v) => { h("dt", {}, dl, k); h("dd", {}, dl, v); };
   if (c.top10_award_share !== null) row("Share of DReps' pay that goes to the 10 best paid", pct(c.top10_award_share));
-  row(`An outsider with ${ada(window.RSS_TODAY.outsider)} ADA could take`, pct(c.newcomer_capture));
-  row("…of which from splitting", pct(c.newcomer_extra));
-  row("Most an existing DRep gains by splitting", pct(c.incumbent_extra));
+  if (c.splits_computed) {
+    row(`An outsider with ${ada(window.RSS_TODAY.outsider)} ADA could take`, pct(c.newcomer_capture));
+    row("…of which from splitting", pct(c.newcomer_extra));
+    row("Incumbent group extra share", points(c.incumbent_extra));
+    row("Operator extra share, including traced self-stake", points(c.operator_extra));
+    row("Group cash gain per epoch (whole versus split)", ada(c.incumbent_cash_gain_ada) + " ADA");
+    row("Operator cash gain per epoch", ada(c.operator_cash_gain_ada) + " ADA");
+    row("Today’s total spend per epoch (common reference)", ada(c.reference_spend_ada) + " ADA");
+    row("Group extra share with 75 identities (sensitivity)", points(c.split75_extra));
+    const rule = previewed(payload());
+    const countsMatter = rule.min_delegators || rule.basis === "delegators";
+    row("Operator extra from moving only traced own ADA", countsMatter ? "Not tested" : points(c.self_move_extra));
+    if (c.self_move_rank) row("Self-move baseline → resulting share", `${pct(c.self_move_base_share, 1)} → ${pct(c.self_move_split_share, 1)}`);
+    row("Operator extra from shedding outside delegation in one identity", countsMatter ? "Not tested" : points(c.self_shed_extra));
+    h("p", { className: "small" }, more, "Operator cases count DRep awards and yield on traced own ADA. A self-only move pays a new deposit and leaves outside delegators in place; it is tried only when account counts do not matter. Shedding delegation may be unavailable in practice. These diagnostics do not replace the group penalty.");
+  }
   row("Voting power kept", pct(c.power_kept));
   if (c.fee_share) row("Paid by fees, at the past pace of actions", pct(c.fee_share));
   if (c.paid_delegators) row("Delegating accounts paid today", num(c.paid_delegators, 0));
@@ -316,7 +370,12 @@ function start() {
   buildForm();
   $("#budget").addEventListener("change", changed);
   presets();
-  $("#runs").textContent = num(D.meta.seeds, 0);
+  const seeds = D.meta.scenario_seeds || {};
+  const label = { low: "weak", central: "medium", high: "strong" };
+  $("#runs").textContent = (D.meta.scenarios || ["low", "central", "high"])
+    .map((k) => `${num(seeds[k] ?? D.meta.seeds, 0)} ${label[k] || k}`).join(", ");
+  const diagnostic = Object.entries(seeds).filter(([k]) => !["low", "central", "high"].includes(k)).map(([, n]) => n);
+  $("#diagnostic-runs").textContent = diagnostic.length ? [...new Set(diagnostic)].sort((a, b) => a - b).join(" or ") : num(D.meta.check_seeds, 0);
   const mode = $("#mode");
   const badge = (text, cls = "") => h("span", { className: "badge " + cls }, mode, text);
   if (REPO) {
