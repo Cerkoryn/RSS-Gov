@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How RSS-Gov works</title>
 <meta name="description" content="How RSS-Gov compares reward designs for Cardano governance: the building blocks, data, model, assumptions, validation and how to read the results.">
-<link rel="stylesheet" href="site.css?v=ea432c2e8c">
+<link rel="stylesheet" href="site.css?v=dc7fa7352f">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -21,6 +21,7 @@
       <a class="page" href="propose.html">Contribute</a>
     </div>
     <span class="spacer"></span>
+    <a class="lang-switch" id="lang-switch" href="ja/methods.html" lang="ja" hreflang="ja" aria-label="日本語に切り替え" title="日本語に切り替え">日本語</a>
     <a id="source" hidden aria-label="RSS-Gov on GitHub" title="Source on GitHub" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
     <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
     <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">Connect wallet</button>
@@ -80,14 +81,14 @@
     <article class="prose">
       <h1 id="how-rss-gov-works">How RSS-Gov works<a class="headerlink" href="#how-rss-gov-works" title="Permanent link">#</a></h1>
 <p>RSS-Gov compares Cardano governance reward designs against a simulated year of unpaid governance. Phase 1 explores a wide range of ideas so voters can weigh trade-offs before any shortlist, treasury-funded mainnet pilot or future protocol change.</p>
-<p><strong>How to use this page.</strong> Voters and DReps can read <strong>In short</strong> and <strong>How a simulation works</strong> for the full picture without formulas. Researchers and auditors can jump straight to the technical sections—<a href="#the-axes">The axes</a>, <a href="#data">Data</a>, <a href="#tier-a-static-analysis-staticpy">Tier A</a>, <a href="#tier-b-the-model-modelpy">Tier B</a>, <a href="#validation-gate">Validation gate</a>, <a href="#what-is-assumed-four-response-channels">Response assumptions</a> and <a href="#ranking-by-net-benefit-rankingpy">Ranking by net benefit</a>.</p>
+<p><strong>How to use this page.</strong> Voters and DReps can read <strong>In short</strong> and <strong>How a simulation works</strong> for the full picture without formulas. Researchers and auditors can jump straight to the technical sections: <a href="#the-axes">The axes</a>, <a href="#data">Data</a>, <a href="#tier-a-static-analysis-staticpy">Tier A</a>, <a href="#tier-b-the-model-modelpy">Tier B</a>, <a href="#validation-gate">Validation gate</a>, <a href="#what-is-assumed-four-response-channels">Response assumptions</a> and <a href="#ranking-by-net-benefit-rankingpy">Ranking by net benefit</a>.</p>
 <h2 id="in-short">In short<a class="headerlink" href="#in-short" title="Permanent link">#</a></h2>
-<p>A <strong>rule</strong> sets who gets paid and how much. A <strong>design</strong> pairs a rule with a treasury budget or a proposer fee per governance action; every rule is tested across every standard funding level. Only explicit votes qualify (Yes, No and Abstain count equally). The model cannot judge vote quality.</p>
+<p>A <strong>rule</strong> sets who gets paid and how much. A <strong>design</strong> pairs a rule with a treasury budget or a proposer fee per governance action, and every rule is tested across every standard funding level. Only explicit votes qualify (Yes, No and Abstain count equally). The model cannot judge vote quality.</p>
 <ul>
-<li><strong>Why there is no free lunch.</strong> Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion; paying everyone equally invites fake identities (Sybil attacks); paying delegators can mobilise idle ADA but spreads budgets thinly; ignoring a DRep’s own pledge rewards voting power with nothing at risk.</li>
+<li><strong>Why there is no free lunch.</strong> Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion. Paying everyone equally invites fake identities (Sybil attacks). Paying delegators can mobilise idle ADA but spreads budgets thinly. Ignoring a DRep’s own pledge rewards voting power with nothing at risk.</li>
 <li><strong>What is measured from chain data.</strong> Cardano’s history tells us how often delegated representatives (DReps) vote or stop voting and how delegation moves without rewards. We <a href="#validation-gate">test the unpaid model against eight historical periods</a>.</li>
-<li><strong>What is assumed about behaviour.</strong> Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA; delegators might move for yield; proposer fees might deter governance actions. We test <a href="#what-is-assumed-four-response-channels">weak, medium and strong responses</a>, plus each response on its own.</li>
-<li><strong>How to read a result.</strong> Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is <strong>+3 percentage points</strong> (pp). The <code>±</code> 95% interval measures simulation noise only—it cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.</li>
+<li><strong>What is assumed about behaviour.</strong> Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test <a href="#what-is-assumed-four-response-channels">weak, medium and strong responses</a>, plus each response on its own.</li>
+<li><strong>How to read a result.</strong> Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is <strong>+3 percentage points</strong> (pp). The <code>±</code> 95% interval measures simulation noise only. It cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.</li>
 </ul>
 <h3 id="the-five-measures-at-a-glance">The five measures at a glance<a class="headerlink" href="#the-five-measures-at-a-glance" title="Permanent link">#</a></h3>
 <div class="tablewrap"><table>
@@ -150,10 +151,10 @@ through Koios and stores its identifier, current choices and revision in private
 storage. The operator can see those records. Only totals are displayed publicly.
 Signing to load your choices lets you review them on another device.</p>
 <h3 id="reading-the-frontier">Reading the frontier<a class="headerlink" href="#reading-the-frontier" title="Permanent link">#</a></h3>
-<p>Pick any two measures. A design sits on the <strong>Pareto frontier</strong> when no other option beats it on one measure without doing worse on the other. For example, a rule costing 1M ADA that raises participation by 3 points beats a 2M rule with the same 3-point gain, whereas a 2M rule gaining 4 points offers a trade-off. Always compare against every visible design—including unpaid governance—to see what sits on the frontier.</p>
-<p>The chart plots the paired point estimates from the ranking before weighting (kept to ten significant digits, so amounts that look identical after rounding can differ by a fraction of an ADA in delivery fees). Ties remain on the frontier together. Lines connect tested designs only and make no prediction about the gaps between them. Filters recalculate the frontier for the visible set; zooming only changes the visible range. Because even tiny differences can shift the line, check the 95% intervals and all five measures before reading too much into a small lead.</p>
+<p>Pick any two measures. A design sits on the <strong>Pareto frontier</strong> when no other option beats it on one measure without doing worse on the other. For example, a rule costing 1M ADA that raises participation by 3 points beats a 2M rule with the same 3-point gain, whereas a 2M rule gaining 4 points offers a trade-off. Always compare against every visible design, including unpaid governance, to see what sits on the frontier.</p>
+<p>The chart plots the paired point estimates from the ranking before weighting (kept to ten significant digits, so amounts that look identical after rounding can differ by a fraction of an ADA in delivery fees). Ties remain on the frontier together. Lines connect tested designs only and make no prediction about the gaps between them. Filters recalculate the frontier for the visible set, while zooming only changes the visible range. Because even tiny differences can shift the line, check the 95% intervals and all five measures before reading too much into a small lead.</p>
 <p>When dated community proposals are present, you can compare the current frontier against the frontier formed before a chosen submission under the same method, filters and response scenario. A new submission can extend the frontier without displacing an earlier point. This isolates additions to the design set and does not reconstruct older model versions.</p>
-<p><strong>Net benefit</strong> puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a Sybil splitting penalty. The <a href="#ranking-by-net-benefit-rankingpy">ranking</a> uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations; filters hide rows without changing ranks.</p>
+<p><strong>Net benefit</strong> puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a Sybil splitting penalty. The <a href="#ranking-by-net-benefit-rankingpy">ranking</a> uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations. Filters hide rows without changing ranks.</p>
 <h2 id="the-question">The question<a class="headerlink" href="#the-question" title="Permanent link">#</a></h2>
 <p>Which governance gains justify the costs, concentration risks and Sybil risks of paying rewards? To keep facts separate from assumptions, RSS-Gov divides evidence into three tiers:</p>
 <div class="tablewrap"><table>
@@ -182,7 +183,7 @@ Signing to load your choices lets you review them on another device.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Tier A results are exact facts about a formula on today’s chain. Tier B results are conditional forecasts. Only Tier C—a real pilot—can turn them into empirical findings.</p>
+<p>Tier A results are exact facts about a formula on today’s chain. Tier B results are conditional forecasts. Only Tier C, a real pilot, can turn them into empirical findings.</p>
 <h2 id="how-a-simulation-works">How a simulation works<a class="headerlink" href="#how-a-simulation-works" title="Permanent link">#</a></h2>
 <p>This section explains in plain terms what happens inside one simulated programme. The
 sections after it give the formulas and where each number comes from.</p>
@@ -1120,7 +1121,7 @@ measure to stay as it was. <code>rss-gov calibrate</code> prints the table; ever
 the check failed.</p>
 <p>Until R21 the check had one start date. A single date can pass by luck, or fail on one event:
 the model then in use passed with data to epoch 666, failed with data to 673, and on the newer
-data failed from all 31 dates tried. The tolerances are unchanged; averaging across eight dates
+data failed from all 31 dates tried. The tolerances are unchanged. Averaging across eight dates
 tests typical accuracy rather than a single period.</p>
 <p>What this test does and does not show:</p>
 <ul>
@@ -1211,7 +1212,7 @@ weighted back to the account table) is followed over the 200 epochs before the d
 <li><em>Choice</em>: each move to a pool is modelled as a conditional logit among that epoch's pools
   (the chosen pool plus 200 drawn at random, leaving the logit coefficients unbiased) on the
   pool's expected annual yield to delegators (in percentage points) and the log of its stake.
-  The yield coefficient is in the model's unit—log-weight per percentage point. Expected yield
+  The yield coefficient is in the model's unit (log-weight per percentage point). Expected yield
   is what pool parameters pay before luck (gross reward per ADA staked, less fixed fee and
   margin, diluted above saturation). Checks also test realised 18-epoch returns and pools
   paying at least 1%.</li>
@@ -1233,12 +1234,12 @@ million times more likely to be chosen).</p>
 <p><strong>Setting the scenario strengths.</strong> The scenarios retain the epoch 666 choice estimate as
 their anchor: <code>high</code> is set to the pool choice estimate, <code>central</code> to half of it and <code>low</code> to
 a quarter (had the estimate been 2 or more, the earlier 0.5, 1 and 2 would have stood). The
-model applies one strength to both choosing and leaving; because pool delegators leave
+model applies one strength to both choosing and leaving. Because pool delegators leave
 low-yielding pools faster than their choices alone imply, this strength is likely conservative
 for leaving.</p>
 <p>Two response caps are also assumptions under <code>assumptions</code>: rewards raise an account's
 re-delegation rate by at most <code>hazard_cap</code> (10×) and DRep registration rates by at most
-<code>entry_cap</code> (8×). The runs do not vary them; earlier rounds that did are in <code>LESSONS-HISTORY.md</code>.</p>
+<code>entry_cap</code> (8×). The runs do not vary them. Earlier rounds that did are in <code>LESSONS-HISTORY.md</code>.</p>
 <p><strong>Stress tests.</strong> Eight stress tests run for every design outside the default score (the
 no-outreach case also gets a separate matched ranking for comparison). Each takes <code>central</code>
 responses and changes one assumption:</p>
@@ -1259,15 +1260,15 @@ responses and changes one assumption:</p>
   <code>central_no_reach</code>, net benefit is compared against <code>central</code> on the exact same ten seeds to
   estimate the paired mean change and 95% interval.</li>
 <li><code>central_poor</code> and <code>central_rich</code> (10 runs each): change only what DReps can afford to add
-  as pledge—down to <code>low</code>’s bound (traced holdings only, 2×) or up to <code>high</code>’s bound (1% of
+  as pledge, down to <code>low</code>’s bound (traced holdings only, 2×) or up to <code>high</code>’s bound (1% of
   voting power, 7×).</li>
 <li><code>central_whale</code> (10 runs): adds a <em>wealthy newcomer</em> with <code>whale_ada</code> (100M ADA) of its
   own. Each epoch it evaluates self-delegating 0 or 25 amounts (from 1/4096 to 100%) and picks
   the one earning the most above <code>whale_min_return</code> (5%/yr) plus voting costs, reading awards
   off the current epoch's state. It votes on nearly every action with a rationale, holds enough
   accounts for any delegator floor, and counts its self-delegated ADA as pledge (which also
-  counts toward skin in the game—so a design can score higher with the newcomer even when it
-  captures most of the rewards; check <code>whale_take</code> and <code>whale_power</code>).</li>
+  counts toward skin in the game, so a design can score higher with the newcomer even when it
+  captures most of the rewards. Check <code>whale_take</code> and <code>whale_power</code>).</li>
 <li><code>central_whale_split</code> (10 runs): the same newcomer in a worst-case setting. It requires only
   a 1% hurdle (self-delegating ADA it already holds locks nothing) and may split equally across
   up to <code>whale_identities</code> (20) DReps (evaluating 1, 2, 3, 5, 8, 13 or 20 every six epochs,
@@ -1354,7 +1355,7 @@ so GitHub's runners reuse them.</p>
 <li>
 <p><em>Large loss with a weak response</em> checks a separate margin on every weak-response seed:
   paired net benefit in plain ADA (including the splitting penalty, with treasury and fee ADA
-  weighted equally—unlike the displayed weak score) plus 50% of that seed’s cost
+  weighted equally, unlike the displayed weak score) plus 50% of that seed’s cost
   (<code>ranking.floor.cost_share</code>). The mean margin ± 1.96 standard errors accounts for covariance
   between cost and gains: a wholly negative interval triggers a warning, a wholly positive
   interval clears it, and an interval crossing zero is marked uncertain. Moving the ranking
@@ -1410,9 +1411,9 @@ programme would have to measure to confirm them.</p>
 <h2 id="proposing-a-rule-or-a-new-block">Proposing a rule, or a new block<a class="headerlink" href="#proposing-a-rule-or-a-new-block" title="Permanent link">#</a></h2>
 <p>Anyone can propose a rule on the <strong>Contribute</strong> page (manually or with an AI agent brief) or
 as a YAML file. The manual builder starts from the core building blocks and folds advanced
-settings underneath; as you adjust settings, it writes the rule out as a plain sentence and
+settings underneath. As you adjust settings, it writes the rule out as a plain sentence and
 runs exact snapshot checks in the browser (using the same formulas as <code>static.py</code>, verified by
-tests). A proposal sets no budget: like every rule, it runs at every budget—or at every fee if
+tests). A proposal sets no budget: like every rule, it runs at every budget, or at every fee if
 funded by proposer fees. It can set its own pledge leverage <code>L</code>, so any pledge-based idea can
 be tried at another <code>L</code>. Duplicate rules are rejected with the name they are already listed under.</p>
 <p>A proposal submitted as a GitHub issue is simulated and published as soon as it arrives,
@@ -1492,11 +1493,11 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=ec26ea91e9"></script>
+<script src="data.js?v=a49c53e2e4"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
-<script src="common.js?v=fef4d53feb"></script>
-<script src="approvals.js?v=53708f15aa"></script>
+<script src="common.js?v=984cbeb8ad"></script>
+<script src="approvals.js?v=af972e6fe9"></script>
 </body>
 </html>

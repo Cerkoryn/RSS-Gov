@@ -1,16 +1,32 @@
 // Helpers shared by every page. Names and text from data are always inserted as text, never as HTML.
 const D = window.RSS || {};
+const JA = (typeof document !== "undefined" && document.documentElement?.lang === "ja" && window.RSS_JA) || null;
+const T = (en, ja) => (JA ? ja : en);
+const ASSET_ROOT = (typeof document !== "undefined" && document.documentElement?.dataset?.root) || "";
+if (JA && D.axes) {
+  for (const a of D.axes) if (JA.axes[a.name]) Object.assign(a, JA.axes[a.name]);
+}
 const NS = "http://www.w3.org/2000/svg";
 const $ = (q) => document.querySelector(q);
 const AX = Object.fromEntries((D.axes || []).map((a) => [a.name, a]));
 // The three assumptions about how strongly people respond to rewards.
-const SCEN = { low: "Weak response", central: "Medium response", high: "Strong response" };
-const SCEN_SHORT = { low: "Weak", central: "Medium", high: "Strong" };
-const KIND = {
-  grid: { label: "Grid design", plural: "Grid", color: "var(--c1)", about: "Systematic combinations of core reward building blocks" },
-  idea: { label: "Idea", plural: "Ideas", color: "var(--c2)", about: "Named proposals and variations tested so far, including dead ends" },
-  proposal: { label: "Proposal", plural: "Proposals", color: "var(--c3)", about: "Rules submitted by the community" },
-};
+const SCEN = JA
+  ? { low: "弱い反応", central: "中程度の反応", high: "強い反応" }
+  : { low: "Weak response", central: "Medium response", high: "Strong response" };
+const SCEN_SHORT = JA
+  ? { low: "弱", central: "中", high: "強" }
+  : { low: "Weak", central: "Medium", high: "Strong" };
+const KIND = JA
+  ? {
+      grid: { label: "グリッド設計", plural: "グリッド", color: "var(--c1)", about: "基本的な報酬ブロックの網羅的な組み合わせ" },
+      idea: { label: "アイデア", plural: "アイデア", color: "var(--c2)", about: "既存提案や検証済みの着想（効果の薄い案も含む）" },
+      proposal: { label: "コミュニティ提案", plural: "提案", color: "var(--c3)", about: "コミュニティから提出されたルール" },
+    }
+  : {
+      grid: { label: "Grid design", plural: "Grid", color: "var(--c1)", about: "Systematic combinations of core reward building blocks" },
+      idea: { label: "Idea", plural: "Ideas", color: "var(--c2)", about: "Named proposals and variations tested so far, including dead ends" },
+      proposal: { label: "Proposal", plural: "Proposals", color: "var(--c3)", about: "Rules submitted by the community" },
+    };
 
 function el(tag, attrs = {}, parent) {
   const e = document.createElementNS(NS, tag);
@@ -57,7 +73,7 @@ function date(iso, withTime = true) {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
+  return d.toLocaleString(JA ? "ja-JP" : undefined, withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
 }
 function ticks(lo, hi, n = 4) {
   const span = hi - lo || Math.abs(hi) || 1;
@@ -88,21 +104,29 @@ function pretty(name) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 // One setting's value as people read it; `field` is from proposals.FIELDS.
-const ALPHA_WORDS = [[0, "everyone the same"], [0.5, "square root"], [1, "in proportion"]];
+const ALPHA_WORDS = JA
+  ? [[0, "全員均等"], [0.5, "平方根"], [1, "完全比例"]]
+  : [[0, "everyone the same"], [0.5, "square root"], [1, "in proportion"]];
 function setting(field, v) {
-  if (v === null || v === undefined || v === "") return field.optional ? "no cap" : "–";
-  if (field.kind === "bool") return v ? "yes" : "no";
-  if (field.kind === "choice") { const c = field.choices.find(([k]) => k === v); return c ? c[1] : String(v); }
+  if (v === null || v === undefined || v === "") return field.optional ? T("no cap", "上限なし") : "–";
+  if (field.kind === "bool") return v ? T("yes", "有効") : T("no", "無効");
+  if (field.kind === "choice") {
+    const jaChoices = JA?.fields[field.name]?.choices;
+    if (jaChoices && jaChoices[v]) return jaChoices[v];
+    const c = field.choices.find(([k]) => k === v);
+    return c ? c[1] : String(v);
+  }
   if (field.kind === "ada") return ada(v) + " ADA";
   if (field.kind === "share") return pct(v, field.step < 0.01 ? 1 : 0);
   if (field.name === "alpha") {
     const word = ALPHA_WORDS.find(([a]) => Math.abs(a - v) < 1e-9);
-    return num(v, 2) + (word ? ` (${word[1]})` : v > 1 ? " (favours the largest)" : "");
+    return num(v, 2) + (word ? ` (${word[1]})` : v > 1 ? T(" (favours the largest)", "（大手優遇）") : "");
   }
-  if (field.name === "pledge_leverage") return v ? `L = ${v.toLocaleString("en-US")}` : "off";
-  if (field.name === "delegator_yield_cap") return v ? `${num(v, 1)}× flat` : "off";
+  if (field.name === "pledge_leverage") return v ? `L = ${v.toLocaleString("en-US")}` : T("off", "無効");
+  if (field.name === "delegator_yield_cap") return v ? T(`${num(v, 1)}× flat`, `一律の${num(v, 1)}倍`) : T("off", "無効");
   if (field.name === "delegator_alpha") {
-    const word = [[0, "equal per DRep"], [0.5, "square root"], [1, "in proportion"]].find(([a]) => Math.abs(a - v) < 1e-9);
+    const list = JA ? [[0, "DRepごと均等"], [0.5, "平方根"], [1, "完全比例"]] : [[0, "equal per DRep"], [0.5, "square root"], [1, "in proportion"]];
+    const word = list.find(([a]) => Math.abs(a - v) < 1e-9);
     return num(v, 2) + (word ? ` (${word[1]})` : "");
   }
   return num(v, 0);
@@ -196,7 +220,7 @@ function setupTheme() {
   const paint = () => {
     btn.textContent = "";
     icon(isDark() ? "sun" : "moon", btn);
-    btn.setAttribute("aria-label", isDark() ? "Switch to the light theme" : "Switch to the dark theme");
+    btn.setAttribute("aria-label", isDark() ? T("Switch to the light theme", "ライトテーマに切り替え") : T("Switch to the dark theme", "ダークテーマに切り替え"));
     btn.title = btn.getAttribute("aria-label");
   };
   paint();
@@ -211,13 +235,27 @@ function setupTheme() {
 function footer() {
   const f = $("footer.site .inner");
   if (!f || !D.meta) return;
-  h("span", {}, f, `Chain data to epoch ${D.meta.tip_epoch}`);
-  for (const [href, label] of [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Contribute"]]) h("a", { href }, f, label);
-  if (D.meta.repository) h("a", { href: D.meta.repository }, f, "Source code");
+  h("span", {}, f, T(`Chain data to epoch ${D.meta.tip_epoch}`, `エポック ${D.meta.tip_epoch} までのチェーンデータ`));
+  const navLinks = JA
+    ? [["index.html", "結果"], ["methods.html", "仕組み"], ["propose.html", "参加・提案"]]
+    : [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Contribute"]];
+  for (const [href, label] of navLinks) h("a", { href }, f, label);
+  if (D.meta.repository) h("a", { href: D.meta.repository }, f, T("Source code", "ソースコード"));
+}
+function setupLangSwitch() {
+  const link = $("#lang-switch");
+  if (!link) return;
+  link.addEventListener("click", () => {
+    if (location.hash) {
+      const base = link.getAttribute("href").split("#")[0];
+      link.setAttribute("href", base + location.hash);
+    }
+  });
 }
 
 setupTheme();
 setupInfo();
+setupLangSwitch();
 footer();
 
 for (const host of document.querySelectorAll("[data-icon]")) icon(host.dataset.icon, host);
