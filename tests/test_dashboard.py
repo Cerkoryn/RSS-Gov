@@ -70,6 +70,24 @@ for (const name of ['common.js','ranking.js','frontier.js','dashboard.js']) {
   vm.runInContext(src, ctx);
 }
 vm.runInContext(`
+// Changing the selected response must keep the same scale, including intervals
+// extending beyond the means at either end.
+DES[0].results.low.c[0] = 3;
+DES[0].results.high.c[0] = 5;
+const domains = D.meta.scenarios.map(sc => {
+  state.scenario = sc;
+  return domainFor(AX.participation, DES);
+});
+assert(domains[0].lo <= 0.52 - 3 && domains[0].hi >= 3 + 5);
+assert.deepEqual(domains[0], domains[1]);
+assert.deepEqual(domains[1], domains[2]);
+state.scenario = 'central';
+DES[0].results.low.c[0] = DES[0].results.high.c[0] = 0;
+// On narrow screens a long funding label can take up the entire second line.
+const label = twoLines('Pay by voting power to active DReps', 15, '10K fee, L = 1');
+assert(label[0].endsWith('…'));
+assert.equal(label[1], '');
+assert.equal(label[2], '10K fee, L = 1');
 // The earlier frontier includes unpaid and earlier submissions. An exact tie
 // should not count as progress, even if a different design achieves it.
 const older = {name:'old', submitted:'2026-12-10T00:00:00Z'};
@@ -91,7 +109,7 @@ assert.equal(ranked().by.test.floorState, 'below');
 assert($('#rank-list').textContent.includes('Newcomer stress: 71%'));
 assert($('#rank-list').textContent.includes('DRep top ten: 56%'));
 assert($('#rank-list').textContent.includes('Extra split: 54%'));
-assert($('#weak-summary').textContent.includes('1 below'));
+assert(weakSummary().includes('1 with large losses'));
 assert($('#detail').textContent.includes('40 weak, 100 medium, 40 strong'));
 assert($('#detail').textContent.includes('2.0 expected actions a year'));
 assert($('#detail').textContent.includes('Harm of 8 ADA per forgone action'));
@@ -107,7 +125,7 @@ assert.equal(ranked().outreach.test.by[2],200);
 assert.equal(ranked().outreach.test.half[2],39.2);
 assert.equal(ranked().by.test.floorState, 'overlap');
 assert($('#detail').textContent.includes('Weak-loss uncertain'));
-assert($('#weak-summary').textContent.includes('1 overlapping'));
+assert(weakSummary().includes('1 uncertain'));
 assert($('#detail').textContent.includes('Harm of 108 ADA per forgone action'));
 gain.value = 2; gain.events.input();
 assert.equal(ranked().by.test.floorState, 'above');
