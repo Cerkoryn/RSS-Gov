@@ -30,7 +30,7 @@
 <main>
   <header class="hero">
     <h1>Contribute</h1>
-    <p class="lead">Propose a reward rule, test a lesson or challenge the research method.</p>
+    <p class="lead">Point an AI agent at the repo, build a reward rule by hand, test a lesson, or challenge the methodology.</p>
     <div class="actions">
       <a class="button primary" href="#agent">Use an AI agent</a>
       <a class="button ghost" href="#builder">Build a rule</a>
@@ -40,18 +40,20 @@
 
   <section class="card" id="agent" aria-labelledby="agent-title">
     <h2 id="agent-title">Give your AI agent a task</h2>
+    <p class="small">Choose a goal, copy the brief, and paste it into a coding agent (such as Claude Code, Codex, or Cursor) pointed at the repository.</p>
     <div id="lessons" class="seg" role="group" aria-label="Agent task">
       <button type="button" value="agent">Improve a design</button>
       <button type="button" value="lessons">Challenge a lesson</button>
+      <button type="button" value="method">Audit the method</button>
     </div>
-    <textarea id="agent-brief" aria-label="Instructions for your AI agent" class="wide" rows="6" readonly></textarea>
+    <textarea id="agent-brief" aria-label="Instructions for your AI agent" class="wide" rows="7" readonly></textarea>
     <div class="actions"><button class="button primary" id="copy-brief" type="button">Copy agent brief</button><span id="agent-docs"></span></div>
     <p class="status" id="brief-status" role="status"></p>
   </section>
 
   <section class="block" id="builder" aria-labelledby="builder-title">
     <div class="section-head"><h2 id="builder-title">Build a rule by hand</h2></div>
-    <p>Preview payouts using the current snapshot. Submit on GitHub to simulate the rule at every budget or fee.</p>
+    <p>Preview who gets paid on today’s chain snapshot, then submit on GitHub to simulate your rule automatically at every standard budget or fee on the same runs as every other design.</p>
   <div class="form-grid">
     <section class="card" style="margin:0">
       <div class="form-step">
@@ -106,26 +108,26 @@
       <h2 id="how-title">What happens next</h2>
     </div>
     <div class="steps">
-      <div><h3>Preview</h3>Check who gets paid today and how much a group could gain by posing as several DReps.</div>
-      <div><h3>Submit</h3>Create the GitHub issue. Automatic runs allow three proposals per person and twenty overall in 24 hours. Others wait for review.</div>
-      <div><h3>Compare</h3>After simulation, the site publishes your rule, results and GitHub name alongside the other designs.</div>
-      <div><h3>Need a new setting?</h3>Open an issue describing the rule and the on-chain data it needs. See <span id="building-docs"><code>program.md</code> and <code>CONTRIBUTING.md</code></span>.</div>
+      <div><h3>Preview</h3>Check who gets paid today and how much extra reward a group could capture by splitting into several DReps.</div>
+      <div><h3>Submit</h3>Create the filled-in GitHub issue. An automated workflow simulates your rule in about 15 minutes (up to 3 proposals per person and 20 overall per 24 hours; additional ones wait for maintainer review).</div>
+      <div><h3>Compare</h3>Once simulated, your rule, results and GitHub handle are published on the Results page alongside every other design.</div>
+      <div><h3>Need a new setting?</h3>If the builder cannot express your idea, open an issue describing the rule and the on-chain data it needs, then propose a pull request. See <span id="building-docs"><code>program.md</code> and <code>CONTRIBUTING.md</code></span>.</div>
     </div>
   </section>
   <section class="block" id="method-review" aria-labelledby="method-title">
     <div class="section-head"><h2 id="method-title">Challenge the method</h2></div>
     <div class="card">
-      <p>Which assumption or calculation looks wrong? Give a counterexample and suggest a test. A review opens a discussion without submitting a reward rule.</p>
+      <p>Spot a flawed behavioural assumption, a model gap, or a calculation error? Share a counterexample and a way to test it. Method reviews open a research discussion without entering the reward-rule queue.</p>
       <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">How it works</a></div>
     </div>
   </section>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=5a928b46bc"></script>
+<script src="data.js?v=ec26ea91e9"></script>
 <script src="today.js?v=5dc9ab106b"></script>
-<script src="common.js?v=cb3b9b59ab"></script>
+<script src="common.js?v=fef4d53feb"></script>
 <script src="approvals.js?v=53708f15aa"></script>
 <script src="checks.js?v=c9efc46475"></script>
-<script src="propose.js?v=5e72154d22"></script>
+<script src="propose.js?v=43bb8c3ec2"></script>
 </body>
 </html>

@@ -137,7 +137,7 @@ function frontier() {
   const note = $("#interpretation");
   note.replaceChildren();
   h("strong", {}, note, `${edge.length} on the frontier across ${num(points.length - 1, 0)} designs plus unpaid. `);
-  note.append("Small differences may reflect simulation noise.");
+  note.append("Small gaps may reflect simulation noise; check all five measures before deciding.");
   const same = $("#coincident");
   same.onchange = () => choose(points[Number(same.value)]);
   function choose(p) {
@@ -198,7 +198,7 @@ function inspectPoint(s, index, count) {
     grid[3] && "pay next " + grid[3], grid[4] && grid[4] + "% to delegators"].filter(Boolean).join(", ") : s && title(s, true);
   h("h2", {}, host, s ? label : "Unpaid governance");
   if (grid?.[5]) h("p", { className: "small" }, host, `Delegators to the ${grid[5]} largest DReps receive no rewards.`);
-  h("p", { className: "small" }, host, s ? pays(s) + (s.fork ? " · Hard fork required" : "") : "Reference case with no governance rewards.");
+  h("p", { className: "small" }, host, s ? pays(s) + (s.fork ? " · Hard fork required" : "") : "Baseline: no governance rewards.");
   const list = h("dl", {}, host);
   for (const a of D.axes) {
     const term = h("dt", {}, list);
@@ -228,5 +228,5 @@ function inspectPoint(s, index, count) {
   }
   h("p", { className: "small" }, host, s
     ? "Change from unpaid · pp = percentage points · ± = 95% simulation interval."
-    : "The baseline includes voting and delegation without rewards.");
+    : "Baseline simulation of voting and delegation without rewards.");
 }

@@ -33,7 +33,7 @@
     <canvas id="wave" width="1500" height="560" aria-hidden="true"></canvas>
     <a class="eyebrow phase" href="#roadmap">Phase 1 <span></span> Design exploration</a>
     <h1>Researching governance incentives</h1>
-    <p class="lead">Explore how rewards for Cardano’s delegated representatives (DReps) and their delegators could change who votes and who holds power.</p>
+    <p class="lead">Compare simulated reward rules for Cardano’s delegated representatives (DReps) and their delegators—and weigh the trade-offs before any treasury vote.</p>
     <div id="meta"></div>
   </header>
   <div id="banner"></div>
@@ -69,9 +69,9 @@
           <button type="button" class="link-btn" id="guide-btn" aria-expanded="false" aria-controls="guide"><span data-icon="help"></span>How to read</button>
         </div>
         <div id="guide" class="small" hidden>
-          <p>Each dot is a reward rule at one budget or fee. The diamond represents unpaid governance. Select a dot for details or use the arrows to explore the frontier.</p>
-          <p>A design is on the frontier if no other option matches or beats it on both measures and beats it on at least one. Filters recalculate the frontier. Lines connect tested designs only.</p>
-          <p>Each comparison uses the same random events with and without rewards. The 95% intervals reflect simulation noise. Actual responses to rewards are unknown. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
+          <p>Each dot is a reward rule at one budget or fee. The diamond is unpaid governance. Select a dot to inspect all five measures, or use the arrows to step along the frontier.</p>
+          <p>A design sits on the frontier when no other option beats it on one measure without doing worse on the other. Filters recalculate the frontier; lines connect tested designs only.</p>
+          <p>Paid and unpaid runs share the same random events. The 95% intervals reflect simulation noise only—nobody has been paid for Cardano governance yet, so how people respond is assumed, not measured. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
         </div>
         <div id="scatter"></div>
         <div class="plot-key">
@@ -100,8 +100,8 @@
       <div id="progress"></div>
     </div>
     <div id="view-rank" hidden>
-      <p class="sub">Net benefit values governance gains in ADA, then subtracts costs and a penalty for Sybil risk. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
-      <p class="small">Ranks assume a medium response and <a href="#outreach">effective promotion</a>. Weights change ranks. Filters only hide rows.</p>
+      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a penalty for Sybil risk. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
+      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs; filters only hide rows.</p>
       <div class="lead-grid">
         <div>
           <details class="more" id="sensitivity">
@@ -146,13 +146,13 @@
   </section>
 
   <section class="block" id="outreach" aria-labelledby="outreach-title" hidden>
-    <h2 id="outreach-title">What if DReps spend rewards on advertising?</h2>
-    <p class="sub">If ads attract delegators, the highest-paid DReps could gain even more voting power. These designs rank first by estimated net benefit in each case.</p>
+    <h2 id="outreach-title">What if DReps spend rewards on promotion?</h2>
+    <p class="sub">DReps could spend rewards on ads, tools or outreach. If that attracts delegators, the highest-paid DReps can gain even more voting power. Below are the top-ranked designs under both assumptions.</p>
     <div id="outreach-leaders"></div>
     <p id="outreach-note" class="small"></p>
     <details class="more" id="outreach-expand">
       <summary>Compare the top 10 or browse all designs</summary>
-      <p class="small">Scores are in millions of ADA per year. Positive changes favour designs when ads have no effect. Delegators can still favour active DReps in both cases.</p>
+      <p class="small">Scores are in millions of ADA per year. A positive change means a design scores higher when promotion attracts no extra delegators. Delegators can still favour active DReps in both cases.</p>
       <div class="table-tools">
         <select id="outreach-set" aria-label="Designs to compare">
           <option value="top">Top ten in either case</option>
@@ -179,7 +179,7 @@
   <section class="block" id="deeper" aria-labelledby="deeper-title">
     <div class="section-head">
       <h2 id="deeper-title">What if people react differently?</h2>
-      <p>DReps might vote more, advertise or pledge more ADA. Delegators might switch for higher rewards. We test each response alone and in combination. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
+      <p>Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. We test four responses—DReps voting more, promoting themselves or pledging more ADA, and delegators chasing yield—alone and together. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
     </div>
     <details id="diagnostics" class="more card">
       <summary>Response tests, model checks and glossary</summary>
@@ -191,7 +191,7 @@
       <div class="tabpanel" role="tabpanel" data-panel="assumptions">
         <div class="card-head" style="margin-bottom:6px">
           <div class="chips" id="heat-axis"></div>
-          <button class="info" type="button" aria-label="About this table" data-info="There are four ways people might react to rewards. Each column switches on just one of them; the last switches on all four.||If a result shows up in only one column, it rests on that single assumption.||Grey: smaller than a meaningful change. Darker colour: a larger change.||The filters above the ranking pick the designs. Click a column heading to sort by it."></button>
+          <button class="info" type="button" aria-label="About this table" data-info="There are four ways people might respond to rewards. Each column switches on just one of them; the last switches on all four.||If a result appears in only one column, it rests on that single assumption.||Grey: smaller than a meaningful change. Darker colour: a larger change.||The filters at the top control which designs appear. Click any column heading to sort."></button>
         </div>
         <div class="legend" id="heat-legend"></div>
         <div class="table-tools"><span class="small count-note" id="heat-count"></span></div>
@@ -210,7 +210,7 @@
       </div>
       <div class="tabpanel" role="tabpanel" data-panel="glossary" hidden>
         <dl class="glossary" id="glossary"></dl>
-        <p class="small"><a href="methods.html">The full methodology</a> · <a href="propose.html">Propose a rule of your own</a></p>
+        <p class="small"><a href="methods.html">Read the full methodology</a> · <a href="propose.html">Contribute an idea</a></p>
       </div>
     </details>
   </section>
@@ -220,10 +220,10 @@
       <p>Only Phase 1 is underway. Later stages depend on the results and community approval.</p>
     </div>
     <ol class="phases">
-      <li aria-current="step"><h3>Explore designs</h3>Compare reward rules, test assumptions and document trade-offs.</li>
-      <li><h3>Stress-test a shortlist</h3>See which gains hold up across different behaviours and budgets.</li>
-      <li><h3>Consider a pilot</h3>A treasury withdrawal could fund a mainnet pilot with multisig payouts for DReps, stake pool operators (SPOs) and Constitutional Committee (CC) members.</li>
-      <li><h3>Review protocol changes</h3>If the pilot succeeds, the community could consider a hard fork to include rewards in the protocol.</li>
+      <li aria-current="step"><h3>Explore designs</h3>Simulate a wide range of reward rules, test assumptions and document trade-offs.</li>
+      <li><h3>Stress-test a shortlist</h3>Run deeper simulations on the best candidates across wider behaviours and conditions.</li>
+      <li><h3>Consider a pilot</h3>A treasury withdrawal could fund a mainnet pilot with multisig payouts to validate real-world rewards for DReps, stake pool operators (SPOs) and Constitutional Committee (CC) members.</li>
+      <li><h3>Review protocol changes</h3>If a pilot confirms the findings, the community could consider a hard fork to enshrine rewards in the protocol.</li>
     </ol>
     <div class="actions"><a class="primary" href="propose.html">Contribute an idea <span data-icon="arrow"></span></a><a class="button" href="propose.html#method-review">Challenge the method</a></div>
   </section>
@@ -238,12 +238,12 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=5a928b46bc"></script>
-<script src="common.js?v=cb3b9b59ab"></script>
+<script src="data.js?v=ec26ea91e9"></script>
+<script src="common.js?v=fef4d53feb"></script>
 <script src="approvals.js?v=53708f15aa"></script>
 <script src="checks.js?v=c9efc46475"></script>
 <script src="ranking.js?v=7a72aeb794"></script>
-<script src="frontier.js?v=a8d70e24ca"></script>
-<script src="dashboard.js?v=9e15ecc86a"></script>
+<script src="frontier.js?v=d13129a488"></script>
+<script src="dashboard.js?v=5d91ae188a"></script>
 </body>
 </html>

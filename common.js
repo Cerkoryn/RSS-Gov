@@ -3,13 +3,13 @@ const D = window.RSS || {};
 const NS = "http://www.w3.org/2000/svg";
 const $ = (q) => document.querySelector(q);
 const AX = Object.fromEntries((D.axes || []).map((a) => [a.name, a]));
-// The three assumptions about how strongly people react to being paid.
-const SCEN = { low: "Weak reaction", central: "Medium reaction", high: "Strong reaction" };
+// The three assumptions about how strongly people respond to rewards.
+const SCEN = { low: "Weak response", central: "Medium response", high: "Strong response" };
 const SCEN_SHORT = { low: "Weak", central: "Medium", high: "Strong" };
 const KIND = {
-  grid: { label: "Grid design", plural: "Grid", color: "var(--c1)", about: "Every combination of a few building blocks" },
-  idea: { label: "Idea", plural: "Ideas", color: "var(--c2)", about: "One rule for each idea tried so far, whether it led anywhere or not" },
-  proposal: { label: "Proposal", plural: "Proposals", color: "var(--c3)", about: "Rules people proposed" },
+  grid: { label: "Grid design", plural: "Grid", color: "var(--c1)", about: "Systematic combinations of core reward building blocks" },
+  idea: { label: "Idea", plural: "Ideas", color: "var(--c2)", about: "Named proposals and variations tested so far, including dead ends" },
+  proposal: { label: "Proposal", plural: "Proposals", color: "var(--c3)", about: "Rules submitted by the community" },
 };
 
 function el(tag, attrs = {}, parent) {
