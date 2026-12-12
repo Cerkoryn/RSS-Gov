@@ -75,7 +75,7 @@ rather than a particular fee. Run `rss-gov submit your.yaml`, `rss-gov run` and
 `rss-gov report` to check and evaluate locally (requires the epoch data pull, see `README.md`
 under Quick start). Duplicate rules are refused.
 
-To publish, use the site's [Contribute page](https://cerkoryn.github.io/RSS-Gov/propose.html#builder)
+To publish, use the site's [Contribute page](https://rssgov.xyz/propose.html#builder)
 and create the filled-in GitHub proposal issue.
 The proposal issue form adds the `proposal` label. `.github/workflows/proposal.yml`
 checks it, runs the simulations, commits the results and publishes the site without a

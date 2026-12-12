@@ -15,7 +15,7 @@ It replaces the earlier simulator (archived next to this folder as `OLD_RSS-Gov`
 design goal is that every number can be traced to chain data, to a stated assumption, or
 to both, and that the two are never confused.
 
-**The results are online at <https://cerkoryn.github.io/RSS-Gov/>.** Anyone can propose a
+**The results are online at <https://rssgov.xyz/>.** Anyone can propose a
 reward rule there; it is simulated on GitHub's servers at every budget and ranked with
 every other design.
 

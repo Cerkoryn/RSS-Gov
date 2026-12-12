@@ -403,6 +403,8 @@ def write(study, folder=None):
                 page,
             )
     files[".nojekyll"] = ""  # GitHub Pages: serve the files as they are
+    if site.get("cname"):
+        files["CNAME"] = f"{site['cname'].strip()}\n"
     for name, text in files.items():
         _put(folder / name, text)
     _put(folder / "inter-latin.woff2", (WEB / "inter-latin.woff2").read_bytes())

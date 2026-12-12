@@ -12,7 +12,7 @@ split, what share goes to delegators and through which DReps, and how pay is tie
 DRep's pledge (the ADA it owns itself). It sets no budget: every rule runs at every budget.
 Every rule pays only for explicit votes.
 
-**On the site.** The [rule builder](https://cerkoryn.github.io/RSS-Gov/propose.html#builder) writes the rule as a sentence and shows today’s allocation. Select **Run all split checks**
+**On the site.** The [rule builder](https://rssgov.xyz/propose.html#builder) writes the rule as a sentence and shows today’s allocation. Select **Run all split checks**
 to compare every incumbent and the outsider. **Submit on GitHub** opens a
 filled-in issue; you need a GitHub account. Creating the issue starts the simulation on
 GitHub's servers: the rule runs at every budget, on the same runs as every other design.
@@ -38,12 +38,12 @@ Then run `rss-gov submit your.yaml` (checks it and stores it in `results/proposa
 `rss-gov run` (simulates it at every budget, about a quarter of an hour). To have it
 published, open a proposal issue with the YAML.
 
-**With an AI agent.** Copy the [agent brief](https://cerkoryn.github.io/RSS-Gov/propose.html#agent)
+**With an AI agent.** Copy the [agent brief](https://rssgov.xyz/propose.html#agent)
 or start with [program.md](program.md). For a frontier claim, compare all designs
 and unpaid governance under the same assumptions. Include trade-offs on the three
 other measures and check the intervals.
 
-**Challenge a lesson.** Use the [lesson review brief](https://cerkoryn.github.io/RSS-Gov/propose.html#lessons)
+**Challenge a lesson.** Use the [lesson review brief](https://rssgov.xyz/propose.html#lessons)
 to test an existing claim without submitting a rule. Follow the [counterexample
 checks](program.md#challenge-a-lesson). Propose a correction or removal in a pull
 request with the lesson ID and evidence.

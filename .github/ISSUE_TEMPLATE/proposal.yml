@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The easiest way to fill this in is the [Contribute page](https://cerkoryn.github.io/RSS-Gov/propose.html#builder): build the rule there, check it, and press **Submit on GitHub**.
+        The easiest way to fill this in is the [Contribute page](https://rssgov.xyz/propose.html#builder): build the rule there, check it, and press **Submit on GitHub**.
 
         Your proposal is simulated on GitHub's servers as soon as you create this issue: at every budget, on the same runs as every other design, and ranked with them. It is usually on the site within 15 minutes. The result is posted here as a comment. The site shows the rule, its numbers and your GitHub name, and links here for the idea behind it. Each person can submit three proposals a day, and additional proposals wait for a maintainer.
   - type: textarea

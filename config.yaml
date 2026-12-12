@@ -309,3 +309,4 @@ site:
   repository: https://github.com/Cerkoryn/RSS-Gov  # proposals open as issues here
                             # ("Submit on GitHub"); also "suggest a change" links
   methods: METHODS.md       # rendered as the "How it works" page
+  cname: rssgov.xyz         # written to results/site/CNAME for GitHub Pages
