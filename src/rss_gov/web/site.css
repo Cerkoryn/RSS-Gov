@@ -735,6 +735,7 @@ html[lang="ja"] .rank-row { grid-template-columns: 24px minmax(0, 1fr) repeat(3,
 .score-summary { font-size: 13px; line-height: 1.5; padding-left: 10px; border-left: 3px solid var(--ring-2); margin-block: 12px; }
 .score-summary strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 .score-summary .loss-check { margin-top: 3px; }
+.score-summary .loss-check p { margin: 4px 0 0; }
 .score-summary summary { cursor: pointer; font-weight: 600; }
 .warning-below summary { color: var(--bad-text); }
 .warning-overlap summary { text-decoration: underline dashed; text-underline-offset: 3px; }

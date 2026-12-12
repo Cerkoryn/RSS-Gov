@@ -145,7 +145,7 @@ gain.value = 1; gain.events.input();
 assert.equal(ranked().outreach.test.by[2],200);
 assert.equal(ranked().outreach.test.half[2],39.2);
 assert.equal(ranked().by.test.floorState, 'overlap');
-assert($('#detail').textContent.includes('Weak-loss uncertain'));
+assert($('#detail').textContent.includes('Uncertain if responses are weak'));
 assert(weakSummary().includes('1 uncertain'));
 assert($('#detail').textContent.includes('Harm of 108 ADA per forgone action'));
 gain.value = 2; gain.events.input();
@@ -155,7 +155,8 @@ const treasury = sliders[4].children.find(c => c.tag === 'input');
 treasury.value = 2; treasury.events.input();
 assert($('#detail').textContent.includes('100 ± 25 ADA'));
 assert.equal(ranked().by.test.floorMargin, before);
-assert($('#detail').textContent.includes('Above weak-loss line'));
+assert($('#detail').textContent.includes('Passes weak-response check'));
+assert(weakSummary().includes('1 pass'));
 `, ctx);
 """
     script = f"const WEB = {json.dumps(str(website.WEB))};\n" + script

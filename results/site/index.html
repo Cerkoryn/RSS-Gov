@@ -6,7 +6,7 @@
 <title>Researching governance incentives · RSS-Gov</title>
 <meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, cost and Sybil risk.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="site.css?v=7e03111883">
+<link rel="stylesheet" href="site.css?v=faa72076eb">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -74,11 +74,11 @@
           <label>Y<select id="axis-y" aria-label="Vertical measure"></select></label>
           <button type="button" class="link-btn" id="guide-btn" aria-expanded="false" aria-controls="guide"><span data-icon="help"></span>How to read</button>
         </div>
-        <p class="small axis-limit"><strong>Only these two measures determine the line.</strong> A design on it can still be expensive, vulnerable to splitting or have a large net loss. <span id="cost-note" hidden>Even tiny delivery costs can move the line.</span></p>
+        <p class="small axis-limit"><strong>Only X and Y set this line.</strong> A design on it can still score poorly overall. <span id="cost-note" hidden>Tiny delivery costs can also shift it.</span></p>
         <div id="guide" class="small" hidden>
           <p>Each dot is a reward rule at one budget or fee. The diamond is unpaid governance. Select a dot to inspect all five measures, or use the arrows to step along the frontier.</p>
           <p>A design sits on the frontier when no other option beats it on one measure without doing worse on the other. Filters recalculate the frontier. Lines connect tested designs only.</p>
-          <p>Paid and unpaid runs share the same random events. The 95% intervals reflect simulation noise only. The historical data cover unpaid DReps. Responses to rewards are assumptions. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
+          <p>The ± ranges reflect simulation noise only. Because DReps have not been paid historically, how they respond to rewards is assumed rather than measured. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
         </div>
         <div id="scatter"></div>
         <div class="plot-key">
@@ -247,12 +247,12 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=49c7dbc780"></script>
+<script src="data.js?v=d57fa147c9"></script>
 <script src="common.js?v=e765b91d84"></script>
 <script src="approvals.js?v=c0b7a50fc8"></script>
 <script src="checks.js?v=c9efc46475"></script>
 <script src="ranking.js?v=7a72aeb794"></script>
 <script src="frontier.js?v=3ecf892d24"></script>
-<script src="dashboard.js?v=4cec85164e"></script>
+<script src="dashboard.js?v=a6126118ac"></script>
 </body>
 </html>

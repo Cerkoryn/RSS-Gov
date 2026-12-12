@@ -16,13 +16,18 @@ const full = (s) => ({ ...D.form.defaults, ...s.scheme });
 const seedCount = (scenario) => D.meta.scenario_seeds[scenario];
 const seedSchedule = () => D.meta.scenarios.map((sc) => T(`${num(seedCount(sc), 0)} ${SCEN_SHORT[sc].toLowerCase()}`, `${SCEN_SHORT[sc]}${num(seedCount(sc), 0)}回`)).join(T(", ", "・"));
 const WARNING = JA
-  ? { below: "弱い反応で大きな損失", overlap: "弱い反応の損失は不確定", above: "損失ラインを上回る" }
-  : { below: "Large loss with a weak response", overlap: "Weak-loss uncertain", above: "Above weak-loss line" };
+  ? { below: "弱い反応で大きな損失", overlap: "弱い反応での損失は不確定", above: "弱い反応チェックを通過" }
+  : { below: "Large loss with a weak response", overlap: "Uncertain if responses are weak", above: "Passes weak-response check" };
 function warningText(r) {
-  return JA
-    ? `${WARNING[r.floorState]}。弱い反応での損失ラインに対する余裕幅: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/年（95%シミュレーション区間）。マイナスの場合、反応が弱いときに年間コストの${pct(NET.floor.cost_share)}を超える損失が出ることを意味します（トレジャリー重みを除く素のADA基準、便益とコストの相関を考慮）。`
-    : `${WARNING[r.floorState]}. Margin above the weak-response loss limit: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr (95% simulation interval). ` +
-      `A negative margin means the design loses more than ${pct(NET.floor.cost_share)} of its annual cost if responses are weak (calculated in plain ADA without the treasury cost weight, accounting for gain–cost correlation).`;
+  const limit = pct(NET.floor.cost_share);
+  if (JA) {
+    if (r.floorState === "below") return `反応が弱い場合、年間コストの${limit}を超える損失が出ます（許容基準を ${ada(Math.abs(r.floorMargin))} ±${ada(r.floorCi)} ADA/年 超過）。`;
+    if (r.floorState === "above") return `反応が弱い場合でも、損失は年間コストの${limit}未満に収まります（許容基準まで ${ada(r.floorMargin)} ±${ada(r.floorCi)} ADA/年 の余裕）。`;
+    return `反応が弱い場合、年間コストの${limit}を超える損失が出る可能性がありますが、誤差の範囲内で判別できません（許容基準との差: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/年）。`;
+  }
+  if (r.floorState === "below") return `Loses more than ${limit} of annual cost if responses are weak (${ada(Math.abs(r.floorMargin))} ±${ada(r.floorCi)} ADA/yr past the limit).`;
+  if (r.floorState === "above") return `Losses stay under ${limit} of annual cost even if responses are weak (${ada(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr buffer).`;
+  return `Could lose more than ${limit} of annual cost if responses are weak, but runs are too close to call (${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr from the limit).`;
 }
 function captureContext(s) {
   const f = s.facts;
@@ -475,8 +480,8 @@ function weakSummary() {
   const designs = ranked().rows.filter(r => r.name !== null);
   const count = key => designs.filter(r => r.floorState === key).length;
   return JA
-    ? `全設計の弱い反応チェック · 大きな損失 ${count("below")}件 · 不確定 ${count("overlap")}件 · 損失ライン上回り ${count("above")}件`
-    : `Weak response across all designs · ${count("below")} with large losses · ${count("overlap")} uncertain · ${count("above")} above the loss threshold.`;
+    ? `全設計の弱い反応チェック · 大きな損失 ${count("below")}件 · 不確定 ${count("overlap")}件 · 通過 ${count("above")}件`
+    : `Weak response across all designs · ${count("below")} with large losses · ${count("overlap")} uncertain · ${count("above")} pass.`;
 }
 function rankSide() {
   const side = $("#rank-side");
@@ -528,11 +533,11 @@ function rankList(rows) {
   h("h3", {}, head, T("Ranked by net benefit", "純便益ランキング"));
   info(head, JA ? [
     "順位は「中程度の反応」で決まります。±は95%シミュレーション区間であり、僅差は別の乱数実行で入れ替わる場合があります。",
-    `「弱い反応で大きな損失」は、反応が弱いときに年間コストの${pct(NET.floor.cost_share)}超の損失が出る設計を示します（トレジャリー重み適用前）。区間が境界をまたぐ場合は不確定と表示します。警告は順位を変えません。`,
+    `「弱い反応で大きな損失」は、反応が弱いときに年間コストの${pct(NET.floor.cost_share)}を超える損失が出る設計を示します（トレジャリー重み適用前）。誤差の範囲で判別できない場合は不確定と表示します。警告は順位を変えません。`,
     "「1位と同率圏」は、1位との差が両者の誤差幅の範囲内であることを示します（多数の中から上位を選ぶ選択バイアスは未補正）。",
   ] : [
     "The medium response sets the ranking. ± shows a 95% simulation interval. Small gaps can disappear on another run.",
-    `A large loss means losing more than ${pct(NET.floor.cost_share)} of annual cost under a weak response, before treasury weighting. If the interval crosses that threshold, the loss is uncertain. Warnings do not change rank.`,
+    `“Large loss with a weak response” flags designs that lose more than ${pct(NET.floor.cost_share)} of annual cost if responses are weak (before treasury weighting). Uncertain means runs are too close to call. Warnings do not change rank.`,
     "“Tied for first” means the gap falls within the combined uncertainty of the two scores. This estimate does not account for selecting the best of many designs.",
   ], T("How to read the ranking", "順位の見方"));
   const v = state.rank;
@@ -990,8 +995,10 @@ function scoreSummary(host, s, expanded = false) {
   const score = (v, ci) => `${millions(v)}M ± ${num(ci / 1e6, 2)}M` + T(" ADA/yr", " ADA/年");
   h("div", {}, box, T("Net benefit · Medium response", "純便益 · 中程度の反応"));
   h("strong", {}, box, score(r.score, r.ci));
-  h("div", {}, box, T(`Rank ${r.rank} of ${DES.length} at current weights`, `現在の重みで${DES.length}件中${r.rank}位`)
-    + (r.ties && r.rank > 1 ? T(" · Within simulation uncertainty of first place", " · 1位とシミュレーション誤差の範囲内") : ""));
+  const custom = state.rank.pos.some(Boolean) || state.rank.treasury !== NET.treasury;
+  h("div", {}, box, T(`Rank ${r.rank} of ${DES.length}`, `${DES.length}件中${r.rank}位`)
+    + (custom ? T(" (custom weights)", "（カスタム重み）") : "")
+    + (r.ties && r.rank > 1 ? T(" · Tied for first", " · 1位と同率圏") : ""));
   if (state.scenario !== NET.score_scenario) {
     const i = D.meta.scenarios.indexOf(state.scenario);
     const { half } = Ranking.score(NET.designs[s.name], netValue(), netLoss(), 1, undefined, undefined, state.rank.treasury);
@@ -999,7 +1006,8 @@ function scoreSummary(host, s, expanded = false) {
   }
   const warning = h("details", { className: "loss-check warning-" + r.floorState }, box);
   h("summary", {}, warning, WARNING[r.floorState]);
-  h("p", { className: "small" }, warning, warningText(r));
+  const note = h("p", { className: "small" }, warning, warningText(r) + " ");
+  h("a", { href: "methods.html#ranking-by-net-benefit-rankingpy" }, note, T("Method", "計算方法"));
   if (expanded) h("p", { className: "small" }, box, T(
     "± shows the 95% simulation interval. A shared link opens the design with default settings for a new visitor.",
     "±は95%シミュレーション区間です。共有リンクから新たに開く場合は初期設定が使われます。"));

@@ -55,11 +55,11 @@
           <label>縦軸<select id="axis-y" aria-label="縦軸の指標"></select></label>
           <button type="button" class="link-btn" id="guide-btn" aria-expanded="false" aria-controls="guide"><span data-icon="help"></span>グラフの見方</button>
         </div>
-        <p class="small axis-limit"><strong>線を決めるのはこの2指標だけです。</strong> 線上の設計でも、高コスト、分裂による報酬の偏り、大きな純損失が生じる場合があります。 <span id="cost-note" hidden>わずかな配布手数料の差でも線は変わります。</span></p>
+        <p class="small axis-limit"><strong>線を決めるのは選んだ2指標だけです。</strong>線上の案でも、総合評価では不利な場合があります。<span id="cost-note" hidden>わずかな配布手数料でも線は動きます。</span></p>
         <div id="guide" class="small" hidden>
           <p>各点は「1つの報酬ルールと1つの予算（または手数料）」の組み合わせです。ひし形は無報酬ガバナンスを示します。点をクリックすると5指標すべての詳細を確認でき、左右の矢印でフロンティア上の案を順にたどれます。</p>
           <p>一方の指標を悪化させずに、もう一方を上回る案が他にないとき、その設計はパレートフロンティア上に載ります。絞り込みを変えるとフロンティアも再計算されます。線は実際に検証した点同士を結んでいるだけです。</p>
-          <p>報酬ありと無報酬は同じ乱数イベントで比較しています。95%区間はシミュレーション誤差のみを示します。分析対象の履歴ではDRepに報酬が支給されていないため、人々の反応の強さは実測ではなく仮定です。<a href="methods.html#reading-the-frontier">比較方法の詳細を見る</a></p>
+          <p>±はシミュレーション上の誤差のみを示します。過去データではDRepに報酬が支払われていないため、報酬に対する反応は実測ではなく仮定です。<a href="methods.html#reading-the-frontier">比較方法の詳細を見る</a></p>
         </div>
         <div id="scatter"></div>
         <div class="plot-key">
