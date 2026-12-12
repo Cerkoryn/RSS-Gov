@@ -35,6 +35,9 @@ publish() {
   if [[ $dest == . ]]; then
     find . -mindepth 1 -maxdepth 1 ! -name .git ! -name pr-preview -exec rm -rf {} + || return 1
     cp -R "$src"/. . || return 1
+    # The API deploys from voting/ on main. This branch contains only static pages.
+    mkdir -p voting || return 1
+    echo '{"git":{"deploymentEnabled":false}}' > voting/vercel.json || return 1
   else
     rm -rf "$dest" || return 1
     if [[ $src != - ]]; then
