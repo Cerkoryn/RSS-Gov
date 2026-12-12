@@ -152,10 +152,11 @@ function wireInfo(b, content) {
   b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
   b.addEventListener("focus", show);
   b.addEventListener("blur", hide);
-  b.addEventListener("click", (e) => { e.stopPropagation(); if (openInfo === b && tip.style.display === "block") hide(); else show(); });
+  b.addEventListener("click", (e) => { e.stopPropagation(); show(); });
 }
 addEventListener("click", () => { if (openInfo) { hideTip(); openInfo = null; } });
 addEventListener("scroll", () => { if (openInfo) { hideTip(); openInfo = null; } }, { passive: true });
+addEventListener("keydown", e => { if (e.key === "Escape") { hideTip(); openInfo = null; } });
 function setupInfo() {
   for (const b of document.querySelectorAll("button.info")) if (!b.textContent) b.textContent = "i";
   for (const b of document.querySelectorAll("button.info[data-info]")) wireInfo(b, b.dataset.info.split("||").map((s) => s.trim()));
@@ -163,6 +164,22 @@ function setupInfo() {
 
 // ---------- theme ----------
 const ICONS = {
+  arrow: "M4 12h16m-7-7 7 7-7 7",
+  left: "m15 6-6 6 6 6", right: "m9 6 6 6-6 6",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 4.7 2.5Q12 12.5 12 14m0 3h.01",
+  frontier: "M3 20V4m0 16h18M6 7l6-2 5 4 4 6M7 14h.01M12 11h.01M15 16h.01",
+  measures: "M3 5h10m4 0h4M3 12h4m4 0h10M3 19h12m4 0h2M17 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM11 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM19 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
+  rank: "M3 20h18M6 16v-5m6 5V4m6 12V8",
+  filter: "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
+  swap: "M3 7h18l-4-4m4 14H3l4 4",
+  designs: "m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5",
+  epoch: "M3 6q9-5 18 0v12q-9 5-18 0ZM3 6q9 5 18 0M3 12q9 5 18 0",
+  method: "M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h5",
+  participation: "M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20v-1a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v1M18 4q5 3 0 6m1 4q3 1 3 5",
+  tau67: "M10 3h4v4h-4Zm2 4v5M5 16v-4h14v4M3 16h4v4H3Zm14 0h4v4h-4Zm-5-4v4m-2 0h4v4h-4Z",
+  backing: "m12 2 8 3v6q0 7-8 11-8-4-8-11V5ZM8.5 11.5l2.5 2.5 5-5",
+  annual_cost_ada: "M16 9A7 7 0 1 1 2 9a7 7 0 1 1 14 0ZM9 6v6m-2-4h4m-4 2h4m8-2a7 7 0 1 1-11 11",
+  split_gain: "M12 3 1.8 21h20.4ZM12 9v5m0 3h.01",
   moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z",
   sun: "M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10Zm0-5v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
 };
@@ -197,10 +214,16 @@ function footer() {
   if (!f || !D.meta) return;
   h("span", {}, f, `Chain data to epoch ${D.meta.tip_epoch}`);
   if (D.meta.built) h("span", {}, f, `Built ${date(D.meta.built, false)}`);
-  for (const [href, label] of [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Propose a rule"]]) h("a", { href }, f, label);
+  for (const [href, label] of [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Contribute"]]) h("a", { href }, f, label);
   if (D.meta.repository) h("a", { href: D.meta.repository }, f, "Source code");
 }
 
 setupTheme();
 setupInfo();
 footer();
+
+for (const host of document.querySelectorAll("[data-icon]")) icon(host.dataset.icon, host);
+if (D.meta?.repository && $("#source")) {
+  $("#source").href = D.meta.repository;
+  $("#source").hidden = false;
+}
