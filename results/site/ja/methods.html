@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="ja" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSS-Govの仕組み</title>
+<meta name="description" content="Cardanoガバナンス報酬設計をRSS-Govがどう比較検証しているか。基本ブロック、チェーンデータ、モデル、仮定、検証結果、グラフの読み方を解説します。">
+<link rel="stylesheet" href="../site.css?v=dc7fa7352f">
+</head>
+<body>
+<nav class="site" aria-label="サイトナビゲーション">
+  <div class="inner">
+    <a class="brand" href="./index.html"><svg class="logo" viewBox="-20 -20 40 40" fill="currentColor" aria-hidden="true">
+      <g id="spoke"><circle cy="-6.3" r="3"/><circle cy="-16.5" r="2.5"/><circle cx="6.1" cy="-10.5" r="1.6"/></g>
+      <use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(120)"/>
+      <use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/>
+    </svg>RSS-Gov</a>
+    <div class="nav-pages">
+      <a class="page" href="index.html">結果</a>
+      <a class="page" href="methods.html" aria-current="page">仕組み</a>
+      <a class="page" href="propose.html">参加・提案</a>
+    </div>
+    <span class="spacer"></span>
+    <a class="lang-switch" id="lang-switch" href="../methods.html" lang="en" hreflang="en" aria-label="Switch to English" title="Switch to English">EN</a>
+    <a id="source" hidden aria-label="GitHubのRSS-Govリポジトリ" title="GitHubのソースコード" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
+    <button class="icon-btn" id="theme" type="button" aria-label="テーマを切り替え"></button>
+    <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">ウォレット接続</button>
+  </div>
+</nav>
+
+<main>
+  <div class="doc">
+    <aside class="toc" aria-label="目次">
+      <details open id="contents">
+        <summary>このページの目次</summary>
+        <div class="toc">
+<ul>
+<li><a href="#in-short">要約</a><ul>
+<li><a href="#the-five-measures-at-a-glance">5つの評価指標</a></li>
+<li><a href="#community-approvals">コミュニティ賛同（投票）</a></li>
+<li><a href="#reading-the-frontier">パレートフロンティアの読み方</a></li>
+</ul>
+</li>
+<li><a href="#the-question">問いの立て方</a></li>
+<li><a href="#how-a-simulation-works">シミュレーションの仕組み</a><ul>
+<li><a href="#one-run">1回の実行の流れ</a></li>
+<li><a href="#how-dreps-behave">DRepの行動</a></li>
+<li><a href="#how-delegators-behave">委任者の行動</a></li>
+<li><a href="#pledge">プレッジ（自己保有ADA）</a></li>
+<li><a href="#topping-up-pledge">プレッジの積み増しモデル</a></li>
+<li><a href="#how-the-five-measures-are-taken">5つの指標の計算方法</a></li>
+<li><a href="#from-runs-to-results">実行結果から統計値を求めるまで</a></li>
+</ul>
+</li>
+<li><a href="#the-axes">評価軸</a></li>
+<li><a href="#data">データ</a></li>
+<li><a href="#the-building-blocks">基本ブロック</a><ul>
+<li><a href="#every-setting-mechanismspy">全設定と計算式（mechanisms.py）</a></li>
+<li><a href="#paying-from-a-proposer-fee">提案者手数料を財源にする場合</a></li>
+<li><a href="#published-proposals">公開されている既存提案のモデル化</a></li>
+<li><a href="#what-the-settings-cannot-express">現在の設定で表せない仕組み</a></li>
+</ul>
+</li>
+<li><a href="#tier-a-static-analysis-staticpy">Tier A: 静的解析（static.py）</a></li>
+<li><a href="#tier-b-the-model-modelpy">Tier B: シミュレーションモデル（model.py）</a><ul>
+<li><a href="#what-is-fitted-and-from-what-calibratepy">過去データへの当てはめ（calibrate.py）</a></li>
+<li><a href="#validation-gate">モデル検証（バリデーションゲート）</a></li>
+<li><a href="#prospective-forecast">凍結した将来予測（プロスペクティブ予測）</a></li>
+<li><a href="#what-is-assumed-four-response-channels">仮定している4つの反応チャネル</a></li>
+</ul>
+</li>
+<li><a href="#comparing-designs-fairly-experimentpy">公平な比較の原則（experiment.py）</a></li>
+<li><a href="#ranking-by-net-benefit-rankingpy">純便益による順位付け（ranking.py）</a></li>
+<li><a href="#proposing-a-rule-or-a-new-block">新しいルールや基本ブロックの提案</a></li>
+<li><a href="#tier-c-measuring-real-reactions">Tier C: 実地パイロットで実際の反応を測る</a></li>
+</ul>
+</div>
+
+      </details>
+    </aside>
+    <article class="prose">
+      <h1 id="rss-gov">RSS-Govの仕組み<a class="headerlink" href="#rss-gov" title="Permanent link">#</a></h1>
+<p>RSS-Govは、Cardanoガバナンスのさまざまな報酬設計を「無報酬で1年間運用した場合」のシミュレーションと比較検証する研究ツールです。現在のフェーズ1では幅広いアイデアを同じ条件で比べ、今後の絞り込み検証やトレジャリー引き出しによるメインネット試験、さらには将来のプロトコル変更を検討する前の判断材料を整えています。</p>
+<p><strong>このページの読み方。</strong> 投票者やDRepの方は、まず<strong>要約</strong>と<strong>シミュレーションの仕組み</strong>を読めば数式なしで全体像をつかめます。研究者や監査担当の方は、後半の技術セクション（<a href="#the-axes">評価軸</a>、<a href="#data">データ</a>、<a href="#tier-a-static-analysis-staticpy">Tier A（静的解析）</a>、<a href="#tier-b-the-model-modelpy">Tier B（モデル）</a>、<a href="#validation-gate">モデル検証</a>、<a href="#what-is-assumed-four-response-channels">4つの行動仮定</a>、<a href="#ranking-by-net-benefit-rankingpy">純便益による順位付け</a>）へ直接進んでください。</p>
+<h2 id="in-short">要約<a class="headerlink" href="#in-short" title="Permanent link">#</a></h2>
+<p><strong>ルール</strong>は「誰に、どの計算式で支払うか」を決めます。<strong>設計（デザイン）</strong>は、そのルールにトレジャリー予算または提案者手数料を組み合わせたものです。すべてのルールを標準の予算水準（または手数料水準）すべてでテストします。報酬の対象は明示的な投票だけで、賛成・反対・棄権は同じ扱いです。投票内容の善し悪しはモデルでは判定できません。</p>
+<ul>
+<li><strong>どの設計にもトレードオフがある。</strong> 投票力に比例して支払うと、報酬で広報を行う大手DRepへ投票力が集中しやすくなります。全員に均等に支払うと、ダミーのDRepを量産するシビル攻撃を招きます。委任者に配分すると休眠ADAを呼び込める可能性がありますが、1人あたりの支給額が薄まります。DRep自身のプレッジ（自己保有ADA）を考慮しないと、自らの資産をリスクにさらさないまま大きな投票力を持つ構造を助長します。</li>
+<li><strong>チェーン履歴から分かっていること。</strong> Cardanoの過去データから、委任代表者（DRep）がいつ投票し、いつ投票を止めるか、そして報酬がない状態で委任がどう動くかを読み取れます。無報酬モデルは<a href="#validation-gate">過去8期間の履歴で精度を検証</a>しています。</li>
+<li><strong>仮定していること。</strong> Cardanoガバナンスではまだ報酬支給の実績がないため、報酬に対する行動変化は実測ではなく仮定です。DRepが投票を増やす、広報に資金を使う、自己プレッジを積み増す、委任者が利回りを追って移動する、提案者手数料で提案が減るといった反応を想定し、<a href="#what-is-assumed-four-response-channels">弱・中・強の3段階</a>と単独反応で検証しています。</li>
+<li><strong>結果の読み方。</strong> 報酬ありと無報酬のシミュレーションにはまったく同じ乱数イベントを与え、ペアごとの差分を平均します。20%から23%への上昇は <strong>+3ポイント（pt）</strong> と表記します。<code>±</code> の95%区間は乱数によるシミュレーション誤差のみを示し、実際に人々がどう反応するかの不確実性までは表しません。弱い反応でも改善が残るか、他の指標で何を失っているかを必ず確認してください。</li>
+</ul>
+<h3 id="the-five-measures-at-a-glance">5つの評価指標<a class="headerlink" href="#the-five-measures-at-a-glance" title="Permanent link">#</a></h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>指標</th>
+<th>測っている内容</th>
+<th>望ましい方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参加率</td>
+<td>終了したガバナンスアクションで、全委任ADAのうち明示的な投票に参加した割合の平均</td>
+<td>高いほど良い</td>
+</tr>
+<tr>
+<td>分散性</td>
+<td>投票力の67%超を占めるのに必要な最小DRep数（複数IDが同一運営者の可能性は別枠で検証）</td>
+<td>高いほど良い</td>
+</tr>
+<tr>
+<td>自己プレッジ</td>
+<td>DRepへの委任ADAのうち、DRep自身のプレッジで裏付けられた割合（オンチェーン推定のため暫定値）</td>
+<td>高いほど良い</td>
+</tr>
+<tr>
+<td>年間コスト</td>
+<td>トレジャリー支出か提案者手数料かを問わず、配布手数料を含めた年間総支出</td>
+<td>低いほど良い</td>
+</tr>
+<tr>
+<td>シビルリスク</td>
+<td>スナップショット試験で、1グループが複数IDへ分裂することで余分に得られる報酬シェアの最大値</td>
+<td>低いほど良い</td>
+</tr>
+</tbody>
+</table></div>
+<p>分母や集計期間の詳細は<a href="#how-the-five-measures-are-taken">各指標の計算方法</a>を参照してください。シビルリスクは「分裂する誘因の強さ」を測る指標です。グループの増収には同行する委任者への配分も含まれます。運営者個人の純利益や、実際に誰かが分裂を実行する確率を予測するものではありません。</p>
+<h3 id="community-approvals">コミュニティ賛同（投票）<a class="headerlink" href="#community-approvals" title="Permanent link">#</a></h3>
+<p>各設計の詳細画面を開くと、ウォレット署名で賛同を表明できます。選んだ設計すべてにあなたの全重量が加算されます。<strong>自分の賛同</strong>から個別の取り消しや一括消去も可能です。この非公式アンケートはシミュレーションスコアやCardanoのオンチェーンガバナンスには一切影響しません。</p>
+<ul>
+<li><strong>保有者ADA</strong>: 署名したステークキーに紐づくアドレスのADA残高（未引き出しの報酬を含む）を合算します。ステークキーのないアドレスのADAは対象外です。</li>
+<li><strong>DRep投票力</strong>: 登録済みのアクティブDRepが持つ全投票力を計上します。DRepと保有者の両方の立場で賛同できますが、同じADAが両列に重複し得るため合算はしません。</li>
+</ul>
+<p>集計時にはKoiosから最新の重みを再取得します。保有者残高は送金で変動し、DRep投票力はチェーンのエポックデータに従います。公開集計の反映には最大5分の遅れがあります。<strong>指標ごとの比較</strong>タブで各賛同列による並べ替えができます。</p>
+<p>メインネットウォレットでのメッセージ署名は無料で、ADAは移動しません。保有者賛同にはキーベースのステークアドレス、DRep賛同にはCIP-95署名が必要です。集計サービスはKoiosで重みを照会し、識別子・現在の選択・リビジョン番号を非公開ストレージに保存します（運営者は記録を閲覧できますが、公開されるのは合計値のみです）。別端末で自分の選択を確認するときは読み込み用の署名を行います。</p>
+<h3 id="reading-the-frontier">パレートフロンティアの読み方<a class="headerlink" href="#reading-the-frontier" title="Permanent link">#</a></h3>
+<p>任意の2つの指標を選びます。ある設計に対して「一方の指標を悪化させずに、もう一方を上回る別の設計」が存在しないとき、その設計は<strong>パレートフロンティア</strong>上に載ります。たとえば、コスト100万ADAで参加率を3ポイント上げる案は、同じ3ポイント増でコスト200万ADAの案より明確に優れます。一方、コスト200万ADAで4ポイント上げる案は「コストと参加率のトレードオフ」を示す別案になります。実際にフロンティア上にあるかを判断するには、無報酬ガバナンスを含む全表示案と比較する必要があります。</p>
+<p>グラフには重み付け前のペア差分推定値を使っています（内部では有効数字10桁で比較するため、丸め表示で同額に見えても配布手数料のわずかな差で区別されることがあります）。完全に同点の案はともにフロンティア上に残ります。線は実際に検証した設計同士を結ぶだけで、点と点の中間を予測するものではありません。絞り込みを変えるとフロンティアも再計算されますが、拡大表示は表示範囲を変えるだけです。わずかな差でも線が動き得るため、小さな優位差を解釈する前に必ず95%区間と5指標すべてを確認してください。</p>
+<p>日付付きのコミュニティ提案が追加されると、選択した提案の提出前と現在とで、同じ手法・絞り込み・反応シナリオのもとでのフロンティアを比較できます。新しい提案は既存点を押し出さずに新しいトレードオフ点を追加することもあります。この比較は提案集合の広がりを見るものであり、過去のモデル版を再現するものではありません。</p>
+<p><strong>純便益</strong>は、参加率・分散性・自己プレッジの改善効果をADA換算し、年間コストとシビル分裂ペナルティを差し引いたスコアです。<a href="#ranking-by-net-benefit-rankingpy">順位付け</a>は「中程度の反応」で行います。重みスライダーを動かすと再シミュレーションなしで即座に並べ替わり、絞り込みは順位を変えずに行の表示だけを制御します。</p>
+<h2 id="the-question">問いの立て方<a class="headerlink" href="#the-question" title="Permanent link">#</a></h2>
+<p>どの程度の改善が得られれば、コストや投票力の集中、シビル攻撃のリスクに見合うでしょうか。事実と仮定を混同しないよう、RSS-Govでは根拠を3つの層（Tier）に明確に分けています。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>層（Tier）</th>
+<th>答える問い</th>
+<th>根拠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. 静的解析</td>
+<td>今日のチェーン状態に適用すると誰がいくら受け取り、分裂でどれだけ得をするか</td>
+<td>チェーンデータのみ</td>
+</tr>
+<tr>
+<td>B. モデル</td>
+<td>DRepや委任者が一定の強さで反応したら1年後に何が起きるか</td>
+<td>チェーンデータ ＋ 反応の強さの仮定</td>
+</tr>
+<tr>
+<td>C. 実地検証</td>
+<td>メインネットで人々は実際にどの程度反応するか</td>
+<td>実験設計を伴うパイロット運用</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tier Aは数式を現在のチェーンに当てはめた厳密な事実です。Tier Bは条件付きの予測にすぎません。これらを実証された知見に変えられるのはTier C（実地パイロット）だけです。</p>
+<h2 id="how-a-simulation-works">シミュレーションの仕組み<a class="headerlink" href="#how-a-simulation-works" title="Permanent link">#</a></h2>
+<p>ここでは、1回のシミュレーションの中で何が起きているかを数式なしで説明します。具体的な数式や数値の根拠は後半のセクションに記載しています。</p>
+<h3 id="one-run">1回の実行の流れ<a class="headerlink" href="#one-run" title="Permanent link">#</a></h3>
+<p>1回の実行は、1つの報酬ルールのもとでの1年間（5日間 × 73エポック）のCardanoガバナンスを模擬します。出発点は現在のチェーン状態です。投票力を持つ全DRep（投票履歴と推定プレッジを含む）と、そこに委任している口座群を再現します。大口口座は1口座ずつそのまま再現し、小口口座は重み付きサンプルで代表させることで、数万行のデータで全委任口座を表現しています。その後、1エポックずつ次の6ステップを進めます。</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 402" role="img" aria-label="シミュレーションの1エポックは6つのステップで繰り返されます。残高の変動、DRepの参入と離脱、報酬の支給、DRepの反応、委任者の移動、提案への投票。その後次のエポックへ進みます。">
+  <defs>
+    <marker id="head-epoch-ja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <!-- row 1, left to right -->
+  <rect class="box" x="8" y="16" width="212" height="96" rx="10"/>
+  <rect class="hist" x="13" y="28" width="4" height="72" rx="2"/>
+  <text class="t" x="28" y="44">1  残高が変動</text>
+  <text x="28" y="68">過去データと同じ傾向で</text>
+  <text x="28" y="86">各口座の残高が増減する。</text>
+
+  <rect class="box" x="254" y="16" width="212" height="96" rx="10"/>
+  <rect class="hist" x="259" y="28" width="4" height="72" rx="2"/>
+  <circle class="react" cx="450" cy="32" r="5"/>
+  <text class="t" x="274" y="44">2  DRepの増減</text>
+  <text x="274" y="68">新規登録・引退・投票停止が</text>
+  <text x="274" y="86">過去データに沿って起きる。</text>
+
+  <rect class="box rule" x="500" y="16" width="212" height="96" rx="10"/>
+  <rect class="pay" x="505" y="28" width="4" height="72" rx="2"/>
+  <text class="t" x="520" y="44">3  ルールで支給</text>
+  <text x="520" y="68">直近で投票したDRep</text>
+  <text x="520" y="86">（一部ルールは委任者）へ支給。</text>
+
+  <!-- row 2, right to left -->
+  <rect class="box" x="500" y="172" width="212" height="96" rx="10"/>
+  <rect class="react" x="505" y="184" width="4" height="72" rx="2"/>
+  <text class="t" x="520" y="200">4  DRepが反応</text>
+  <text x="520" y="224">投票増加・プレッジ追加・</text>
+  <text x="520" y="242">広報（仮定に基づく反応）。</text>
+
+  <rect class="box" x="254" y="172" width="212" height="96" rx="10"/>
+  <rect class="hist" x="259" y="184" width="4" height="72" rx="2"/>
+  <circle class="react" cx="450" cy="188" r="5"/>
+  <text class="t" x="274" y="200">5  委任者が移動</text>
+  <text x="274" y="224">一部の口座が再委任し、</text>
+  <text x="274" y="242">大手・活発なDRepを選びやすい。</text>
+
+  <rect class="box" x="8" y="172" width="212" height="96" rx="10"/>
+  <rect class="hist" x="13" y="184" width="4" height="72" rx="2"/>
+  <circle class="react" cx="204" cy="188" r="5"/>
+  <text class="t" x="28" y="200">6  提案へ投票</text>
+  <text x="28" y="224">各DRepがそれぞれの確率で</text>
+  <text x="28" y="242">投票し、可決結果を集計。</text>
+
+  <!-- arrows -->
+  <line class="line" x1="222" y1="64" x2="250" y2="64" marker-end="url(#head-epoch-ja)"/>
+  <line class="line" x1="468" y1="64" x2="496" y2="64" marker-end="url(#head-epoch-ja)"/>
+  <line class="line" x1="606" y1="114" x2="606" y2="168" marker-end="url(#head-epoch-ja)"/>
+  <line class="line" x1="498" y1="220" x2="470" y2="220" marker-end="url(#head-epoch-ja)"/>
+  <line class="line" x1="252" y1="220" x2="224" y2="220" marker-end="url(#head-epoch-ja)"/>
+  <line class="line" x1="114" y1="170" x2="114" y2="116" marker-end="url(#head-epoch-ja)"/>
+  <text class="n" x="124" y="147">次のエポックへ</text>
+
+  <!-- what is measured -->
+  <rect class="box" x="8" y="290" width="704" height="70" rx="10"/>
+  <text x="24" y="311"><tspan class="t" style="font-size:12px">各ステップでの計測:</tspan> 参加率はステップ6の全提案で計測。分散性と自己プレッジは毎エポック末に計測。</text>
+  <text x="24" y="330">コストはステップ3の支給額と配布手数料から算出します。</text>
+  <text x="24" y="349">シビルリスクはシミュレーションせず、今日のチェーン状態とルールから厳密に計算します。</text>
+
+  <!-- legend -->
+  <rect class="hist" x="8" y="382" width="14" height="6" rx="2"/>
+  <text class="n" x="28" y="388">過去履歴に当てはめた動き</text>
+  <rect class="pay" x="196" y="382" width="14" height="6" rx="2"/>
+  <text class="n" x="216" y="388">検証対象の報酬ルール</text>
+  <rect class="react" x="356" y="382" width="14" height="6" rx="2"/>
+  <text class="n" x="376" y="388">報酬に対する仮定の反応</text>
+  <circle class="react" cx="536" cy="385" r="5"/>
+  <text class="n" x="547" y="388">反応によって変化する部分</text>
+</svg>
+</figure>
+
+<p><em>凡例の色分けは、無報酬の過去履歴に当てはめた部分、検証対象の報酬ルール、報酬に対する仮定の反応を示しています。すべての行動反応をオフにすると、報酬ありの実行は無報酬と完全に一致します。</em></p>
+<h3 id="how-dreps-behave">DRepの行動<a class="headerlink" href="#how-dreps-behave" title="Permanent link">#</a></h3>
+<p><strong>報酬がない場合</strong>、DRepの行動はすべて過去履歴に沿います。</p>
+<ul>
+<li><strong>投票。</strong> 各DRepは自身の履歴から学習した投票確率を持ちます。最近の投票ほど重く扱い、履歴の短いDRepは同じ規模帯の典型的な投票率に引き寄せます。ガバナンスアクションは過去の実際の提案を10エポック単位の塊でランダム再生するため、繁忙期や閑散期の波がそのまま再現されます。注目度の高い提案では全DRepの投票確率が上がります。投票するかは重み付きコイントスで決め、賛成・反対・棄権の比率は元の実績配分に従います（DRepの意見そのものは予測しません）。</li>
+<li><strong>投票の停止。</strong> 参加率の自然低下を近似するため、一部のDRepは登録を維持したまま永久に投票を止めます。規模の小さいDRepほど停止しやすい傾向があります。この当てはめは復帰や提案構成の変化も含めた純減を測っており、個別に誰が引退するかを特定するものではありません。</li>
+<li><strong>直近投票率。</strong> 報酬ルールは直近12エポックに終了した提案に対する投票割合を参照します。投票を止めたDRepは12エポック以内に報酬が0になります。</li>
+<li><strong>新規参入と引退。</strong> 新規DRepは過去のペースで登録し、最近の新規DRepの実績から委任量・投票傾向・プレッジを抽出します（その委任は他DRepからの奪取ではなく新規流入として扱います）。引退（登録解除）も過去ペースで起き、実際に引退したDRepに近い規模のDRepが選ばれ、残された委任者は再選択するまで未委任状態になります。</li>
+</ul>
+<p><strong>報酬がある場合</strong>、各反応の強さが0より大きいときだけ、以下の変化が起きます。どの反応も毎エポック時点の報酬額から計算し直し、単独で自己増幅しない設計です。</p>
+<ul>
+<li><strong>投票の増加</strong>（<code>drep_response</code>）。DRepはフル投票時に見込める1票あたり平均報酬と、1票の労力コスト（50 ADAと設定）を比べて投票確率を引き上げます。たとえば「中」の強さでは、普段50%投票するDRepが1票50 ADAなら約59%、1票450 ADAなら約76%まで上がります。報酬を倍にしても効果は倍にはなりません。下限未満や上位除外で支給対象外のDRepには誘因が働かないため行動は変わりません。また、投票意欲が高まるのと同じ倍率の逆数で投票停止確率が下がります（この連動を外すストレステストも別途実施しています）。</li>
+<li><strong>根拠（Rationale）の公開</strong>（同じ強さ）。根拠公開ボーナスがあるルールでは、労力コストを100 ADAとして同様の反応が働きます。</li>
+<li><strong>新規登録の増加</strong>（同じ強さ）。新規DRep候補が、全提案に投票する労力と期待報酬を比べ、報酬が高いほど登録しやすくなります（過去ペースの最大8倍まで）。最低プレッジ条件があるルールでは、その条件を満たす候補だけが増えます。プレッジ保有待機期間がある場合は、待機中はプレッジ0扱い、待機後は満額扱いとして残り期間で平均して判断します。</li>
+<li><strong>広報による委任獲得</strong>（<code>reinvest_response</code>）。DRepが報酬を広告・ツール・人件費に使うことで委任者から選ばれやすくなります。「中」の強さでは、年間維持コスト相当の報酬を得ると選ばれる確率が15%上がります。投票力比例のルールでは大手DRepほど多く受け取るため、投票力集中を強める要因になります。</li>
+<li><strong>プレッジの追加</strong>（<code>pledge_response</code>）。プレッジ連動ルールでの挙動は後述します。</li>
+</ul>
+<h3 id="how-delegators-behave">委任者の行動<a class="headerlink" href="#how-delegators-behave" title="Permanent link">#</a></h3>
+<p><strong>報酬がない場合</strong>:</p>
+<ul>
+<li><strong>残高の変動。</strong> 各口座の残高はエポックごとに少しずつ増減します。DRep委任総額と常時棄権（Always-Abstain）総額も過去実績と同程度に揺れ動きます。平均するとDRep委任総額は横ばい、常時棄権は徐々に減速しつつ増加します。</li>
+<li><strong>大半の口座は動かない。</strong> 各エポックで再委任する口座はごく一部で、現在の委任継続期間から移動確率を推定しています。10万ADA以上の大口口座には専用の移動率を当てます。DRep自身の口座は引退まで動きません。</li>
+<li><strong>移動先の選択。</strong> 移動する口座は最近の移動比率に従って常時棄権・不信任・DRepのいずれかを選びます。DRepを選ぶ際は「規模が大きく、よく投票するDRep」を好みます。この選好は過去履歴に当てはめてあるため、報酬で投票が増えたDRepに委任が集まる効果は仮定ではなく履歴からの推定です。</li>
+</ul>
+<p><strong>報酬がある場合</strong>（<code>delegator_response</code>）、委任者へ報酬を配るルールでのみ、委任者は2つの経路で利回りを追います。第一に、標準的な支給DRepより低い利回りしか得ていない口座は移動しやすくなります（「中」では年利差1ポイントで約1.3倍、最大10倍まで）。第二に、移動先は利回りの高いDRepほど選ばれやすくなります（「中」では年利1ポイントで約1.3倍）。ステークプールで観測された上限（年利3ポイント）まではそのまま反応し、それを超える極端な高利回りでは対数的に鈍化させます（「中」で年利3ポイントは2.3倍、10ポイントは6.4倍、50ポイントは25倍）。固定枠を分け合うルールでは流入が増えるほど利回りが薄まるため、移動者を小さなバッチに分けて途中で利回りを再計算します。</p>
+<p>委任者はDRep本人への報酬額そのものには反応せず、DRepが報酬で買った広報効果を通じてのみ影響を受けます。</p>
+<h3 id="pledge">プレッジ（自己保有ADA）<a class="headerlink" href="#pledge" title="Permanent link">#</a></h3>
+<p>本サイトでは2つの言葉を厳密に区別します。<strong>投票力</strong>はDRepに委任された全ADA（自己分を含む）を指し、<strong>プレッジ</strong>はそのうちDRep自身が所有している分を指します（ステークプール運営者のプレッジと同じ発想で、「ステーク」という言葉はプール用に残しています）。</p>
+<p>CardanoのレジャーにはDRepプレッジという概念がないため、シミュレーションではオンチェーンで追跡できる口座（登録トランザクションの支払元と、メタデータ記載の受取アドレス）を使います。</p>
+<ul>
+<li>そのうち<strong>自身のDRepに委任されている分</strong>を<strong>プレッジ</strong>とします。</li>
+<li>委任先を問わずそれら口座の合計残高を<strong>保有残高（holdings）</strong>とし、プレッジ追加の上限計算にのみ使います。</li>
+<li><strong>他者から委任されたADA</strong>は投票力であり、プレッジには含めません。</li>
+</ul>
+<p><strong>チェーンデータだけでは見えないもの。</strong> 小規模DRepの多くは自分のウォレットから自分に委任しているため追跡が機能しますが、大手DRepの多くは少額の運用ウォレットから登録・投票を行っており、本体や組織の保有ADAがオンチェーンで紐づきません。他者の大口委任者をDRep本人とみなすこともできません（財団の委任プログラムやステーキング事業者の顧客資産が混ざるため）。回帰推定なども試しましたが偏りが大きく不採用としました。</p>
+<p>そのため、追跡できない保有分は仮定パラメータ <code>untraced_wealth_share</code> として扱います。DRepの保有残高は少なくとも開始時投票力の一定割合（弱0%、中0.1%、強1%）はあると仮定します。投票力1億ADAのDRepなら、中設定で最低10万ADAの保有余力があるとみなします。ただし開始時のプレッジ自体は追跡できた額（下限値）のまま変えません。実際のパイロットではDRepが口座を署名申告することで自己ADAが顕在化します。</p>
+<p>プレッジはルール内で次の3通りに使えます。</p>
+<ol>
+<li><strong>最低プレッジ</strong>（<code>min_pledge_ada</code>）: これ未満のDRepとその委任者を対象外にする。</li>
+<li><strong>プレッジソフトキャップ</strong>（<code>pledge_leverage</code>、倍率 <code>L</code>）: <a href="https://cips.cardano.org/cip/CIP-0050">CIP-50</a> と同じく、報酬計算に含める投票力を <code>L × プレッジ</code> までに制限します。<code>L = 2</code> なら、投票力1,000万ADA・プレッジ100万ADAのDRepは200万ADA相当として報酬計算されます（投票力自体は1,000万ADAのまま）。<code>L = 1</code> では実質的にプレッジ額のみで配分されます。グリッド設計では <code>L = 1</code> と <code>L = 2</code> を両方試し、提案フォームでは1〜10,000を指定できます。</li>
+<li><strong>プレッジハードキャップ</strong>（<code>hard_cap</code>）: 投票力自体を <code>L × プレッジ</code> に制限します。レジャー変更と憲法改正が必要であり、現在追跡できるプレッジが非常に小さいため、ハードキャップ案は <code>L = 1,000</code> で試算しています。</li>
+</ol>
+<p>このほか、<strong>プレッジ連動の報酬枠</strong>（<code>pledge_rate</code>）では投票したプレッジ総額に対する年率上限までしか支給せず、余剰を未支出とします。また<strong>保有待機期間</strong>（<code>pledge_hold_epochs</code>、Nエポック）を設けると、直近Nエポックの境界すべてで継続保有していた最小プレッジのみを有効とします。追加分はNエポック待機し、引き出し分は即座に減額されます。</p>
+<h3 id="topping-up-pledge">プレッジの積み増しモデル<a class="headerlink" href="#topping-up-pledge" title="Permanent link">#</a></h3>
+<p>プレッジ連動ルールで <code>pledge_response &gt; 0</code> のとき、各DRepは毎エポック次の手順でプレッジ増減を判断します。</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 262" role="img" aria-label="プレッジ連動ルールでDRepが各エポックにプレッジを追加する手順。不足分を計算し、シナリオに応じた一歩分を取り、保有上限で止め、最低利回りを上回るなら追加します。そうでなければ追加せず、採算が合わなくなった追加分を少しずつ引き出します。">
+  <defs>
+    <marker id="head-topup-ja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="8" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="20" y="42">1  不足分を計算</text>
+  <text x="20" y="66">自分の投票力が</text>
+  <text x="20" y="84">すべて算入されるのに</text>
+  <text x="20" y="102">必要なプレッジ額から</text>
+  <text x="20" y="120">現在額を引く。</text>
+
+  <rect class="box" x="189" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="201" y="42">2  今エポックの歩幅</text>
+  <text x="201" y="66">不足分のうち、</text>
+  <text x="201" y="84">シナリオ設定に沿った</text>
+  <text x="201" y="102">小さな割合をとる</text>
+  <text x="201" y="120">（中では1年で4分の1）。</text>
+
+  <rect class="box" x="370" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="382" y="42">3  資金上限の確認</text>
+  <text x="382" y="66">保有残高（追跡分または</text>
+  <text x="382" y="84">投票力の一定割合）の</text>
+  <text x="382" y="102">上限倍率で頭打ち:</text>
+  <text x="382" y="120">弱2× / 中5× / 強7×。</text>
+
+  <rect class="box" x="551" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="563" y="42">4  採算が合うか</text>
+  <text x="563" y="66">年間増収が追加ADAの</text>
+  <text x="563" y="84">10%・5%・2%以上か</text>
+  <text x="563" y="102">確認する。ハードキャップ</text>
+  <text x="563" y="120">では投票力維持のため省略。</text>
+
+  <line class="line" x1="170" y1="85" x2="186" y2="85" marker-end="url(#head-topup-ja)"/>
+  <line class="line" x1="351" y1="85" x2="367" y2="85" marker-end="url(#head-topup-ja)"/>
+  <line class="line" x1="532" y1="85" x2="548" y2="85" marker-end="url(#head-topup-ja)"/>
+  <line class="line" x1="631" y1="156" x2="631" y2="190" marker-end="url(#head-topup-ja)"/>
+  <text class="n" x="639" y="178">はい</text>
+  <path class="line" d="M585 156 V172 H178 V190" marker-end="url(#head-topup-ja)"/>
+  <text class="n" x="186" y="186">いいえ</text>
+
+  <rect class="box yes" x="370" y="194" width="341" height="56" rx="10"/>
+  <text class="t" x="384" y="217">その分をプレッジに追加する。</text>
+  <text x="384" y="237">追加ADAは自己プレッジ兼投票力として機能する。</text>
+
+  <rect class="box" x="8" y="194" width="341" height="56" rx="10"/>
+  <text class="t" x="22" y="217">このエポックでは追加しない。</text>
+  <text x="22" y="237">採算割れになった追加プレッジを少しずつ引き出す。</text>
+</svg>
+</figure>
+
+<ol>
+<li><strong>不足分の算出。</strong> 自分の投票力（上限キャップがある場合はその上限）をすべて報酬計算に含めるのに必要なプレッジから現在額を引きます。不足がなければ追加しません。</li>
+<li><strong>1エポックの歩幅。</strong> 期間全体で不足分の <code>pledge_response</code>（中設定で4分の1）を埋めるペースで今エポックの追加幅を決めます。</li>
+<li><strong>資金上限の確認。</strong> プレッジ総額は保有残高（追跡分、または投票力の <code>untraced_wealth_share</code> の大きい方）の <code>pledge_wealth_multiple</code> 倍を上限とします。暗号資産保有者調査（金融資産に占める暗号資産比率の中央値・分布）を踏まえ、弱2倍・中5倍・強7倍に設定しています。</li>
+<li><strong>採算確認。</strong> 追加によって増える年間報酬が、追加ADAの <code>pledge_min_return</code>（弱10%、中5%、強2%）以上あるときだけ追加します。ハードキャップでは投票力維持のためこの条件を省略します。保有待機期間がある場合は、待機後に報酬を受け取れる残り期間分で採算を判定します。</li>
+<li><strong>引き戻し。</strong> 追加しなかったエポックでは、期間中に追加したプレッジの利回りが <code>pledge_min_return</code> を下回っていれば、同じペースで少しずつ引き出します（開始時の元プレッジは引き出さず、ハードキャップでも維持します）。</li>
+</ol>
+<p><strong>会計上の簡略化。</strong> 開始時プレッジは固定のまま紐づき口座残高が変動すること、自己プレッジ比率は委任総額で上限切りすること、積み増し判断では自身の追加による投票力増分を近似していること、既存DRepの投票誘因では直接報酬のみを見ていることなどの簡略化があります。また最低プレッジ未満のDRepが基準を満たすために買い増す動きはモデル化していないため、最低プレッジルールの対象者数は控えめに出る傾向があります。</p>
+<h3 id="how-the-five-measures-are-taken">5つの指標の計算方法<a class="headerlink" href="#how-the-five-measures-are-taken" title="Permanent link">#</a></h3>
+<p>5指標のうち4つはシミュレーション結果、5つ目（シビルリスク）は現在のスナップショットに対する厳密計算です。</p>
+<ol>
+<li><strong>参加率（<code>participation</code>）。</strong> 期間中に終了した各アクションについて、投票したDRep（賛成・反対・棄権）の投票力合計を「全委任ADA（DRep委任＋常時棄権＋不信任＋引退DRepに残った分）」で割り、全アクションで平均します。分母に常時棄権を含むため、常時棄権から投票DRepへADAが移ると参加率が上がります。</li>
+<li><strong>分散性（<code>tau67</code>）。</strong> 各エポック末にDRepを投票力順に並べ、合計が全DRep投票力（ハードキャップ適用後）の67%を超えるのに必要な最小人数を数え、プログラム後半の平均をとります。67%は<a href="https://developers.cardano.org/docs/governance/cardano-governance/governance-actions/">トレジャリー引き出しのDRep可決基準</a>に由来します（実際の可決にはアクティブ投票ステーク基準と憲法委員会の承認も必要です）。</li>
+<li><strong>自己プレッジ（<code>backing</code>）。</strong> 各エポック末に各DRepの <code>min(委任額, プレッジ)</code> を合計し、全DRepへの委任総額で割って後半を平均します。あるDRepの余剰プレッジで別DRepの不足を穴埋めはできません。</li>
+<li><strong>年間コスト（<code>annual_cost_ada</code>）。</strong> DRepと委任者への総支給額に、1件あたり約0.002 ADAの配布手数料（<code>payout_fee_ada</code>）を加えて年換算します。未支出の予算はコストに計上しません。</li>
+<li><strong>シビルリスク（<code>split_gain</code>）。</strong> 今日のチェーン状態とルールから計算した、テスト対象分裂パターンにおけるグループ追加報酬シェアの最大値です（<a href="#tier-a-static-analysis-staticpy">Tier A</a>参照）。</li>
+</ol>
+<h3 id="from-runs-to-results">実行結果から統計値を求めるまで<a class="headerlink" href="#from-runs-to-results" title="Permanent link">#</a></h3>
+<p>各ルールを多数の乱数シードで実行します。シード番号1ではすべてのルールと無報酬ガバナンスがまったく同じ外的イベント（終了する提案、新規DRep候補、口座移動・投票の乱数）を経験します。そのためペアごとの差をとることで乱数ノイズを大幅に抑えられます。全シードの平均差分と95%区間を、弱・中・強の3シナリオで算出します。3シナリオすべてで同じ方向に有意な結果が出れば、行動仮定の強さに左右されにくい頑健な効果と判断できます。</p>
+<h2 id="the-axes">評価軸<a class="headerlink" href="#the-axes" title="Permanent link">#</a></h2>
+<p>目的領域ごとに1つの指標を置いています。「意思決定の質」はオンチェーンで観測できず主観的になるため除外しています。「提案可決率」も1年間に終了する提案数が少なく設計間の差を判別できないため評価軸には含めていません（モデル内部では可決判定を模擬し、過去検証で <code>supported_ratified</code> として確認しています）。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>領域</th>
+<th>指標（<code>config.yaml</code> 名）</th>
+<th>望ましい方向</th>
+<th>層</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参加率</td>
+<td>常時棄権・不信任を含む全委任ADAのうち明示的投票を行う割合（<code>participation</code>）</td>
+<td>高いほど良い</td>
+<td>B</td>
+</tr>
+<tr>
+<td>分散性</td>
+<td>DRep投票力の67%超を占める最小DRep数（<code>tau67</code>）</td>
+<td>高いほど良い</td>
+<td>B</td>
+</tr>
+<tr>
+<td>自己プレッジ</td>
+<td>DRepへの委任ADAのうち自己プレッジで裏付けられた割合: Σ min(delegated, pledge) / Σ delegated（<code>backing</code>）</td>
+<td>高いほど良い</td>
+<td>B（オンチェーン初期値）</td>
+</tr>
+<tr>
+<td>コスト持続性</td>
+<td>予算または手数料からの年間支出＋配布手数料（<code>annual_cost_ada</code>）</td>
+<td>低いほど良い</td>
+<td>B</td>
+</tr>
+<tr>
+<td>シビル耐性</td>
+<td>静的分裂試験における最大グループ追加報酬シェア（<code>split_gain</code>）</td>
+<td>低いほど良い</td>
+<td>A</td>
+</tr>
+</tbody>
+</table></div>
+<p>各指標には <code>config.yaml</code> で<strong>有意差の基準（<code>meaningful</code>）</strong>を定めています。統計的に0と異なってもこの基準未満の変化は「実質的に無報酬と同じ」と扱い、基準以上かつ95%区間が0をまたがない場合のみ改善または悪化と判定します。</p>
+<h2 id="data">データ<a class="headerlink" href="#data" title="Permanent link">#</a></h2>
+<p><code>rss-gov data pull</code> は公開Koios APIからガバナンスアクションと公式集計、全投票、エポック508以降の各エポックのDRep投票力、DRep証明書、プロトコルパラメータ、トレジャリー残高、現在の全委任口座を取得し、<code>data/</code> にParquet形式で保存します。</p>
+<p>常時棄権（約20万口座）など5,000口座を超える委任リストについては、10万ADA以上の全口座（全委任ADAの約90%をカバー）を漏れなく取得し、それ未満は均等間隔のサンプルページに重みを付けて代表させています。</p>
+<p><strong>DRepプレッジの推定データ。</strong> 登録トランザクションの支払元口座とメタデータの受取アドレスを取得し、重複を除いて合算しています。そのうち自身のDRepに委任されている分のみをプレッジとして計上します。未追跡口座の見落としや第三者による登録代行などの誤差が両方向にあるため、桁感の把握には有用でも実際の支給判定には使えません。実運用ではDRep鍵による署名付き口座申告が必要です。</p>
+<p>生ページはキャッシュされ、各テーブルのハッシュは <code>manifest.json</code> と <code>calibration.json</code> に記録されます。</p>
+<h2 id="the-building-blocks">基本ブロック<a class="headerlink" href="#the-building-blocks" title="Permanent link">#</a></h2>
+<p>すべての設計は「ルール × 予算（または手数料）」で構成されます。サイトではルールを次のような平易な文章に自動変換して表示します。</p>
+<blockquote>
+<p>財源は年間500万ADAです。直近の提案の70%以上に投票したDRepが対象です。投票力上位30人のDRepは対象外です。報酬の20%をDRepへ投票力（自己プレッジと同額までを上限に計算）に比例して配分します。残りの80%は対象DRepの委任者へDRep枠と同じ方式で配分します（ただし上位70人のDRepの委任者は対象外）。</p>
+</blockquote>
+<p>ルールは3つの系統から集められ、すべて同等に評価されます（<code>designs.py</code>）。</p>
+<ul>
+<li><strong>グリッド（<code>designs.grid</code>）</strong>: 最低投票率70%、上位除外（なし / 10人 / 30人）、対象人数上限（均等配分時のみ全対象 / 次100人）、DRep配分方式（均等 / 投票力比例 / プレッジ連動 <code>L=1, 2</code>）、委任者配分（0% / 50% / 80%）、委任者の上位除外（なし / 上位70人除く）の全組み合わせ。</li>
+<li><strong>アイデア（<code>designs.ideas</code>）</strong>: 単純な基準案、既存の論文・フォーラム・CIP提案、グリッド最上位案から1要素だけ変えた検証案（効果が薄かった案も含めて記録）。</li>
+<li><strong>コミュニティ提案（<code>results/proposals/</code>）</strong>: 外部から提出されたルール。</li>
+</ul>
+<p>すべての予算ルールは年間100万〜2,000万ADAの5水準すべてで実行し、手数料ルールは1件あたり1,000・5,000・10,000 ADAの3水準で実行します。同一設定の重複ルールは1回だけ実行します。</p>
+<h3 id="every-setting-mechanismspy">全設定と計算式（<code>mechanisms.py</code>）<a class="headerlink" href="#every-setting-mechanismspy" title="Permanent link">#</a></h3>
+<p><strong>報酬の対象は明示的な投票のみです。</strong> 賛成・反対・棄権は同等に扱い、未投票や単なる登録・委任保有には1 lovelaceも支払いません。各エポックにおけるDRepの重みは次の式で計算します。</p>
+<pre><code>eligible × rank × size^alpha × vote_rate × (1 + bonus × rationale_share)
+</code></pre>
+<p>ここで <code>vote_rate</code> は直近12エポックの終了提案に対する投票率、<code>size</code> は <code>cap_ada</code> と <code>L × プレッジ</code> で上限切りした投票力（または <code>basis: delegators</code> のときは委任者数）です。</p>
+<ul>
+<li><code>eligible</code>: 最低投票力（<code>min_power_ada</code>）、最低投票力シェア（<code>min_share</code>）、最低委任者数（<code>min_delegators</code>）、最低プレッジ（<code>min_pledge_ada</code>）、最低投票率（<code>activity_gate</code>）を判定します。</li>
+<li><code>rank</code>: 上位K人の除外（<code>k_exclude</code> または投票力シェア指定 <code>skip_share</code>）、除外上位への減額率（<code>top_weight</code>）、次のN人のみ対象（<code>n_pay</code>）、未投票時の繰り下げ（<code>roll_down</code>）を処理します。上位を完全除外する場合でも、適格者がいる限り少なくとも除外人数（または <code>min_paid</code>）と同じ人数には支給する下限保証があります。</li>
+<li><code>equal_share</code>: DRep枠のうちこの割合を投票率のみで均等配分します。</li>
+<li><code>per_vote_ada</code>: 1票あたりの固定上限額（<code>alpha</code>, <code>delegator_share</code>, <code>equal_share</code>, <code>rationale_bonus</code> がすべて0の場合のみ有効）。予算は上限となり余剰は未支出になります。</li>
+<li><code>max_award_share</code>: 1人のDRepへの上限シェア。超過分は他者に回さず未支出とします。</li>
+<li><strong>委任者配分（<code>delegator_mode</code>）</strong>: 同じDRepの委任者間は常に委任ADA比例です（口座分割による悪用を防ぐため）。DRep間の枠配分は <code>passthrough</code>（DRep報酬連動）、<code>flat</code>（全対象DRep一律利回り）、<code>per_drep</code>（計算投票力の <code>delegator_alpha</code> 乗）の3方式があり、<code>delegator_k_exclude</code>（上位K人の委任者除外）と <code>delegator_yield_cap</code>（一律利回りのk倍上限）を組み合わせられます。</li>
+</ul>
+<p><strong>配布方式の前提。</strong> すべてのシミュレーションは <a href="https://cips.cardano.org/cip/CIP-159">CIP-159</a> の報酬口座への直接入金（最小UTxO不要・請求操作不要、1件あたり約40バイト・約0.002 ADAの手数料）が有効である前提で計算しています。<code>pilot_testable</code> はCIP-159以外に追加のハードフォークを必要としない設計を示します。</p>
+<p><strong>憲法上の留意点。</strong> <a href="https://github.com/IntersectMBO/cardano-constitution">Cardano憲法</a>第2条第4項はDRepに「委任されたlovelace数と等しい投票力」を定めており、投票力自体を制限するハードキャップには憲法改正とハードフォークが必要です。また同項はDRepによる報酬の公開義務と「DRep選出の対価としてADA保有者に報酬を提供すること」の禁止を定めています。本モデルではDRepではなくプログラム自体が委任者に支払う形をとりますが、憲法適合性の判断はシミュレーションではなく憲法委員会の役割です。第7項のトレジャリー引き出し要件（管理者明記、独立監査費用、返還規定、純増上限など）の事務費用は本試算に含めていません。</p>
+<h3 id="paying-from-a-proposer-fee">提案者手数料を財源にする場合<a class="headerlink" href="#paying-from-a-proposer-fee" title="Permanent link">#</a></h3>
+<p><code>fee_ada</code> は予算の代わりに、終了した各ガバナンスアクションのデポジットの一部を手数料として徴収し報酬財源に充てる方式です（<a href="https://github.com/cardano-foundation/CIPs/pull/1117">CIP PR #1117</a> の考え方）。現在は全額返還されるためハードフォークが必要（<code>pilot_testable: false</code>）です。</p>
+<p>手数料収入は提案が終了するエポックに集中して入りますが、行動モデルはDRepや委任者が期待する平均フローに反応するよう設計しています。また手数料は提案コストを上げるため、10,000 ADAごとに提案数が半減すると仮定しています（<code>assumptions.fee_halving_ada</code>）。1,000 ADAで約7%、5,000 ADAで約29%、10,000 ADAで約50%の提案が抑止される計算です。過去の年約85件ペースから試算すると、これら3水準の年間財源は約8万・30万・43万ADAとなり、予算案の最小額（100万ADA）より小規模になります。</p>
+<p>予算は全ADA保有者が共有するトレジャリーから支払うのに対し、手数料は制度を利用する提案者が支払う<a href="https://en.wikipedia.org/wiki/Benefit_principle">受益者負担の原則</a>に従います。順位計算ではトレジャリー1 ADAにプレミアム（初期値1.2）を掛け、手数料1 ADAを1.0として扱います。ただし手数料によって有益な提案が見送られる社会的損失はスコアに計上していません。そのためサイトとレポートでは、年間で見送られると見込まれる提案数と、プラスの純便益を相殺する1提案あたりの損失分岐額を併記しています。</p>
+<h3 id="published-proposals">公開されている既存提案のモデル化<a class="headerlink" href="#published-proposals" title="Permanent link">#</a></h3>
+<p>各項目は本ツールの設定で表現できる最も近いルールであり、元提案の完全な複製ではありません。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>アイデア名</th>
+<th>ルールの概要</th>
+<th>出典</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>middle_out</code></td>
+<td>上位10人を除外し、次の100人に均等配分</td>
+<td><a href="https://github.com/Cerkoryn/ExcludeKPayN/blob/main/paper.md">ExcludeKPayN</a></td>
+</tr>
+<tr>
+<td><code>exclude_k_pay_n</code></td>
+<td>上位10人を除外し、次の200人に1票10 ADA（繰り下げあり）</td>
+<td>ExcludeKPayN（提案単位形式）</td>
+</tr>
+<tr>
+<td><code>top_m_equal</code>, <code>top_m_proportional</code></td>
+<td>上位100人に均等配分または投票力比例配分</td>
+<td><a href="https://docs.google.com/document/d/1_uadn9Ord3mAYQGWHQySR73CQciVk2YNc5rt8npJ6Aw">IO Research, Reward Schemes for DReps in Voltaire</a>（1a, 2a）</td>
+</tr>
+<tr>
+<td><code>threshold_k</code></td>
+<td>全投票力の1/k（k=100）以上を持つDRepに枠の1/kずつ支給（残額未支出）</td>
+<td><a href="https://arxiv.org/abs/2406.10525">Birmpas et al., FC 2025</a> Threshold(k) / IO Research 1b</td>
+</tr>
+<tr>
+<td><code>threshold_k_proportional</code></td>
+<td>上記と同じ対象DRepに投票力比例配分</td>
+<td>Birmpas et al. 2 / IO Research 2b</td>
+</tr>
+<tr>
+<td><code>equal_plus_power</code></td>
+<td>半分を均等、半分を投票力比例</td>
+<td><a href="https://github.com/cardano-foundation/CIPs/pull/1117">CIP PR #1117</a> ハイブリッド型</td>
+</tr>
+<tr>
+<td><code>top_haircut</code></td>
+<td>投票率70%・委任者10人以上の比例配分、上位20人は25%に減額</td>
+<td><a href="https://forum.cardano.org/t/lessons-in-decentralized-governance-what-cardano-can-learn-from-dao-incentive-models/154264">Cardanoフォーラム: DAOインセンティブモデル</a>（実験1）</td>
+</tr>
+<tr>
+<td><code>top_100_gated</code></td>
+<td>投票率70%以上の上位100人に均等配分</td>
+<td>Optimism上位100報酬（<a href="https://forum.scroll.io/t/delegate-incentive-programs-daostar-research/470">DAOstar調査</a>）</td>
+</tr>
+<tr>
+<td><code>delegators_first</code></td>
+<td>90%を投票率70%以上DRepの委任者へ一律利回り、DRepは比例（上限10%）</td>
+<td>ENS型配分（同フォーラム投稿）</td>
+</tr>
+<tr>
+<td><code>delegator_count_sqrt</code></td>
+<td>委任者数の平方根で配分（1人上限5%）</td>
+<td>同フォーラム投稿（実験4）</td>
+</tr>
+<tr>
+<td><code>pledge_soft_cap</code>, <code>pledge_hard_cap</code></td>
+<td>投票力をプレッジのL倍まで計算（ソフト）、または1,000倍に制限（ハード）</td>
+<td>ステークプール報酬（<a href="https://arxiv.org/abs/1807.11218">Brünjes et al.</a>）および <a href="https://cips.cardano.org/cip/CIP-0050">CIP-50</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-the-settings-cannot-express">現在の設定で表せない仕組み<a class="headerlink" href="#what-the-settings-cannot-express" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>投票の賛否に応じた報酬</strong>: 多数派への報酬（<a href="https://arxiv.org/abs/2610.07959">Beccuti &amp; Schneider</a>）や予測市場型スコアなど。モデルには「正解の票」がないため同調圧力しか測れません。</li>
+<li><strong>主観的な質の評価</strong>: ピアレビューや遡及報酬、委任者レーティングなど。オンチェーンで自動計算できません。</li>
+<li><strong>同一運営者による複数DRepの紐づけ</strong>: チェーン上に本人確認がないため識別できません。</li>
+<li><strong>特殊な委任者インセンティブ</strong>: 保有期間加重、常時棄権離脱の一時ボーナス、委任者1人あたり上限、参加率連動の総枠拡大など。口座ごとの均等配分はウォレット分割を直接報いるため意図的に除外しています。</li>
+<li><strong>全員への基本額＋上位m人への上乗せ</strong>（IO Research案3）: 現在の仕組みは全体に対して単一の適格条件を適用します。</li>
+</ul>
+<h2 id="tier-a-static-analysis-staticpy">Tier A: 静的解析（<code>static.py</code>）<a class="headerlink" href="#tier-a-static-analysis-staticpy" title="Permanent link">#</a></h2>
+<p>行動変化を一切仮定せず、現在の実DRepスナップショットにルールを適用します。対象DRep数、最大支給額、上位10人の集中度、対象委任口座数、ハードキャップ後の残存投票力に加え、2つのシビル分裂テストを計算します。</p>
+<p><strong>外部者の分裂テスト。</strong> 現在最大の委任口座と同額の自己ADAを持つ外部者が、1人の誠実なDRepとして参加する場合と、2〜5,000体のダミーDRepに均等分裂する場合を比べます。各ダミーはデポジットを払い、全提案に根拠付きで投票し、必要数の最低残高口座に分割し、全額を自己プレッジとして計上します。順位除外の崖があるルールでは、1人でもあえて全額を入れず除外ライン直下に抑える方が得になるため、誠実な1人の最適値と分裂後の最大値を比較し、その超過分のみをシビル利得とします。</p>
+<p><strong>既存DRepの分裂テスト。</strong> 投票力順に全既存DRepを対象とし、2・5・10・20体への均等分裂を検証します。分裂前後とも全投票・根拠付きとし、投票力・追跡プレッジ・委任者が均等に同行すると仮定します。これはスナップショット上の構造的な誘因を測る計算であり、個別のDRepの意図を示すものではありません。</p>
+<p><strong>誰の利得を測るか。</strong> スコアに使う <code>split_gain</code> は、外部者の超過シェアと既存DRepグループの超過シェアの大きい方です。グループ合計には運営者報酬と<strong>同行する全委任者への報酬</strong>を含みます。別枠の診断値 <code>operator_extra</code> は運営者報酬と追跡自己プレッジへの利回りのみを合算します。また、75体分裂の感度確認や、委任者数が関係しないルールでの「追跡自己プレッジのみ別IDへ移すテスト」「外部委任を外すテスト」も詳細パネルで参照できます（不均等分裂や未追跡資産、他者の反応は含みません）。</p>
+<h2 id="tier-b-the-model-modelpy">Tier B: シミュレーションモデル（<code>model.py</code>）<a class="headerlink" href="#tier-b-the-model-modelpy" title="Permanent link">#</a></h2>
+<p>1回の実行は<a href="#how-a-simulation-works">シミュレーションの仕組み</a>の6ステップに従います。状態は全DRepと、約27万の委任口座を代表する約64,000口座行で構成されます。</p>
+<ul>
+<li>報酬計算は各エポック開始時点の状態で行います。対象者不在や1票定額・プレッジ年率上限で余った資金は次エポックへ繰り越しますが、<code>max_award_share</code> で留保した分は繰り越しません。</li>
+<li>移動する口座がDRepを選ぶ重みは <code>(投票力 + 下限)^theta × exp(beta × 投票率)</code> に、各行動反応の倍率を掛けたものです。</li>
+<li>過去の提案を <code>block_epochs</code>（10エポック）の連続ブロックで再生し、可決基準・支持率・棄権率・注目度の相関を保ちます。</li>
+<li>投票力 <code>x</code> のDRepが永久に投票を止める確率は <code>rate × (x / 1M)^-size × exp(-x / top)</code> で、報酬があると投票ログオッズ増分 <code>shift</code> に対して <code>exp(-shift)</code> 倍になります。</li>
+<li>可決判定はDRepに関するレジャールールに従い、過去123件中122件の結果を再現しています。</li>
+</ul>
+<p>SPOと憲法委員会はモデル対象外です。対象はDRepとその委任者に限定しています。</p>
+<h3 id="what-is-fitted-and-from-what-calibratepy">過去データへの当てはめ（<code>calibrate.py</code>）<a class="headerlink" href="#what-is-fitted-and-from-what-calibratepy" title="Permanent link">#</a></h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>パラメータ</th>
+<th>推定元データ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>各DRepの投票確率</td>
+<td>自身の投票履歴（半減期10エポックで減衰）、同規模帯の平均へ縮小、停止率で補正</td>
+</tr>
+<tr>
+<td>規模別の投票停止率</td>
+<td>最尤推定（20および40エポック後の実投票数との整合）</td>
+</tr>
+<tr>
+<td>各提案の注目度</td>
+<td>18エポック前の投票率から実際の投票参加率を再現するロジットシフト</td>
+</tr>
+<tr>
+<td>大口・小口の再委任率</td>
+<td>現在の委任継続期間（DRep自身の口座は除外）</td>
+</tr>
+<tr>
+<td>常時棄権・不信任への移動比率</td>
+<td>最近の移動口座の実績比率</td>
+</tr>
+<tr>
+<td>活発なDRepへの選好（<code>beta</code>）</td>
+<td>最近移動した大口口座の選択先に対する最尤推定</td>
+</tr>
+<tr>
+<td>大手DRepへの選好（<code>theta</code>）</td>
+<td>有効DRep数を平均的に横ばいに保つ値をシミュレーションで探索</td>
+</tr>
+<tr>
+<td>残高ドリフトと変動幅</td>
+<td>DRep委任総額は平均横ばい、常時棄権は半減期30エポックで減速成長。10エポックごとの変動幅を再現</td>
+</tr>
+<tr>
+<td>DRepの新規参入と引退</td>
+<td>履歴件数と規模分布（最後の委任者を失っただけの空DRepは引退と区別）</td>
+</tr>
+</tbody>
+</table></div>
+<p>直近の動態パラメータはエポック561以降かつ基準時点の80エポック前（<code>window_epochs</code>）から推定し、初期の登録ラッシュを避けています。一方、投票停止率の推定では大手DRepの稀な離脱を捉えるためエポック540以降の全履歴を使っています（直近80エポックに絞ると停止率係数が0.00486から0.00309に変わりますが、どちらもR22検証の平均許容範囲を満たしました）。</p>
+<h3 id="validation-gate">モデル検証（バリデーションゲート）<a class="headerlink" href="#validation-gate" title="Permanent link">#</a></h3>
+<p>上記の手順を過去8つの基準時点（4エポック間隔、最新はデータの40エポック前）で繰り返し、報酬なしで40エポック先を40経路予測します。8時点の誤差絶対値の平均（平均誤差）が、67%超DRep数・有効DRep数・DRep委任総額・常時棄権総額・DRep数・委任移動率・投票率・提案可決率・1提案あたり投票件数の9指標すべてで <code>config.yaml</code> の許容範囲に収まれば合格です。「何も変化しない」と仮定した場合の平均誤差も並べて表示します。</p>
+<p>この検証の限界も明記します。</p>
+<ul>
+<li>検証できるのは<strong>無報酬の世界</strong>だけです。報酬への反応は実地試験まで検証できません。</li>
+<li>8つの期間は互いに重複しており、独立した8回の試験ではありません（エポック673時点では延べ68エポックの範囲）。</li>
+<li>過去の委任口座構成は現在の口座テーブルから再構築しているため、将来情報が混入する可能性があります。</li>
+<li>95%帯は40経路の点別分位点であり端の精度は粗く、モデル設計の判断にも同じ履歴が使われています。</li>
+</ul>
+<h3 id="prospective-forecast">凍結した将来予測（プロスペクティブ予測）<a class="headerlink" href="#prospective-forecast" title="Permanent link">#</a></h3>
+<p>後ろ向き検証の限界を補うため、エポック673時点で40経路の無報酬予測（シード3000〜3039、エポック746まで）をソースコード・入力スナップショット・パラメータごと凍結公開しています。40エポック目の確認点はエポック713、1年目の確認点はエポック746です。</p>
+<p><a href="https://github.com/Cerkoryn/RSS-Gov/tree/55dae37663bae8ae9189050bfab1f94818c29da6/forecasts/epoch-673-r23">R23アーカイブと採点手順</a>には凍結ファイル（<code>freeze.json</code> のSHA-256: <code>ec9ca5f6722de82628429da07830d6bf5523855e2cefed1bff344e1b8f597ea7</code>、2026年12月12日 02:59:08 UTC 公開）と検証スクリプトを保存しています。再当てはめを行わずに実績と突き合わせ、エポック713で基準を外れた場合は影響を受ける結論に警告を付記します。</p>
+<h3 id="what-is-assumed-four-response-channels">仮定している4つの反応チャネル<a class="headerlink" href="#what-is-assumed-four-response-channels" title="Permanent link">#</a></h3>
+<p>トレードオフの因果関係を透明にするため、報酬に対する反応を4チャネルに分離しています。すべて0にすると無報酬と完全に一致します（テストで検証済み）。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>チャネル</th>
+<th>モデル内の挙動</th>
+<th>生じるトレードオフ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>drep_response</code></td>
+<td>フル活動時の1票あたり平均報酬と労力コストの比に応じて投票ログオッズが上昇し、停止確率が逆数倍で低下。根拠公開と新規登録も同じ強さで変動。</td>
+<td>参加率の向上</td>
+</tr>
+<tr>
+<td><code>delegator_response</code></td>
+<td>年間利回り1ポイントごとにDRep選択の対数重みが上昇し、標準利回りを下回る口座の移動率が上昇。委任が増えると利回りは低下。</td>
+<td>休眠ADAの掘り起こしと移動先</td>
+</tr>
+<tr>
+<td><code>reinvest_response</code></td>
+<td>報酬と維持費の比に応じてDRepの集客力が <code>(1 + award / upkeep)^response</code> 倍になる。比例配分では大手への選好指数を押し上げる。</td>
+<td>比例配分下での投票力集中</td>
+</tr>
+<tr>
+<td><code>pledge_response</code></td>
+<td>プレッジ連動ルールで不足プレッジの一定割合を期間中に追加。ソフトキャップでは最低利回りを満たす分だけ追加し、割り込むと引き戻す。保有上限あり。</td>
+<td>自己プレッジ比率の向上</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>low</code>・<code>central</code>・<code>high</code> は4チャネルを連動させて動かし、<code>voting_only</code> などの単一チャネルシナリオでどの仮定が結果を生んでいるかを切り分けます。</p>
+<p><strong>ステークプールからの利回り反応の目安。</strong> 委任者が利回りにどの程度反応するかの参考として、同じADA口座がステークプールを乗り換える過去200エポックの履歴を解析しました（大口4,000口座・小口8,000口座を重み付き抽出）。移動先プールの選択（条件付きロジット）と低利回りプールからの離脱率を推定しています。ただしプールは主に利回り目的で選ばれるのに対しDRepは政治的・理念的理由が大きく、また小規模DRep向け報酬ではプール実績（年利約3%上限）を大きく超える利回りが生じます。そのため年利3%超は <code>3 × (1 + log(y / 3))</code> で緩やかに減衰させ、エポック666時点のプール選択推定値を <code>high</code>、その半分を <code>central</code>、4分の1を <code>low</code> に置いています。また口座移動率の上昇は最大10倍（<code>hazard_cap</code>）、DRep登録増は最大8倍（<code>entry_cap</code>）を上限としています。</p>
+<p><strong>8つのストレステスト。</strong> デフォルトスコアとは別に、<code>central</code> から仮定を1つだけ変えた8テストを全設計で実施しています。</p>
+<ul>
+<li><code>central_abstainers_stay</code>（20回）: 常時棄権口座は報酬があっても移動を早めない。常時棄権は全DRep合計より多いため、委任者報酬の効果を大きく左右します。</li>
+<li><code>central_size_pull</code>（20回）: 委任者が大手DRepを規模に比例してより強く選ぶ（<code>theta = 1</code>）。無報酬側も同条件で再実行して比較します。</li>
+<li><code>central_no_retention</code>（10回）: 投票・登録の増加は残し、投票停止率の直接低下だけを外します。</li>
+<li><code>central_no_reach</code>（10回）: 報酬による広報効果を0にします（投票活発なDRepへの選好は維持）。通常の <code>central</code> と同一10シードでペア比較し、別枠の順位比較表も表示します。</li>
+<li><code>central_poor</code>・<code>central_rich</code>（各10回）: プレッジ追加の上限を弱側（追跡残高の2倍）または強側（最低でも投票力1%の7倍）へ変更します。</li>
+<li><code>central_whale</code>（10回）: 1億ADAを持つ大口新規参入者が年利5%超を目指して最適な自己委任額を選び、ほぼ全提案に根拠付きで投票します。本人の自己プレッジも自己プレッジ指標に計上されるため、報酬の多くを奪っても純便益が上がることがあります（<code>whale_take</code> と <code>whale_power</code> を必ず確認してください）。</li>
+<li><code>central_whale_split</code>（10回）: 同じ1億ADA保有者が年利1%基準で最大20体のDRepに分裂する最悪ケースです（集中度指標では20体を1人として合算）。プレッジ待機期間がある場合は、終了後1年間（<code>whale_stays</code>）も見越して最初から最大数で分裂する上限ケースを測ります。</li>
+</ul>
+<p>モデル化していない要素: ハードキャップされたDRepから委任者が離脱する動き、票の買収、談合、投票の賛否や質の変化、ADA価格の変動。また、閾値型ルール（<code>threshold_k</code> や上位m人など）で対象ラインを超えるためにDRepが営業活動する動きもモデル化していません。</p>
+<h2 id="comparing-designs-fairly-experimentpy">公平な比較の原則（<code>experiment.py</code>）<a class="headerlink" href="#comparing-designs-fairly-experimentpy" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>同一の出発点。</strong> すべての設計を同じチェーンのスナップショットから開始します。</li>
+<li><strong>同一の財源水準。</strong> すべてのルールをすべての予算（または手数料）で実行し、特定の予算に有利な比較を防ぎます。</li>
+<li><strong>同一の乱数。</strong> すべての設計と無報酬ガバナンスが同じシードと外的イベントを共有し、ペア差分と95%区間を算出します。</li>
+<li><strong>同一の実行回数。</strong> すべての設計に <code>central</code> 100回、<code>low</code>・<code>high</code> 各40回、主要2ストレステスト各20回、その他の診断各10回を平等に割り当てます。特定の案や提案に追加実行は行いません。</li>
+<li><strong>同一の判定基準。</strong> 弱・中・強すべてで有意な方向が一致して初めて「確かな効果」とみなします。</li>
+</ol>
+<p>ハードフォークが必要な設計も同じ土俵で比較し、明示的にタグ付けしています。また、ノイズのあるシミュレーション上で最適探索を行うと偶然の上振れを拾ってしまう（勝者の呪い）ため、基本ブロックの網羅列挙方式をとっています。実行結果は入力ハッシュを鍵に保存され、<code>rss-gov run</code> は未実行の新しい設計だけを追加計算します。</p>
+<h2 id="ranking-by-net-benefit-rankingpy">純便益による順位付け（<code>ranking.py</code>）<a class="headerlink" href="#ranking-by-net-benefit-rankingpy" title="Permanent link">#</a></h2>
+<p>実地試験で同時に試せる案は限られるため、5指標を1つの参考スコア「年間純便益（ADA/年）」にまとめるビューを用意しています。</p>
+<pre><code>純便益 = 参加率・分散性・自己プレッジの改善価値の合計
+         − 年間コスト × 財源の重み × (1 + sybil_loss × 分裂追加シェア)
+</code></pre>
+<ul>
+<li><strong>改善価値の初期設定</strong>は測定値ではなく価値判断です。参加率1ポイント増を年間100万ADA、67%超DRep1人増を年間125万ADA、自己プレッジ1ポイント増を年間450万ADAとしています。各指標の現実的な変動幅がコスト幅（2,500万ADA）と同等になるよう中立に揃えた初期値であり、結果ページのスライダーで誰でも自由に変えられます。</li>
+<li><strong>財源の重み（<code>treasury_weight</code>）</strong>: トレジャリーからの支出は他の公共用途の機会費用を伴うため初期値1.2、提案者手数料は1.0としています（公的資金の機会費用を1.2と置くノルウェーの公的費用便益基準 <a href="https://www.ssb.no/en/offentlig-sektor/artikler-og-publikasjoner/the-size-of-the-marginal-cost-of-public-funds">Holtsmark &amp; Bjertnæs 2015</a> を参照）。</li>
+<li><strong>シビルペナルティ（<code>sybil_loss</code>）</strong>: 分裂で奪われ得る報酬割合をコストに上乗せします（初期値1.0）。</li>
+<li><strong>無報酬ガバナンスは0</strong>です。純便益がマイナスの設計は、その価値設定ではコストに見合わないことを意味します。</li>
+<li><strong>弱い反応での大きな損失チェック</strong>: 反応が弱いシードごとに「素のADAでの純便益 ＋ コストの50%」の余裕幅と95%区間を計算します（トレジャリー重み適用前）。区間全体がマイナスなら警告、0をまたぐなら不確定と表示しますが、順位自体は変更しません。</li>
+<li><strong>最初の6か月（36エポック）</strong>: 中間レビュー時点の純便益も併記しています。委任やプレッジの変化には時間がかかるため、半年時点と1年時点では順位が変わることがあります。</li>
+</ul>
+<p>各指標を抽象的な重要度ではなくADA単価で表すのは、コストと同じ単位で「費用に見合うか」を直感的に読めるようにするため、そして尺度幅の見落とし（<a href="https://doi.org/10.1006/obhd.1995.1048">Fischer 1995</a>）を防ぐためです（医療経済学の純金銭便益 <a href="https://doi.org/10.1177/0272989X98018002S09">Stinnett &amp; Mullahy 1998</a> と同じ形式）。順位の安定性は「1位と同率圏」「各シナリオでの最大後悔（ミニマックス後悔 <a href="https://doi.org/10.1080/01621459.1951.10500768">Savage 1951</a>）」「重みを±50%ランダムに2,000回揺らした1位確率（<a href="https://doi.org/10.1287/opre.49.3.444.11220">Lahdelma &amp; Salminen 2001</a>）」「改善価値を倍率変化させた損益分岐グラフ」の4つで確認できます。</p>
+<h2 id="proposing-a-rule-or-a-new-block">新しいルールや基本ブロックの提案<a class="headerlink" href="#proposing-a-rule-or-a-new-block" title="Permanent link">#</a></h2>
+<p>誰でも<strong>参加・提案</strong>ページ（AIエージェント用指示文、手動ビルダー）またはYAMLファイルから新しい報酬ルールを提案できます。手動ビルダーでは設定を変えるたびに日本語の説明文とブラウザ上の即時スナップショットチェックが更新されます。予算は指定せず、既存ルールと同じ全予算（または全手数料）で自動評価されます。重複ルールは既存名を示して拒否されます。</p>
+<p>GitHub Issueとして提出された提案は、人手の承認を待たずに自動ワークフローでシミュレーション・公開されます（1人1日3件まで）。既存設定で表せない新しい発想は、<code>mechanisms.py</code> と <code>web/checks.js</code> に設定を追加するプルリクエストとして提案できます（手順は <code>program.md</code> を参照）。なお、同じシードで多数の案を比較すると偶然1位になる案が有利に見える「勝者の呪い」が起きるため、実際のパイロット候補を選ぶ前には未利用の新しいシードで再検証する必要があります。</p>
+<h2 id="tier-c-measuring-real-reactions">Tier C: 実地パイロットで実際の反応を測る<a class="headerlink" href="#tier-c-measuring-real-reactions" title="Permanent link">#</a></h2>
+<p>メインネットでのパイロット運用には、別途トレジャリー引き出しのガバナンス承認が必要です。承認された場合、期間限定でマルチシグから報酬を配布する形が想定されます。本シミュレーションはCIP-159の直接入金を前提としているため、マルチシグ配布のパイロットでは実務上の送金コストと対象範囲を事前に見積もる必要があります。</p>
+<p>モデルが仮定している行動変化を実測できるのは、実際のパイロットだけです。</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>指標</th>
+<th>実地パイロットでの観測方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参加率</td>
+<td>毎エポックの投票と委任から直接観測可能（<code>drep_response</code> と <code>delegator_response</code> を測定）。</td>
+</tr>
+<tr>
+<td>分散性</td>
+<td>観測可能だが変化が遅い（1エポックの委任移動は1%未満）。水準の定着より変化の方向を確認（<code>reinvest_response</code>）。</td>
+</tr>
+<tr>
+<td>自己プレッジ</td>
+<td>署名付き口座申告を集める場合のみ観測可能。プレッジソフトキャップで <code>pledge_response</code> も測定できる。</td>
+</tr>
+<tr>
+<td>コスト</td>
+<td>支払い件数・金額を含め正確に把握可能。</td>
+</tr>
+<tr>
+<td>シビル耐性</td>
+<td>直接観測は困難。最低投票力付近で投票行動が同一の新規DRep群や、大手DRepの委任分割を監視する。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>事前登録</strong>: 対象集団、主要効果の定義、期間、安全指標、中止基準を事前に公開します。</li>
+<li><strong>段階的なランダム化</strong>: 基準時の活動率・投票力・プレッジで層別化したうえで段階的導入を行い、各コホートに固定枠を設けます。委任者の移動や順位の押し出しによる波及効果（スピルオーバー）を事前にシミュレーションして規模設計します。</li>
+<li><strong>計測する項目</strong>: 実際の受給者、継続投票、停止と復帰、委任変化、既存および新規のプレッジ、実態上の運営グループ単位の集中度、運営事務コスト、根拠（Rationale）の質のサンプル監査を計測します。参加率には明示的な棄権も含まれ、意思決定の質までは証明しません。</li>
+</ul>
+<p>ハードフォークが必要なルールはこの方法では試せませんが、対応するソフト版（ハードキャップに対するソフトキャップなど）を試験することで、導入前に必要な行動反応を実測できます。</p>
+      <section class="card" style="margin-top:40px; background:var(--accent-bg)">
+        <h2 style="border:0; margin-top:0; padding-top:0">この手法を改善する</h2>
+        <p class="small">仮定の違和感、見落とし、分かりにくい表現を見つけた場合は、直接修正案を送るか、反例を添えて手法レビューを開いてください。</p>
+        <p class="actions"><a class="button" href="https://github.com/Cerkoryn/RSS-Gov/edit/main/METHODS.ja.md">このページの修正を提案</a> <a class="primary" href="propose.html#method-review">手法を検証する</a></p>
+      </section>
+    </article>
+  </div>
+</main>
+<footer class="site"><div class="inner"></div></footer>
+<script src="../data.js?v=a49c53e2e4"></script>
+<script src="../ja.js?v=6648ade775"></script>
+<script>
+if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
+</script>
+<script src="../common.js?v=984cbeb8ad"></script>
+<script src="../approvals.js?v=af972e6fe9"></script>
+</body>
+</html>

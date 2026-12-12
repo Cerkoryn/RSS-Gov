@@ -14,12 +14,26 @@ from rss_gov import designs, experiment, website
 def test_every_page_and_asset_ships_with_the_package():
     for name in [*website.PAGES, "methods.html", "nav.html", "inter-latin.woff2"]:
         assert (website.WEB / name).exists(), name
-    page = (website.WEB / "methods.html").read_text()
-    assert all(page.count(mark) == 1 for mark in ("<!--TOC-->", "<!--METHODS-->", "<!--EDIT-->"))
+    for name in ("index.html", "methods.html", "propose.html", "nav.html"):
+        assert (website.WEB / "ja" / name).exists(), f"ja/{name}"
+    for path in (website.WEB / "methods.html", website.WEB / "ja" / "methods.html"):
+        page = path.read_text()
+        assert all(
+            page.count(mark) == 1 for mark in ("<!--TOC-->", "<!--METHODS-->", "<!--EDIT-->")
+        )
 
 
 def test_pages_load_only_local_files():
-    for name in ("index.html", "methods.html", "propose.html", "nav.html"):
+    for name in (
+        "index.html",
+        "methods.html",
+        "propose.html",
+        "nav.html",
+        "ja/index.html",
+        "ja/methods.html",
+        "ja/propose.html",
+        "ja/nav.html",
+    ):
         page = (website.WEB / name).read_text()
         sources = re.findall(r'(?:src|href)="([^"#]+)"', page)
         assert sources and all("//" not in s for s in sources), (name, sources)
@@ -62,13 +76,35 @@ def test_designs_link_to_where_their_idea_comes_from():
 
 
 def test_every_diagram_in_the_methods_page_exists(tmp_path):
-    source = (website.WEB.parents[2] / "METHODS.md").read_text()
-    names = website.FIGURE.findall(source)
-    assert names and all((website.WEB / "figures" / f"{n}.svg").exists() for n in names)
+    for filename in ("METHODS.md", "METHODS.ja.md"):
+        source = (website.WEB.parents[2] / filename).read_text()
+        names = website.FIGURE.findall(source)
+        assert names and all((website.WEB / "figures" / f"{n}.svg").exists() for n in names)
     page = tmp_path / "METHODS.md"
     page.write_text(f"# M\n\nText.\n\n<!--FIGURE:{names[0]}-->\n\n*Caption.*\n")
     body = website.methods(page)[1]
     assert '<figure class="diagram"><svg' in body and "<!--FIGURE" not in body
+
+
+def test_japanese_methods_preserves_every_linked_anchor():
+    toc, body = website.methods(website.WEB.parents[2] / "METHODS.ja.md")
+    required = (
+        "in-short",
+        "reading-the-frontier",
+        "ranking-by-net-benefit-rankingpy",
+        "how-the-five-measures-are-taken",
+        "what-is-assumed-four-response-channels",
+        "data",
+        "community-approvals",
+        "paying-from-a-proposer-fee",
+        "the-building-blocks",
+        "validation-gate",
+        "tier-a-static-analysis-staticpy",
+        "tier-c-measuring-real-reactions",
+    )
+    for anchor in required:
+        assert f'id="{anchor}"' in body, anchor
+        assert f'href="#{anchor}"' in toc, anchor
 
 
 def test_the_top_up_diagram_quotes_the_scenarios_in_config_yaml():

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 262" role="img" aria-label="プレッジ連動ルールでDRepが各エポックにプレッジを追加する手順。不足分を計算し、シナリオに応じた一歩分を取り、保有上限で止め、最低利回りを上回るなら追加します。そうでなければ追加せず、採算が合わなくなった追加分を少しずつ引き出します。">
+  <defs>
+    <marker id="head-topup-ja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="8" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="20" y="42">1  不足分を計算</text>
+  <text x="20" y="66">自分の投票力が</text>
+  <text x="20" y="84">すべて算入されるのに</text>
+  <text x="20" y="102">必要なプレッジ額から</text>
+  <text x="20" y="120">現在額を引く。</text>
+
+  <rect class="box" x="189" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="201" y="42">2  今エポックの歩幅</text>
+  <text x="201" y="66">不足分のうち、</text>
+  <text x="201" y="84">シナリオ設定に沿った</text>
+  <text x="201" y="102">小さな割合をとる</text>
+  <text x="201" y="120">（中では1年で4分の1）。</text>
+
+  <rect class="box" x="370" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="382" y="42">3  資金上限の確認</text>
+  <text x="382" y="66">保有残高（追跡分または</text>
+  <text x="382" y="84">投票力の一定割合）の</text>
+  <text x="382" y="102">上限倍率で頭打ち:</text>
+  <text x="382" y="120">弱2× / 中5× / 強7×。</text>
+
+  <rect class="box" x="551" y="16" width="160" height="138" rx="10"/>
+  <text class="t" x="563" y="42">4  採算が合うか</text>
+  <text x="563" y="66">年間増収が追加ADAの</text>
+  <text x="563" y="84">10%・5%・2%以上か</text>
+  <text x="563" y="102">確認する。ハードキャップ</text>
+  <text x="563" y="120">では投票力維持のため省略。</text>
+
+  <line class="line" x1="170" y1="85" x2="186" y2="85" marker-end="url(#head-topup-ja)"/>
+  <line class="line" x1="351" y1="85" x2="367" y2="85" marker-end="url(#head-topup-ja)"/>
+  <line class="line" x1="532" y1="85" x2="548" y2="85" marker-end="url(#head-topup-ja)"/>
+  <line class="line" x1="631" y1="156" x2="631" y2="190" marker-end="url(#head-topup-ja)"/>
+  <text class="n" x="639" y="178">はい</text>
+  <path class="line" d="M585 156 V172 H178 V190" marker-end="url(#head-topup-ja)"/>
+  <text class="n" x="186" y="186">いいえ</text>
+
+  <rect class="box yes" x="370" y="194" width="341" height="56" rx="10"/>
+  <text class="t" x="384" y="217">その分をプレッジに追加する。</text>
+  <text x="384" y="237">追加ADAは自己プレッジ兼投票力として機能する。</text>
+
+  <rect class="box" x="8" y="194" width="341" height="56" rx="10"/>
+  <text class="t" x="22" y="217">このエポックでは追加しない。</text>
+  <text x="22" y="237">採算割れになった追加プレッジを少しずつ引き出す。</text>
+</svg>

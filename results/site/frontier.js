@@ -46,20 +46,23 @@ function progress(points, edge, boundary) {
   host.replaceChildren();
   const dates = new Set(points.map(p => p.design?.proposal?.submitted).filter(Boolean));
   if (!dates.size) {
-    h("a", { href: "propose.html" }, host, "Improve the frontier →");
+    h("a", { href: "propose.html" }, host, T("Improve the frontier →", "フロンティアを改善する提案を送る →"));
     return [];
   }
   if (!dates.has(plot.before)) plot.before = [...dates].sort()[0];
-  const select = h("select", { "aria-label": "Compare with the frontier before a submission" }, host);
+  const select = h("select", { "aria-label": T("Compare with the frontier before a submission", "提案提出前のフロンティアと比較") }, host);
   for (const p of D.proposals) {
-    if (dates.has(p.submitted)) h("option", { value: p.submitted }, select, "Before " + pretty(p.name) + " · " + date(p.submitted, false));
+    if (dates.has(p.submitted)) h("option", { value: p.submitted }, select, T("Before " + pretty(p.name) + " · " + date(p.submitted, false), pretty(p.name) + " 以前 · " + date(p.submitted, false)));
   }
   select.value = plot.before;
   select.onchange = () => { plot.before = select.value; frontier(); $("#progress select").focus(); };
   const prior = boundary(points.filter(p => !p.design?.proposal?.submitted || p.design.proposal.submitted < plot.before));
   const added = edge.filter(p => !prior.some(q => p.x === q.x && p.y === q.y));
   const count = new Set(added.map(p => [p.x, p.y].join(","))).size;
-  h("span", {}, host, `Dashed line shows the earlier set under this method. ${count} new frontier ${count === 1 ? "point" : "points"} since then.`);
+  h("span", {}, host, T(
+    `Dashed line shows the earlier set under this method. ${count} new frontier ${count === 1 ? "point" : "points"} since then.`,
+    `破線は同じ評価手法での過去のフロンティアです。それ以降に${count}件の新しいフロンティア点が加わりました。`
+  ));
   return prior;
 }
 
@@ -81,22 +84,25 @@ function frontier() {
   $("#front-note").hidden = empty;
   $(".plot-key").hidden = empty;
   if (empty) {
-    h("p", { className: "empty" }, host, "No designs match. Open Filters to change or reset your search.");
+    h("p", { className: "empty" }, host, T("No designs match. Open Filters to change or reset your search.", "条件に一致する設計がありません。「絞り込み」を開いて条件を変更またはリセットしてください。"));
     return;
   }
   const selected = points.find(p => (p.design?.name ?? "unpaid") === (state.selected || plot.point));
   let current = selected || edge.find(p => p.design) || unpaid;
   const W = host.clientWidth, H = W < 520 ? 312 : 350;
   const svg = el("svg", { width: W, height: H, role: "img",
-    "aria-label": `${a.short} versus ${b.short}, ${edge.length} options on the Pareto frontier. Use the adjacent buttons to inspect them or Each measure for the data table.` }, host);
-  const L = 53, R = W - 15, T = 14, B = H - 51;
+    "aria-label": T(
+      `${a.short} versus ${b.short}, ${edge.length} options on the Pareto frontier. Use the adjacent buttons to inspect them or Each measure for the data table.`,
+      `${a.short}と${b.short}の比較。パレートフロンティア上に${edge.length}件あります。横のボタンで詳細を確認するか、「指標ごとの比較」で表を見られます。`
+    ) }, host);
+  const L = 53, R = W - 15, T_ = 14, B = H - 51;
   // A few hard caps can leave a large gap below the entire participation cloud.
   // Never crop the frontier or the reference comparison. Offer a full-scale view.
   const outside = points.filter(p => (plot.x === "participation" ? p.x : plot.y === "participation" ? p.y : 0) < -0.05);
   const canZoom = outside.length && outside.length < points.length * 0.05 && ![...edge, ...prior].some(p => outside.includes(p));
   const extent = $("#extent");
   extent.hidden = !canZoom;
-  extent.textContent = plot.full ? "Zoom in" : `Show ${outside.length} off-scale · full range`;
+  extent.textContent = plot.full ? T("Zoom in", "拡大表示") : T(`Show ${outside.length} off-scale · full range`, `範囲外の${outside.length}件を含めて全体表示`);
   const shown = canZoom && !plot.full ? points.filter(p => !outside.includes(p)) : points;
   if (!shown.includes(current)) current = edge[0];
   const axes = (axis, key, start, end) => {
@@ -109,19 +115,21 @@ function frontier() {
     for (const t of ts) {
       if (t < lo - pad || t > hi + pad) continue;
       const v = project(t);
-      const coords = horizontal ? { x1: v, x2: v, y1: T, y2: B } : { x1: L, x2: R, y1: v, y2: v };
+      const coords = horizontal ? { x1: v, x2: v, y1: T_, y2: B } : { x1: L, x2: R, y1: v, y2: v };
       el("line", { ...coords, class: t === 0 ? "base" : "grid" }, svg);
       text(svg, horizontal ? v : L - 9, horizontal ? B + 19 : v + 4,
         tickLabel(t, ts.step), { "text-anchor": horizontal ? "middle" : "end" });
     }
-    const center = horizontal ? (L + R) / 2 : (T + B) / 2;
-    const units = { participation: "pp", tau67: "DReps", backing: "pp", annual_cost_ada: "M ADA/yr", split_gain: "% of pay" };
+    const center = horizontal ? (L + R) / 2 : (T_ + B) / 2;
+    const units = JA
+      ? { participation: "pt", tau67: "人", backing: "pt", annual_cost_ada: "百万ADA/年", split_gain: "報酬の%" }
+      : { participation: "pp", tau67: "DReps", backing: "pp", annual_cost_ada: "M ADA/yr", split_gain: "% of pay" };
     const label = axis.short + " (" + (axis.better === "higher" ? "Δ " : "") + units[axis.name] + ")";
     text(svg, center, horizontal ? H - 4 : 12, label + (axis.better === "higher" ? " →" : " ←"),
-      { "text-anchor": "middle", class: "axis-title", transform: horizontal ? "" : `translate(0 ${T+B}) rotate(-90)` });
+      { "text-anchor": "middle", class: "axis-title", transform: horizontal ? "" : `translate(0 ${T_+B}) rotate(-90)` });
     return p => project(p[key] * axis.factor);
   };
-  const x = axes(a, "x", L, R), y = axes(b, "y", B, T);
+  const x = axes(a, "x", L, R), y = axes(b, "y", B, T_);
   const dot = (p, r, cls) => el("circle", { cx: x(p), cy: y(p), r, class: cls }, svg);
   const path = (list, cls) => el("polyline", { points: list.map(p => x(p) + "," + y(p)).join(" "), class: cls }, svg);
   for (const p of shown) if (p !== unpaid && !edge.includes(p)) dot(p, 3.7, "other");
@@ -136,8 +144,11 @@ function frontier() {
   $("#edge-count").textContent = edge.length;
   const note = $("#interpretation");
   note.replaceChildren();
-  h("strong", {}, note, `${edge.length} on the frontier across ${num(points.length - 1, 0)} designs plus unpaid. `);
-  note.append("Small gaps may reflect simulation noise; check all five measures before deciding.");
+  h("strong", {}, note, T(
+    `${edge.length} on the frontier across ${num(points.length - 1, 0)} designs plus unpaid. `,
+    `無報酬を含む${num(points.length - 1, 0)}設計のうち、${edge.length}件がフロンティア上にあります。`
+  ));
+  note.append(T("Small gaps may reflect simulation noise. Check all five measures before deciding.", "わずかな差はシミュレーション誤差の可能性があります。判断前に5つの指標すべてを確認してください。"));
   const same = $("#coincident");
   same.onchange = () => choose(points[Number(same.value)]);
   function choose(p) {
@@ -150,9 +161,9 @@ function frontier() {
     same.hidden = matches.length <= 1;
     same.replaceChildren();
     if (!same.hidden) {
-      h("option", { disabled: true }, same, matches.length + " designs at or near this point");
+      h("option", { disabled: true }, same, T(matches.length + " designs at or near this point", `この位置付近に${matches.length}件の設計が重なっています`));
       for (const q of matches) {
-        const name = q.design ? title(q.design, true) + " · " + paysShort(q.design) : "Unpaid";
+        const name = q.design ? title(q.design, true) + " · " + paysShort(q.design) : T("Unpaid", "無報酬");
         h("option", { value: String(points.indexOf(q)), selected: q === p }, same, name);
       }
     }
@@ -181,7 +192,7 @@ function frontier() {
     if (!p) return hideTip();
     const s = p.design;
     showTip(e, s ? [{ value: title(s, true) }, { label: pays(s) },
-      ...[a, b].map(q => ({ label: q.short + " " + measureValue(s, q, state.scenario) }))] : [{ value: "Unpaid governance" }]);
+      ...[a, b].map(q => ({ label: q.short + " " + measureValue(s, q, state.scenario) }))] : [{ value: T("Unpaid governance", "無報酬ガバナンス") }]);
   };
   svg.onpointerleave = hideTip;
   svg.onclick = e => { hideTip(); const p = nearest(e); if (p) choose(p); };
@@ -190,24 +201,27 @@ function frontier() {
 function inspectPoint(s, index, count) {
   const host = $("#snapshot");
   host.replaceChildren();
-  $("#point-status").textContent = index < 0 ? "Selected design" : "On the frontier";
-  $("#position").textContent = index < 0 ? "Frontier" : `${index + 1} / ${count}`;
+  $("#point-status").textContent = index < 0 ? T("Selected design", "選択中の設計") : T("On the frontier", "フロンティア上");
+  $("#position").textContent = index < 0 ? T("Frontier", "フロンティア") : `${index + 1} / ${count}`;
   $("#view-details").hidden = !s;
   const grid = s?.kind === "grid" && GRID.exec(s.rule);
-  const label = grid ? [SPLIT_WORDS[grid[1]], grid[2] && "skip " + grid[2] + " largest",
-    grid[3] && "pay next " + grid[3], grid[4] && grid[4] + "% to delegators"].filter(Boolean).join(", ") : s && title(s, true);
-  h("h2", {}, host, s ? label : "Unpaid governance");
-  if (grid?.[5]) h("p", { className: "small" }, host, `Delegators to the ${grid[5]} largest DReps receive no rewards.`);
-  h("p", { className: "small" }, host, s ? pays(s) + (s.fork ? " · Hard fork required" : "") : "Baseline: no governance rewards.");
+  const label = grid ? (JA
+    ? [SPLIT_WORDS[grid[1]], grid[2] && `上位${grid[2]}人除外`, grid[3] && `次の${grid[3]}人対象`, grid[4] && `委任者${grid[4]}%`].filter(Boolean).join("・")
+    : [SPLIT_WORDS[grid[1]], grid[2] && "skip " + grid[2] + " largest",
+      grid[3] && "pay next " + grid[3], grid[4] && grid[4] + "% to delegators"].filter(Boolean).join(", "))
+    : s && title(s, true);
+  h("h2", {}, host, s ? label : T("Unpaid governance", "無報酬ガバナンス"));
+  if (grid?.[5]) h("p", { className: "small" }, host, T(`Delegators to the ${grid[5]} largest DReps receive no rewards.`, `上位${grid[5]}人のDRepへの委任者は報酬対象外です。`));
+  h("p", { className: "small" }, host, s ? pays(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : "") : T("Baseline: no governance rewards.", "基準ケース（ガバナンス報酬なし）"));
   const list = h("dl", {}, host);
   for (const a of D.axes) {
     const term = h("dt", {}, list);
     icon(a.name, term);
     term.append(a.short);
-    const notes = [a.question, a.better === "higher" ? "Higher is better." : "Lower is better.", a.basis];
-    if (a.name === "backing") notes.push("Pledge is estimated from linked accounts. Results that depend on it remain provisional.");
-    if (s && a.name === "annual_cost_ada") notes.push(annualCost(s, state.scenario) + " a year with a 95% interval.");
-    info(term, notes, "About " + a.short);
+    const notes = [a.question, a.better === "higher" ? T("Higher is better.", "高いほど望ましい。") : T("Lower is better.", "低いほど望ましい。"), a.basis];
+    if (a.name === "backing") notes.push(T("Pledge is estimated from linked accounts. Results that depend on it remain provisional.", "プレッジはオンチェーンで紐づく口座から推定しているため、これに依存する結果は暫定です。"));
+    if (s && a.name === "annual_cost_ada") notes.push(T(annualCost(s, state.scenario) + " a year with a 95% interval.", `年間 ${annualCost(s, state.scenario)}（95%区間）`));
+    info(term, notes, T("About " + a.short, a.short + "について"));
     const i = IX[a.name], value = s ? val(s, a.name) : 0, ci = s?.results[state.scenario].c?.[i];
     const cost = a.name === "annual_cost_ada";
     const dd = h("dd", {}, list);
@@ -219,7 +233,7 @@ function inspectPoint(s, index, count) {
       dd.className = value > 0 ? "gain" : "loss";
     }
     if (ci != null && !a.exact) {
-      dd.title = "95% interval ± " + (cost ? num(ci, 2) + " ADA" : num(ci * a.factor, a.digits + 1));
+      dd.title = T("95% interval ± ", "95%区間 ± ") + (cost ? num(ci, 2) + " ADA" : num(ci * a.factor, a.digits + 1));
       if (!cost) {
         const size = ci * a.factor;
         h("span", { className: "ci" }, dd, "±" + (size > 0 && size < .01 ? "<0.01" : num(size, 2)));
@@ -227,6 +241,6 @@ function inspectPoint(s, index, count) {
     }
   }
   h("p", { className: "small" }, host, s
-    ? "Change from unpaid · pp = percentage points · ± = 95% simulation interval."
-    : "Baseline simulation of voting and delegation without rewards.");
+    ? T("Change from unpaid · pp = percentage points · ± = 95% simulation interval.", "無報酬との差 · pt = パーセントポイント · ± = 95%シミュレーション区間")
+    : T("Baseline simulation of voting and delegation without rewards.", "報酬がない場合の投票・委任の基準シミュレーションです。"));
 }

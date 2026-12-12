@@ -15,7 +15,7 @@
     <canvas id="wave" width="1500" height="560" aria-hidden="true"></canvas>
     <a class="eyebrow phase" href="#roadmap">Phase 1 <span></span> Design exploration</a>
     <h1>Researching governance incentives</h1>
-    <p class="lead">Compare simulated reward rules for Cardano’s delegated representatives (DReps) and their delegators—and weigh the trade-offs before any treasury vote.</p>
+    <p class="lead">Compare simulated reward rules for Cardano’s delegated representatives (DReps) and their delegators, and weigh the trade-offs before any treasury vote.</p>
     <div id="meta"></div>
   </header>
   <div id="banner"></div>
@@ -52,8 +52,8 @@
         </div>
         <div id="guide" class="small" hidden>
           <p>Each dot is a reward rule at one budget or fee. The diamond is unpaid governance. Select a dot to inspect all five measures, or use the arrows to step along the frontier.</p>
-          <p>A design sits on the frontier when no other option beats it on one measure without doing worse on the other. Filters recalculate the frontier; lines connect tested designs only.</p>
-          <p>Paid and unpaid runs share the same random events. The 95% intervals reflect simulation noise only—nobody has been paid for Cardano governance yet, so how people respond is assumed, not measured. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
+          <p>A design sits on the frontier when no other option beats it on one measure without doing worse on the other. Filters recalculate the frontier. Lines connect tested designs only.</p>
+          <p>Paid and unpaid runs share the same random events. The 95% intervals reflect simulation noise only. Nobody has been paid for Cardano governance yet, so how people respond is assumed, not measured. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
         </div>
         <div id="scatter"></div>
         <div class="plot-key">
@@ -83,7 +83,7 @@
     </div>
     <div id="view-rank" hidden>
       <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a penalty for Sybil risk. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
-      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs; filters only hide rows.</p>
+      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs. Filters only hide rows.</p>
       <div class="lead-grid">
         <div>
           <details class="more" id="sensitivity">
@@ -161,7 +161,7 @@
   <section class="block" id="deeper" aria-labelledby="deeper-title">
     <div class="section-head">
       <h2 id="deeper-title">What if people react differently?</h2>
-      <p>Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. We test four responses—DReps voting more, promoting themselves or pledging more ADA, and delegators chasing yield—alone and together. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
+      <p>Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. We test four responses alone and together: DReps voting more, promoting themselves, or pledging more ADA, and delegators chasing yield. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
     </div>
     <details id="diagnostics" class="more card">
       <summary>Response tests, model checks and glossary</summary>
@@ -173,7 +173,7 @@
       <div class="tabpanel" role="tabpanel" data-panel="assumptions">
         <div class="card-head" style="margin-bottom:6px">
           <div class="chips" id="heat-axis"></div>
-          <button class="info" type="button" aria-label="About this table" data-info="There are four ways people might respond to rewards. Each column switches on just one of them; the last switches on all four.||If a result appears in only one column, it rests on that single assumption.||Grey: smaller than a meaningful change. Darker colour: a larger change.||The filters at the top control which designs appear. Click any column heading to sort."></button>
+          <button class="info" type="button" aria-label="About this table" data-info="There are four ways people might respond to rewards. Each column switches on just one of them, and the last switches on all four.||If a result appears in only one column, it rests on that single assumption.||Grey: smaller than a meaningful change. Darker colour: a larger change.||The filters at the top control which designs appear. Click any column heading to sort."></button>
         </div>
         <div class="legend" id="heat-legend"></div>
         <div class="table-tools"><span class="small count-note" id="heat-count"></span></div>

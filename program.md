@@ -21,7 +21,7 @@ results site (`results/site/index.html`). Check `config.yaml` under `designs.ide
 Keep two behavioural caveats in mind before chasing a score:
 - **Responses to rewards are assumed, not measured.** Nobody has been paid on mainnet yet.
   A gain that appears only under one untested channel (for example, promotion attracting
-  delegators or delegators chasing high yields) is fragile—check the single-response
+  delegators or delegators chasing high yields) is fragile. Check the single-response
   diagnostics and stress tests.
 - **Pledge is traced from linked accounts on chain.** Large DReps often hold ADA in
   untraced accounts, so pledge-sensitive results remain provisional.
@@ -72,7 +72,7 @@ min_delegators: 50
 
 Use the fields in `proposals.FIELDS`. Set no budget. `fee_ada: true` selects fee funding
 rather than a particular fee. Run `rss-gov submit your.yaml`, `rss-gov run` and
-`rss-gov report` to check and evaluate locally (requires the epoch data pull—see `README.md`
+`rss-gov report` to check and evaluate locally (requires the epoch data pull, see `README.md`
 under Quick start). Duplicate rules are refused.
 
 To publish, use the site's [Contribute page](https://cerkoryn.github.io/RSS-Gov/propose.html#builder)

@@ -30,6 +30,7 @@ PAGES = [
     "propose.html",
     "site.css",
     "common.js",
+    "ja.js",
     "approvals.js",
     "approvals-LICENSE.txt",
     "dashboard.js",
@@ -310,7 +311,7 @@ def methods(path="METHODS.md"):
     """METHODS.md as HTML: (contents list, body)."""
     text = Path(path).read_text()
     md = markdown.Markdown(
-        extensions=["tables", "fenced_code", "toc", "sane_lists"],
+        extensions=["tables", "fenced_code", "toc", "sane_lists", "attr_list"],
         extension_configs={"toc": {"toc_depth": "2-3", "permalink": "#"}},
     )
     body = md.convert(text).replace("<table>", '<div class="tablewrap"><table>')
@@ -370,10 +371,37 @@ def write(study, folder=None):
     nav = (WEB / "nav.html").read_text()
     for name, page in pages.items():
         current = f'href="{name}"'
-        page = page.replace("<!--NAV-->", nav.replace(current, current + ' aria-current="page"'))
+        bar = nav.replace(current, current + ' aria-current="page"').replace(
+            "<!--LANG-->", f"ja/{name}"
+        )
+        page = page.replace("<!--NAV-->", bar)
         files[name] = ASSET.sub(
             lambda m: f'{m[1]}="{m[2]}?v={versions[m[2]]}"' if m[2] in versions else m[0], page
         )
+    ja_web = WEB / "ja"
+    methods_ja_path = Path(site.get("methods_ja", "METHODS.ja.md"))
+    if ja_web.is_dir() and methods_ja_path.exists():
+        (folder / "ja").mkdir(parents=True, exist_ok=True)
+        ja_toc, ja_body = methods(methods_ja_path)
+        ja_edit = ""
+        if site.get("repository"):
+            ja_url = f"{site['repository'].rstrip('/')}/edit/main/METHODS.ja.md"
+            ja_edit = f'<a class="button" href="{ja_url}">このページの修正を提案</a>'
+        ja_pages = {name: (ja_web / name).read_text() for name in PAGES if name.endswith(".html")}
+        ja_methods = (ja_web / "methods.html").read_text()
+        ja_methods = ja_methods.replace("<!--TOC-->", ja_toc).replace("<!--METHODS-->", ja_body)
+        ja_pages["methods.html"] = ja_methods.replace("<!--EDIT-->", ja_edit)
+        ja_nav = (ja_web / "nav.html").read_text()
+        for name, page in ja_pages.items():
+            current = f'href="{name}"'
+            bar = ja_nav.replace(current, current + ' aria-current="page"').replace(
+                "<!--LANG-->", f"../{name}"
+            )
+            page = page.replace("<!--NAV-->", bar)
+            files[f"ja/{name}"] = ASSET.sub(
+                lambda m: f'{m[1]}="../{m[2]}?v={versions[m[2]]}"' if m[2] in versions else m[0],
+                page,
+            )
     files[".nojekyll"] = ""  # GitHub Pages: serve the files as they are
     for name, text in files.items():
         _put(folder / name, text)

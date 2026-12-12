@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参加・提案 · RSS-Gov</title>
+<meta name="description" content="AIエージェントを使ってCardanoガバナンス報酬設計を改善する、手動でルールを作成する、または研究手法にフィードバックを送ることができます。">
+<link rel="stylesheet" href="../site.css?v=dc7fa7352f">
+</head>
+<body>
+<nav class="site" aria-label="サイトナビゲーション">
+  <div class="inner">
+    <a class="brand" href="./index.html"><svg class="logo" viewBox="-20 -20 40 40" fill="currentColor" aria-hidden="true">
+      <g id="spoke"><circle cy="-6.3" r="3"/><circle cy="-16.5" r="2.5"/><circle cx="6.1" cy="-10.5" r="1.6"/></g>
+      <use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(120)"/>
+      <use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/>
+    </svg>RSS-Gov</a>
+    <div class="nav-pages">
+      <a class="page" href="index.html">結果</a>
+      <a class="page" href="methods.html">仕組み</a>
+      <a class="page" href="propose.html" aria-current="page">参加・提案</a>
+    </div>
+    <span class="spacer"></span>
+    <a class="lang-switch" id="lang-switch" href="../propose.html" lang="en" hreflang="en" aria-label="Switch to English" title="Switch to English">EN</a>
+    <a id="source" hidden aria-label="GitHubのRSS-Govリポジトリ" title="GitHubのソースコード" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
+    <button class="icon-btn" id="theme" type="button" aria-label="テーマを切り替え"></button>
+    <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">ウォレット接続</button>
+  </div>
+</nav>
+
+<main>
+  <header class="hero">
+    <h1>参加・提案</h1>
+    <p class="lead">AIエージェントにリポジトリを解析させて改良案を探す、手動で報酬ルールを組み立てる、あるいは既存の研究手法や知見を検証できます。</p>
+    <div class="actions">
+      <a class="button primary" href="#agent">AIエージェントを使う</a>
+      <a class="button ghost" href="#builder">手動でルールを作る</a>
+      <a class="button ghost" href="#method-review">手法を検証する</a>
+    </div>
+  </header>
+
+  <section class="card" id="agent" aria-labelledby="agent-title">
+    <h2 id="agent-title">AIエージェントに指示を出す</h2>
+    <p class="small">目的を選んで指示文をコピーし、このリポジトリを開いたコーディングエージェント（Claude Code、Codex、Cursor など）に貼り付けてください。</p>
+    <div id="lessons" class="seg" role="group" aria-label="エージェントへの依頼内容">
+      <button type="button" value="agent">設計を改善する</button>
+      <button type="button" value="lessons">知見を検証する</button>
+      <button type="button" value="method">手法を監査する</button>
+    </div>
+    <textarea id="agent-brief" aria-label="AIエージェントへの指示文" class="wide" rows="7" readonly></textarea>
+    <div class="actions"><button class="button primary" id="copy-brief" type="button">指示文をコピー</button><span id="agent-docs"></span></div>
+    <p class="status" id="brief-status" role="status"></p>
+  </section>
+
+  <section class="block" id="builder" aria-labelledby="builder-title">
+    <div class="section-head"><h2 id="builder-title">手動でルールを作る</h2></div>
+    <p>今日のチェーン状態に対する支給額をその場でプレビューし、GitHubから提出できます。提出後は既存の設計と同じ条件・すべての標準予算（または手数料）で自動シミュレーションされます。</p>
+  <div class="form-grid">
+    <section class="card" style="margin:0">
+      <div class="form-step">
+        <span class="n">1</span>
+        <div class="title-row"><h2>ベースにするルールを選ぶ</h2><button class="info" type="button" aria-label="ベースルールについて" data-info="報酬の対象は明示的な投票のみです。賛成・反対・棄権はすべて同じ扱いになります。"></button></div>
+      </div>
+      <select id="preset" class="wide" aria-label="ベースにするルール"></select>
+
+      <div class="form-step">
+        <span class="n">2</span>
+        <div class="title-row"><h2>条件と配分を設定する</h2><button class="info" type="button" aria-label="設定について" data-info="支給対象や配分比率を選ぶと、右側のプレビューがリアルタイムで更新されます。"></button></div>
+      </div>
+      <form id="fields" onsubmit="return false"></form>
+
+      <div class="form-step">
+        <span class="n">3</span>
+        <div class="title-row"><h2>狙いを説明する</h2><button class="info" type="button" aria-label="説明を書く理由" data-info="何を改善し、どんなトレードオフを想定しているかを書いてください。サイトにはGitHubアカウント名とIssueへのリンクが表示されます。"></button></div>
+      </div>
+      <div class="text"><label for="m-name">ルールの短い名前（半角英数字・アンダースコア推奨）</label><input id="m-name" maxlength="60" placeholder="例: capped_with_delegator_floor"></div>
+      <div class="text"><label for="m-hypothesis">何を改善し、何をトレードオフとして許容しますか？</label><textarea id="m-hypothesis" maxlength="2000" placeholder="例: 最低委任者数を設けることで大手DRepの分裂コストを高め、上限付き配分による参加率向上を保ちつつシビルリスクを抑える。"></textarea></div>
+      <div class="text"><label for="m-author">お名前またはハンドル名 <span class="muted" style="font-weight:400">（任意、ダウンロード用）</span></label><input id="m-author" maxlength="80"></div>
+    </section>
+
+    <aside class="sticky">
+      <section class="card" style="margin:0" aria-live="polite">
+        <div class="eyebrow" style="margin-bottom:4px">作成中の提案</div>
+        <p class="plain" id="plain">–</p>
+        <div class="control-group" style="margin:0 0 10px"><span class="small" id="budget-note"></span><select id="budget" aria-label="プレビュー用の予算"></select></div>
+        <div id="badges" class="meta" style="margin:0 0 4px"></div>
+        <div id="checks"></div>
+        <div class="actions" id="actions"></div>
+        <div class="status" id="status"></div>
+        <details class="more" style="margin-top:14px">
+          <summary>提案ファイル（YAML）</summary>
+          <pre class="yaml" id="yaml"></pre>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  </section>
+
+  <section class="block" aria-labelledby="list-title">
+    <div class="section-head">
+      <h2 id="list-title">コミュニティ提案一覧</h2>
+    </div>
+    <div class="card"><div class="tablewrap" id="list"></div></div>
+  </section>
+
+  <section class="block" aria-labelledby="how-title">
+    <div class="section-head">
+      <h2 id="how-title">提出後の流れ</h2>
+    </div>
+    <div class="steps">
+      <div><h3>プレビュー確認</h3>今日のチェーン状態で誰にいくら支払われるか、複数DRepに分裂するとどれだけ余分に得られるかをブラウザ上で確認できます。</div>
+      <div><h3>GitHubで提出</h3>自動入力されたGitHub Issueを作成すると、約15分で自動シミュレーションが実行されます（24時間あたり1人3件、全体20件まで自動実行。超過分はメンテナーが確認します）。</div>
+      <div><h3>結果の公開と比較</h3>完了すると、あなたのルール・シミュレーション結果・GitHubアカウント名が自動的に結果ページへ掲載され、既存設計と並んで比較できるようになります。</div>
+      <div><h3>フォームにない設定が必要？</h3>既存の設定で表せない案は、必要なオンチェーンデータを添えてIssueを開き、プルリクエストで新しい基本ブロックを提案できます。詳しくは <span id="building-docs"><code>program.md</code> と <code>CONTRIBUTING.md</code></span> を参照してください。</div>
+    </div>
+  </section>
+  <section class="block" id="method-review" aria-labelledby="method-title">
+    <div class="section-head"><h2 id="method-title">手法への異議・改善提案</h2></div>
+    <div class="card">
+      <p>行動の仮定に無理がある、モデルに見落としがある、あるいは計算に誤りがあると感じた場合は、具体的な反例と検証方法を添えて手法レビューを開いてください。報酬ルールの提出キューとは別に議論されます。</p>
+      <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">仕組みを読む</a></div>
+    </div>
+  </section>
+</main>
+<footer class="site"><div class="inner"></div></footer>
+<script src="../data.js?v=a49c53e2e4"></script>
+<script src="../today.js?v=5dc9ab106b"></script>
+<script src="../ja.js?v=6648ade775"></script>
+<script src="../common.js?v=984cbeb8ad"></script>
+<script src="../approvals.js?v=af972e6fe9"></script>
+<script src="../checks.js?v=c9efc46475"></script>
+<script src="../propose.js?v=97b17b2d30"></script>
+</body>
+</html>

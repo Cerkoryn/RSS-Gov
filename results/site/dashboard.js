@@ -14,11 +14,15 @@ const YEAR = D.meta.epochs_per_year / D.meta.epochs; // programmes per year
 const MONTHS = (epochs) => Math.round((epochs * 12) / D.meta.epochs_per_year);
 const full = (s) => ({ ...D.form.defaults, ...s.scheme });
 const seedCount = (scenario) => D.meta.scenario_seeds[scenario];
-const seedSchedule = () => D.meta.scenarios.map((sc) => `${num(seedCount(sc), 0)} ${SCEN_SHORT[sc].toLowerCase()}`).join(", ");
-const WARNING = { below: "Large loss with a weak response", overlap: "Weak-loss uncertain", above: "Above weak-loss line" };
+const seedSchedule = () => D.meta.scenarios.map((sc) => T(`${num(seedCount(sc), 0)} ${SCEN_SHORT[sc].toLowerCase()}`, `${SCEN_SHORT[sc]}${num(seedCount(sc), 0)}回`)).join(T(", ", "・"));
+const WARNING = JA
+  ? { below: "弱い反応で大きな損失", overlap: "弱い反応の損失は不確定", above: "損失ラインを上回る" }
+  : { below: "Large loss with a weak response", overlap: "Weak-loss uncertain", above: "Above weak-loss line" };
 function warningText(r) {
-  return `${WARNING[r.floorState]}. Margin above the weak-response loss limit: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr (95% simulation interval). ` +
-    `A negative margin means the design loses more than ${pct(NET.floor.cost_share)} of its annual cost if responses are weak (calculated in plain ADA without the treasury cost weight, accounting for gain–cost correlation).`;
+  return JA
+    ? `${WARNING[r.floorState]}。弱い反応での損失ラインに対する余裕幅: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/年（95%シミュレーション区間）。マイナスの場合、反応が弱いときに年間コストの${pct(NET.floor.cost_share)}を超える損失が出ることを意味します（トレジャリー重みを除く素のADA基準、便益とコストの相関を考慮）。`
+    : `${WARNING[r.floorState]}. Margin above the weak-response loss limit: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr (95% simulation interval). ` +
+      `A negative margin means the design loses more than ${pct(NET.floor.cost_share)} of its annual cost if responses are weak (calculated in plain ADA without the treasury cost weight, accounting for gain–cost correlation).`;
 }
 function captureContext(s) {
   const f = s.facts;
@@ -28,17 +32,28 @@ function captureContext(s) {
 }
 function captureText(s) {
   const c = captureContext(s);
-  return [`DRep top ten: ${c.top == null ? "–" : pct(c.top)}`, `Newcomer stress: ${c.gross == null ? "–" : pct(c.gross)}`, `Extra split: ${pct(c.extra)}`].join(" · ");
+  return JA
+    ? [`DRep上位10人: ${c.top == null ? "–" : pct(c.top)}`, `大口参入テスト: ${c.gross == null ? "–" : pct(c.gross)}`, `分裂上乗せ: ${pct(c.extra)}`].join(" · ")
+    : [`DRep top ten: ${c.top == null ? "–" : pct(c.top)}`, `Newcomer stress: ${c.gross == null ? "–" : pct(c.gross)}`, `Extra split: ${pct(c.extra)}`].join(" · ");
 }
 
 // ---------- a design in words ----------
 // A grid rule's name says its blocks: by_pledge_skip30_d80_not70_L2; `pays` says its L.
 const GRID = /^(equally|by_power|by_pledge)(?:_skip(\d+))?(?:_next(\d+))?(?:_d(\d+)(?:_not(\d+))?)?(?:_L[\d_]+)?$/;
-const SPLIT_WORDS = { equally: "Equal pay", by_power: "By voting power", by_pledge: "By pledge-backed power" };
+const SPLIT_WORDS = JA
+  ? { equally: "均等配分", by_power: "投票力比例", by_pledge: "プレッジ連動" }
+  : { equally: "Equal pay", by_power: "By voting power", by_pledge: "By pledge-backed power" };
 function title(s, brief = false) {
-  if (s.kind === "idea") return s.idea;
+  if (s.kind === "idea") return JA?.ideas[s.rule] || s.idea;
   const m = s.kind === "grid" && GRID.exec(s.rule);
-  if (!m) return pretty(s.rule).replace(/^Issue (\d+)$/, "Proposal #$1");
+  if (!m) return pretty(s.rule).replace(/^Issue (\d+)$/, T("Proposal #$1", "提案 #$1"));
+  if (JA) {
+    const parts = [SPLIT_WORDS[m[1]]];
+    if (m[2]) parts.push(`上位${m[2]}人除外`);
+    if (m[3]) parts.push(`次の${m[3]}人対象`);
+    if (m[4]) parts.push(`委任者${m[4]}%` + (m[5] ? `（上位${m[5]}人除く）` : ""));
+    return parts.join("・");
+  }
   const the = brief ? "" : "the ";
   const parts = [SPLIT_WORDS[m[1]]];
   if (m[2]) parts.push(`skip ${the}${m[2]} largest`);
@@ -47,11 +62,11 @@ function title(s, brief = false) {
   return parts.join(", ");
 }
 const leverage = ({ scheme: { pledge_leverage: L } }) => (L ? `, L = ${L.toLocaleString("en-US")}` : "");
-const pays = (s) => (s.fee ? `${ada(s.fee)} ADA fee per action` : `${ada(s.budget)} ADA a year`) + leverage(s);
-const paysShort = (s) => (s.fee ? `${ada(s.fee)} fee` : `${ada(s.budget)}/yr`) + leverage(s);
+const pays = (s) => (s.fee ? T(`${ada(s.fee)} ADA fee per action`, `1提案あたり ${ada(s.fee)} ADA 手数料`) : T(`${ada(s.budget)} ADA a year`, `年間 ${ada(s.budget)} ADA`)) + leverage(s);
+const paysShort = (s) => (s.fee ? T(`${ada(s.fee)} fee`, `手数料${ada(s.fee)}`) : T(`${ada(s.budget)}/yr`, `${ada(s.budget)}/年`)) + leverage(s);
 const wordsCache = new Map();
 function words(s) {
-  if (!wordsCache.has(s.name)) wordsCache.set(s.name, Checks.sentence(full(s), D.meta.period));
+  if (!wordsCache.has(s.name)) wordsCache.set(s.name, JA ? JA.sentence(full(s), D.meta.period) : Checks.sentence(full(s), D.meta.period));
   return wordsCache.get(s.name);
 }
 
@@ -59,7 +74,7 @@ function words(s) {
 const signed = (v) => (v > 0.5 ? "+" : v < -0.5 ? "−" : "") + ada(Math.abs(v));
 const LOW = -3, HIGH = 3;
 const weight = (p) => (p <= LOW ? 0 : 2 ** p);
-const weightText = (p) => (p <= LOW ? "left out" : `${num(weight(p), 2)}×`);
+const weightText = (p) => (p <= LOW ? T("left out", "対象外") : `${num(weight(p), 2)}×`);
 const netValue = () => NET.value.map((v, i) => v * weight(state.rank.pos[i]));
 const netLoss = () => NET.sybil_loss * weight(state.rank.pos[3]);
 // ADA of cost one ADA paid out counts as: the treasury's share at the slider, a fee's as one
@@ -98,12 +113,14 @@ function netParts(r) {
 
 // ---------- matched outreach comparison ----------
 const reachView = { page: 0, per: 25, sig: "" };
-const reachLabels = ["Promotion attracts delegators", "Promotion has no effect", "Change if promotion has no effect"];
+const reachLabels = JA
+  ? ["広報で委任が増える場合", "広報に効果がない場合", "広報効果がないときの差"]
+  : ["Promotion attracts delegators", "Promotion has no effect", "Change if promotion has no effect"];
 function millions(v) {
   return (v >= 5000 ? "+" : "") + num(v / 1e6, 2);
 }
 function estimate(v, ci) {
-  return millions(v) + (ci == null ? " (interval unavailable)" : " ± " + num(ci / 1e6, 2));
+  return millions(v) + (ci == null ? T(" (interval unavailable)", "（区間なし）") : " ± " + num(ci / 1e6, 2));
 }
 function outreach() {
   const rows = Object.values(ranked().outreach);
@@ -116,14 +133,16 @@ function outreach() {
     const b = h("button", { className: "reach-lead", type: "button" }, host);
     h("span", { className: "small" }, b, reachLabels[i]);
     h("strong", {}, b, title(s) + " · " + pays(s));
-    h("span", { className: "reach-value" }, b, estimate(r.by[i], r.half[i]) + "M ADA/yr");
+    h("span", { className: "reach-value" }, b, estimate(r.by[i], r.half[i]) + T("M ADA/yr", "M ADA/年"));
     b.addEventListener("click", () => openDesign(s.name));
   }
   const common = rows.filter((r) => r.rank.every((k) => k <= 10)).length;
   const overlap = rows.length < 10 ? "" : common
-    ? `The two top 10 lists share ${common} ${common === 1 ? "design" : "designs"}. `
-    : "No design appears in both top 10 lists. ";
-  $("#outreach-note").textContent = `${overlap}Both cases use ${rows[0].n} matched runs. The main ranking uses ${seedCount(NET.score_scenario)}. ± shows a 95% simulation interval.`;
+    ? T(`The two top 10 lists share ${common} ${common === 1 ? "design" : "designs"}. `, `両ケースの上位10件に共通する設計は${common}件です。`)
+    : T("No design appears in both top 10 lists. ", "両ケースの上位10件に共通する設計はありません。");
+  $("#outreach-note").textContent = JA
+    ? `${overlap}両ケースとも同一条件の${rows[0].n}回実行で比較しています（通常の順位付けは${seedCount(NET.score_scenario)}回）。±は95%シミュレーション区間です。`
+    : `${overlap}Both cases use ${rows[0].n} matched runs. The main ranking uses ${seedCount(NET.score_scenario)}. ± shows a 95% simulation interval.`;
   if ($("#outreach-expand").open) outreachTable();
 }
 function outreachTable() {
@@ -149,11 +168,11 @@ function outreachTable() {
   $("#outreach-count").textContent = shown(reachView, list.length, rows.length);
   pager($("#outreach-pager"), rows.length, reachView, outreachTable, $("#outreach-expand"));
   host.textContent = "";
-  if (!list.length) { h("p", { className: "empty" }, host, "No design matches this search."); return; }
+  if (!list.length) { h("p", { className: "empty" }, host, T("No design matches this search.", "検索条件に一致する設計がありません。")); return; }
   const table = h("table", { className: "compare reach" }, host);
   const head = h("tr", {}, h("thead", {}, table));
-  const labels = ["Promotion works", "No effect", "Change", "Main ranking"];
-  h("th", {}, head, "Design and funding");
+  const labels = JA ? ["広報効果あり", "効果なし", "差", "通常の順位"] : ["Promotion works", "No effect", "Change", "Main ranking"];
+  h("th", {}, head, T("Design and funding", "設計と財源"));
   for (const label of labels) h("th", { className: "num" }, head, label);
   const body = h("tbody", {}, table);
   for (const r of list) {
@@ -161,12 +180,12 @@ function outreachTable() {
     const tr = h("tr", { className: "pick" + (s.name === state.selected ? " sel" : "") }, body);
     pick(tr, s.name);
     const td = h("td", { className: "design" }, tr, title(s));
-    h("div", { className: "small" }, td, paysShort(s) + (s.fork ? " · Hard fork required" : ""));
+    h("div", { className: "small" }, td, paysShort(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : ""));
     labels.forEach((label, i) => {
       const rank = i === 3 ? def.rank : r.rank[i];
       const cell = h("td", { className: "num", "data-label": label }, tr,
         i === 3 ? estimate(def.score, def.ci) : estimate(r.by[i], r.half[i]));
-      if (rank) h("div", { className: "small" }, cell, "Rank " + rank);
+      if (rank) h("div", { className: "small" }, cell, T("Rank " + rank, `${rank}位`));
     });
   }
 }
@@ -195,21 +214,23 @@ function page(list, v, focus, order = list) {
   v.page = Math.min(v.page, pages - 1);
   return v.per ? list.slice(v.page * v.per, (v.page + 1) * v.per) : list;
 }
-const shown = (v, n, total) => (total > n ? `${v.page * v.per + 1}–${v.page * v.per + n} of ${total} designs` : `${total} design${total === 1 ? "" : "s"}`);
+const shown = (v, n, total) => JA
+  ? (total > n ? `${total}件中 ${v.page * v.per + 1}〜${v.page * v.per + n}件を表示` : `${total}件`)
+  : (total > n ? `${v.page * v.per + 1}–${v.page * v.per + n} of ${total} designs` : `${total} design${total === 1 ? "" : "s"}`);
 function pager(host, total, v, redraw, anchor) {
   host.textContent = "";
   if (!total) return;
   const per = v.per, pages = per ? Math.ceil(total / per) : 1;
-  const nav = h("nav", { className: "pages", "aria-label": "Pages of designs" }, host);
+  const nav = h("nav", { className: "pages", "aria-label": T("Pages of designs", "ページ送り") }, host);
   const go = (p) => { v.page = p; redraw(); anchor.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const btn = (label, p, opts = {}) => {
-    const b = h("button", { type: "button", className: "pg" + (opts.wide ? " wide" : ""), "aria-label": opts.aria || `Page ${p + 1}` }, nav, label);
+    const b = h("button", { type: "button", className: "pg" + (opts.wide ? " wide" : ""), "aria-label": opts.aria || T(`Page ${p + 1}`, `${p + 1}ページ目`) }, nav, label);
     if (opts.current) b.setAttribute("aria-current", "page");
     if (p < 0 || p >= pages || opts.current) b.disabled = true;
     else b.addEventListener("click", () => go(p));
   };
   if (pages > 1) {
-    btn("‹ Previous", v.page - 1, { wide: true, aria: "Previous page" });
+    btn(T("‹ Previous", "‹ 前へ"), v.page - 1, { wide: true, aria: T("Previous page", "前のページ") });
     let prev = -1; // first, last and the pages around the current one
     for (let p = 0; p < pages; p++) {
       if (p !== 0 && p !== pages - 1 && Math.abs(p - v.page) > 1) continue;
@@ -217,10 +238,10 @@ function pager(host, total, v, redraw, anchor) {
       btn(String(p + 1), p, { current: p === v.page });
       prev = p;
     }
-    btn("Next ›", v.page + 1, { wide: true, aria: "Next page" });
+    btn(T("Next ›", "次へ ›"), v.page + 1, { wide: true, aria: T("Next page", "次のページ") });
   }
   const size = h("label", { className: "control-group per" }, host);
-  h("span", { className: "label" }, size, "Designs per page");
+  h("span", { className: "label" }, size, T("Designs per page", "1ページの表示件数"));
   const sel = h("select", {}, size);
   for (const n of [10, 25, 50, 100]) {
     const o = h("option", { value: String(n) }, sel, String(n));
@@ -234,13 +255,13 @@ function pager(host, total, v, redraw, anchor) {
   });
 }
 // A sortable column heading: the first click gives the natural order, the next reverses it.
-const approvalLabels = { drep: "DRep voting power", holder: "Holder ADA" };
-const sortHint = (key, dir) => (key === "name" ? ["A to Z", "Z to A"] : approvalLabels[key] ? ["most first", "least first"] : ["best first", "worst first"])[dir > 0 ? 0 : 1];
+const approvalLabels = JA ? { drep: "DRep投票力", holder: "保有者ADA" } : { drep: "DRep voting power", holder: "Holder ADA" };
+const sortHint = (key, dir) => (key === "name" ? [T("A to Z", "昇順"), T("Z to A", "降順")] : approvalLabels[key] ? [T("most first", "多い順"), T("least first", "少ない順")] : [T("best first", "良い順"), T("worst first", "悪い順")])[dir > 0 ? 0 : 1];
 function sortHeading(th, label, key, v, onSort, ascending) {
   const on = v.sort === key;
   const b = h("button", { type: "button", className: "th-sort" + (on ? " on" : "") }, th, label);
   h("span", { className: "hint" }, b, on ? sortHint(key, v.dir) : "⇅");
-  b.title = on ? `Sorted ${sortHint(key, v.dir)}. Click for ${sortHint(key, -v.dir)}.` : `Sort ${sortHint(key, 1)}`;
+  b.title = on ? T(`Sorted ${sortHint(key, v.dir)}. Click for ${sortHint(key, -v.dir)}.`, `${sortHint(key, v.dir)}で並べ替え中。クリックで${sortHint(key, -v.dir)}に変更。`) : T(`Sort ${sortHint(key, 1)}`, `${sortHint(key, 1)}に並べ替え`);
   b.addEventListener("click", () => onSort(key, on ? -v.dir : 1));
   if (on) th.setAttribute("aria-sort", (v.dir > 0) === ascending ? "ascending" : "descending");
 }
@@ -321,12 +342,15 @@ function hero() {
     icon(key, item);
     item.append(label);
   };
-  stat("designs", `${DES.length < m.listed ? DES.length + " of " + m.listed : DES.length} designs · ${new Set(DES.map(s => s.rule)).size} rules`);
-  stat("epoch", "Epoch " + m.tip_epoch, "methods.html#data");
+  stat("designs", T(
+    `${DES.length < m.listed ? DES.length + " of " + m.listed : DES.length} designs · ${new Set(DES.map(s => s.rule)).size} rules`,
+    `${DES.length < m.listed ? m.listed + "中" + DES.length : DES.length} 設計 · ${new Set(DES.map(s => s.rule)).size} ルール`
+  ));
+  stat("epoch", T("Epoch " + m.tip_epoch, "エポック " + m.tip_epoch), "methods.html#data");
   wave();
   addEventListener("themechange", wave);
   if (!m.validation_passed) {
-    h("div", { className: "warn" }, $("#banner"), "The model failed at least one check against history. Treat every result as provisional.");
+    h("div", { className: "warn" }, $("#banner"), T("The model failed at least one check against history. Treat every result as provisional.", "モデルが過去データとの検証に1項目以上不合格となりました。結果はすべて暫定として扱ってください。"));
   }
 }
 function measures() {
@@ -342,8 +366,8 @@ function measures() {
     const card = h("div", { className: "measure" }, host);
     icon(a.name, card);
     h("h3", {}, card, a.short);
-    h("p", {}, card, goals[a.name]);
-    h("span", { className: "dir" }, card, a.better === "higher" ? "↑ more is better" : "↓ less is better");
+    h("p", {}, card, JA ? a.goal : goals[a.name]);
+    h("span", { className: "dir" }, card, a.better === "higher" ? T("↑ more is better", "↑ 高いほど良い") : T("↓ less is better", "↓ 低いほど良い"));
   }
 }
 
@@ -381,18 +405,18 @@ function controls() {
     b.addEventListener("click", () => { state.kinds[k] = !state.kinds[k]; renderAll(); });
   }
   const budget = $("#budget");
-  h("option", { value: "all" }, budget, "Every budget");
-  for (const x of D.meta.budgets) h("option", { value: String(x) }, budget, `${ada(x)} ADA a year`);
-  if (DES.some((s) => s.fee)) h("option", { value: "fee" }, budget, "Paid by a proposer fee");
+  h("option", { value: "all" }, budget, T("Every budget", "すべての予算"));
+  for (const x of D.meta.budgets) h("option", { value: String(x) }, budget, T(`${ada(x)} ADA a year`, `年間 ${ada(x)} ADA`));
+  if (DES.some((s) => s.fee)) h("option", { value: "fee" }, budget, T("Paid by a proposer fee", "提案者手数料を財源"));
   budget.addEventListener("change", () => { state.budget = budget.value; renderAll(); });
   $("#best-only").addEventListener("click", () => { state.best = !state.best; renderAll(); });
   for (const b of $("#view").children) b.addEventListener("click", () => { state.view = b.dataset.v; renderAll(); });
   for (const b of $("#measure-as").children) b.addEventListener("click", () => { state.measureAs = b.dataset.m; renderAll(); });
   const sort = $("#measure-sort");
-  h("option", { value: "net" }, sort, "Rank");
+  h("option", { value: "net" }, sort, T("Rank", "純便益の順位"));
   for (const a of D.axes) h("option", { value: a.name }, sort, a.short);
   for (const [value, label] of Object.entries(approvalLabels)) h("option", { value }, sort, label);
-  h("option", { value: "name" }, sort, "Design name");
+  h("option", { value: "name" }, sort, T("Design name", "設計名"));
   sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
   scoreLegend();
   for (const s of D.meta.scenarios) {
@@ -429,31 +453,38 @@ function syncControls() {
 function weakSummary() {
   const designs = ranked().rows.filter(r => r.name !== null);
   const count = key => designs.filter(r => r.floorState === key).length;
-  return `Weak response across all designs · ${count("below")} with large losses · ${count("overlap")} uncertain · ${count("above")} above the loss threshold.`;
+  return JA
+    ? `全設計の弱い反応チェック · 大きな損失 ${count("below")}件 · 不確定 ${count("overlap")}件 · 損失ライン上回り ${count("above")}件`
+    : `Weak response across all designs · ${count("below")} with large losses · ${count("overlap")} uncertain · ${count("above")} above the loss threshold.`;
 }
 function rankSide() {
   const side = $("#rank-side");
   side.textContent = "";
   const row = h("div", { className: "title-row" }, side);
-  h("h3", {}, row, "Your priorities");
-  info(row, () => [
+  h("h3", {}, row, T("Your priorities", "重視する項目"));
+  info(row, () => JA ? [
+    `1×設定時、参加率1ポイント増は年間${ada(NET.value[0] / 100)} ADA、67%ラインのDRep1人増は年間${ada(NET.value[1])} ADA、自己プレッジ1ポイント増は年間${ada(NET.value[2] / 100)} ADAの価値として換算します。`,
+    "シビルリスクは、複数DRepへの分裂で余分に獲得されうる報酬分にペナルティを掛けます。",
+    "トレジャリー資金の重みは、提案者手数料1 ADAに対するトレジャリー1 ADAのコスト換算倍率です。順位には影響しますが、弱い反応の損失チェックには影響しません。",
+    weakSummary(),
+  ] : [
     `At 1×, one percentage point of participation is worth ${ada(NET.value[0] / 100)} ADA/yr, one extra DRep at the 67% threshold is worth ${ada(NET.value[1])} ADA/yr, and one percentage point of pledge backing is worth ${ada(NET.value[2] / 100)} ADA/yr.`,
     "Sybil risk penalises extra rewards a group could capture by splitting into several DReps.",
     "Treasury cost weight sets how costly 1 ADA from the treasury is compared with 1 ADA from proposer fees. It affects rankings, not the weak-response loss check.",
     weakSummary(),
-  ], "How ranking weights work");
-  h("p", { className: "small" }, side, "Slide right to value a measure more, or all the way left to ignore it.");
+  ], T("How ranking weights work", "重み付けの仕組み"));
+  h("p", { className: "small" }, side, T("Slide right to value a measure more, or all the way left to ignore it.", "右に動かすほど重視します。左端にすると評価から外します。"));
   NET.gains.forEach((a, i) => weightSlider(side, AX[a].family, i));
-  weightSlider(side, "Sybil risk", 3);
+  weightSlider(side, T("Sybil risk", "シビルリスク"), 3);
   treasurySlider(side);
-  const reset = h("button", { className: "ghost small-btn", type: "button" }, side, "Reset weights");
+  const reset = h("button", { className: "ghost small-btn", type: "button" }, side, T("Reset weights", "重みをリセット"));
   reset.addEventListener("click", () => { state.rank.pos = [0, 0, 0, 0]; state.rank.treasury = NET.treasury; rankSide(); renderAll(); });
 }
 // What an ADA from the treasury counts as, against one from a proposer fee.
 function treasurySlider(side) {
   const box = h("label", { className: "rank-slider" }, side);
-  h("span", { className: "what" }, box, "Treasury cost weight");
-  const say = (v) => `${num(v, 2)}× fees`;
+  h("span", { className: "what" }, box, T("Treasury cost weight", "トレジャリー資金の重み"));
+  const say = (v) => T(`${num(v, 2)}× fees`, `手数料の${num(v, 2)}倍`);
   const out = h("output", {}, box, say(state.rank.treasury));
   const input = h("input", { type: "range", min: 0.5, max: 2.5, step: 0.05, value: state.rank.treasury }, box);
   input.addEventListener("input", () => { state.rank.treasury = +input.value; out.textContent = say(+input.value); renderAll(); });
@@ -473,23 +504,29 @@ function rankList(rows) {
   const host = $("#rank-list");
   host.textContent = "";
   const head = h("div", { className: "title-row" }, host);
-  h("h3", {}, head, "Ranked by net benefit");
-  info(head, [
+  h("h3", {}, head, T("Ranked by net benefit", "純便益ランキング"));
+  info(head, JA ? [
+    "順位は「中程度の反応」で決まります。±は95%シミュレーション区間であり、僅差は別の乱数実行で入れ替わる場合があります。",
+    `「弱い反応で大きな損失」は、反応が弱いときに年間コストの${pct(NET.floor.cost_share)}超の損失が出る設計を示します（トレジャリー重み適用前）。区間が境界をまたぐ場合は不確定と表示します。警告は順位を変えません。`,
+    "「1位と同率圏」は、1位との差が両者の誤差幅の範囲内であることを示します（多数の中から上位を選ぶ選択バイアスは未補正）。",
+  ] : [
     "The medium response sets the ranking. ± shows a 95% simulation interval. Small gaps can disappear on another run.",
     `A large loss means losing more than ${pct(NET.floor.cost_share)} of annual cost under a weak response, before treasury weighting. If the interval crosses that threshold, the loss is uncertain. Warnings do not change rank.`,
     "“Tied for first” means the gap falls within the combined uncertainty of the two scores. This estimate does not account for selecting the best of many designs.",
-  ], "How to read the ranking");
+  ], T("How to read the ranking", "順位の見方"));
   const v = state.rank;
   const all = rows, list = page(all, v, state.focusRow);
-  $("#rank-count").textContent = shown(v, list.length, all.length).replace(/designs?$/, "rows") + " including unpaid";
+  $("#rank-count").textContent = JA
+    ? shown(v, list.length, all.length) + "（無報酬を含む）"
+    : shown(v, list.length, all.length).replace(/designs?$/, "rows") + " including unpaid";
   pager($("#rank-pager"), all.length, v, () => rankList(rankRows()), $("#ranking"));
-  if (all.length <= 1) { h("p", { className: "empty" }, host, "No design matches the filters above."); return; }
+  if (all.length <= 1) { h("p", { className: "empty" }, host, T("No design matches the filters above.", "絞り込み条件に一致する設計がありません。")); return; }
   const by = ranked().by;
   const lo = Math.min(0, ...list.map((r) => r.score - r.ci)), hi = Math.max(0, ...list.map((r) => r.score + r.ci));
   const x = (q) => ((q - lo) / (hi - lo || 1)) * 100;
   const ol = h("ol", { className: "rank-list" }, host);
   const hr = h("li", { className: "rank-row rank-head", "aria-hidden": "true" }, ol);
-  for (const t of ["", "", "Weak", "Medium", "Strong", "", "ADA / yr"]) h("span", {}, hr, t);
+  for (const t of (JA ? ["", "", "弱", "中", "強", "", "ADA / 年"] : ["", "", "Weak", "Medium", "Strong", "", "ADA / yr"])) h("span", {}, hr, t);
   for (const r of list) {
     const s = r.name === null ? null : BY[r.name];
     const li = h("li", {}, ol);
@@ -498,13 +535,13 @@ function rankList(rows) {
     const nm = h("span", { className: "nm" }, b);
     const t = h("span", { className: "t" }, nm);
     if (s) { const dot = h("span", { className: "dot" }, t); dot.style.background = KIND[s.kind].color; }
-    t.appendChild(document.createTextNode(s ? title(s) : "Unpaid governance"));
+    t.appendChild(document.createTextNode(s ? title(s) : T("Unpaid governance", "無報酬ガバナンス")));
     if (s) {
       const sub = h("span", { className: "m" }, nm, pays(s));
-      if (s.fork) h("span", { className: "tag" }, sub, "Hard fork required");
+      if (s.fork) h("span", { className: "tag" }, sub, T("Hard fork required", "ハードフォーク要"));
       if (r.floorState !== "above") h("span", { className: "tag warning-" + r.floorState, title: warningText(r) }, sub, WARNING[r.floorState]);
-      if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: "Too close to resolve on these runs; combined-interval heuristic, without selection correction" }, sub, "Tied for first");
-      h("span", { className: "capture-context", title: "Day-one DRep award concentration; largest annual wealthy-newcomer gross capture in the tested medium scenarios; extra share gained by splitting today. Only extra splitting enters the score." }, nm, captureText(s));
+      if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: T("Too close to resolve on these runs (combined-interval heuristic, without selection correction)", "現在の実行回数では1位との差を判別できません（合算誤差による目安、多重選択補正なし）") }, sub, T("Tied for first", "1位と同率圏"));
+      h("span", { className: "capture-context", title: T("Day-one DRep award concentration, largest annual wealthy-newcomer gross capture in the tested medium scenarios, and extra share gained by splitting today. Only extra splitting enters the score.", "初日のDRep上位10人集中度、中程度ストレステストにおける大口新規参入者の最大獲得シェア、分裂による追加獲得シェア。スコアに反映されるのは分裂上乗せ分のみです。") }, nm, captureText(s));
     }
     for (const q of r.by) h("span", { className: "sc" + (q < 0 ? " neg" : "") }, b, s ? signed(q) : "0");
     const bar = h("span", { className: "nbar" }, b);
@@ -516,7 +553,12 @@ function rankList(rows) {
     h("span", { className: "val" }, b, s ? `${signed(r.score)} ±${ada(r.ci)}` : "0");
     if (s) {
       const w = r.worthFrom;
-      b.title = [
+      b.title = JA ? [
+        `95%区間 · 年間 ${signed(r.score - r.ci)} 〜 ${signed(r.score + r.ci)} ADA`,
+        `各反応シナリオでの1位との最大差 · 年間 ${ada(r.behind)} ADA`,
+        w === Infinity ? "損益分岐倍率なし" : `損益分岐となる改善価値の倍率 · 現在設定の ${num(w, 2)}×`,
+        `改善価値とシビル罰則を最大±${pct(NET.shake)}ランダムに揺らした試行で1位になる確率: ${pct(r.first)}`,
+      ].join("\n") : [
         `95% interval · ${signed(r.score - r.ci)} to ${signed(r.score + r.ci)} ADA a year`,
         `Largest gap to the leader across responses · ${ada(r.behind)} ADA a year`,
         w === Infinity ? "No break-even weight" : `Break-even value of gains · ${num(w, 2)}× current weights`,
@@ -546,15 +588,15 @@ function rankChart(rows) {
     el("line", { x1: m.l, x2: W - m.r, y1: y(q), y2: y(q), class: q === 0 ? "base" : "grid" }, svg);
     text(svg, m.l - 6, y(q) + 4, q ? signed(q) : "0", { "text-anchor": "end" });
   }
-  for (const [k, label] of [[0, "nothing"], [0.5, "half"], [1, "as set"], [1.5, "1½×"], [2, "double"]]) {
+  for (const [k, label] of (JA ? [[0, "0倍"], [0.5, "半分"], [1, "現在設定"], [1.5, "1.5倍"], [2, "2倍"]] : [[0, "nothing"], [0.5, "half"], [1, "as set"], [1.5, "1½×"], [2, "double"]])) {
     el("line", { x1: x(k), x2: x(k), y1: m.t, y2: H - m.b, class: "grid" }, svg);
     text(svg, x(k), H - m.b + 32, label, { "text-anchor": ["start", "end"][[0, K].indexOf(k)] || "middle", "font-weight": k === 1 ? 650 : 400 });
   }
-  text(svg, (m.l + W - m.r) / 2, H - 10, "Gain values relative to your settings", { "text-anchor": "middle", class: "ink2" });
-  text(svg, 0, 12, "Net benefit, ADA a year  ↑ better", { class: "ink2" });
+  text(svg, (m.l + W - m.r) / 2, H - 10, T("Gain values relative to your settings", "現在設定に対する改善価値の倍率"), { "text-anchor": "middle", class: "ink2" });
+  text(svg, 0, 12, T("Net benefit, ADA a year  ↑ better", "年間純便益（ADA） ↑ 高いほど良い"), { class: "ink2" });
   const halo = (t) => { t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke", "var(--surface)"); t.setAttribute("stroke-width", 3); return t; };
   el("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
-  halo(text(svg, W - m.r - 4, y(0) + 15, "unpaid", { "text-anchor": "end", "font-size": 11.5, class: "ink2" }));
+  halo(text(svg, W - m.r - 4, y(0) + 15, T("unpaid", "無報酬"), { "text-anchor": "end", "font-size": 11.5, class: "ink2" }));
   el("line", { x1: x(1), x2: x(1), y1: m.t, y2: H - m.b, stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
   for (const l of [...lines].reverse()) {
     el("line", { x1: x(0), x2: x(K), y1: y(at(l, 0)), y2: y(at(l, K)), stroke: KIND[l.s.kind].color, "stroke-width": l === lines[0] ? 3 : 2 }, svg);
@@ -581,28 +623,32 @@ function rankChart(rows) {
   for (const run of runs) {
     const x0 = x(run.from), x1 = x(Math.min(K, run.to + K / N));
     el("rect", { x: x0, y: sy, width: Math.max(1, x1 - x0), height: 12, fill: run.l ? KIND[run.l.s.kind].color : "var(--grid)", opacity: run.l ? 0.85 : 1 }, svg);
-    if (x1 - x0 > 26) text(svg, (x0 + x1) / 2, sy + 10, run.l ? String(run.l.rank) : "unpaid", { "text-anchor": "middle", style: `fill:${run.l ? "#fff" : "var(--ink-2)"};font-size:10px;font-weight:700` });
+    if (x1 - x0 > 26) text(svg, (x0 + x1) / 2, sy + 10, run.l ? String(run.l.rank) : T("unpaid", "無報酬"), { "text-anchor": "middle", style: `fill:${run.l ? "#fff" : "var(--ink-2)"};font-size:10px;font-weight:700` });
   }
-  halo(text(svg, m.l - 6, sy + 10, "first", { "text-anchor": "end", "font-size": 11, class: "ink2" }));
+  halo(text(svg, m.l - 6, sy + 10, T("first", "1位"), { "text-anchor": "end", "font-size": 11, class: "ink2" }));
   const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
   const layer = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b + 22, class: "hit" }, svg);
   layer.addEventListener("pointermove", (e) => {
     const b = svg.getBoundingClientRect(), k = Math.max(0, Math.min(K, ((e.clientX - b.left - m.l) / (W - m.l - m.r)) * K));
     cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k)); cross.setAttribute("visibility", "visible");
-    const list = [...lines.map((l) => ({ key: KIND[l.s.kind].color, v: at(l, k), label: `${l.rank}. ${title(l.s)}, ${paysShort(l.s)}` })), { key: "var(--surface)", v: 0, label: "Unpaid governance" }].sort((p, q) => q.v - p.v);
-    showTip(e, [{ value: `Gain values at ${num(k, 2)}× your settings` }, ...list.map((q) => ({ key: q.key, value: signed(q.v), label: q.label }))]);
+    const list = [...lines.map((l) => ({ key: KIND[l.s.kind].color, v: at(l, k), label: `${l.rank}. ${title(l.s)}, ${paysShort(l.s)}` })), { key: "var(--surface)", v: 0, label: T("Unpaid governance", "無報酬ガバナンス") }].sort((p, q) => q.v - p.v);
+    showTip(e, [{ value: T(`Gain values at ${num(k, 2)}× your settings`, `改善価値を現在設定の ${num(k, 2)}倍 にしたとき`) }, ...list.map((q) => ({ key: q.key, value: signed(q.v), label: q.label }))]);
   });
   layer.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
-  const say = (q) => (Math.abs(q - 1) < 0.005 ? "as set" : `${num(q, 2)}×`);
+  const say = (q) => (Math.abs(q - 1) < 0.005 ? T("as set", "現在設定") : `${num(q, 2)}×`);
   const parts = runs.map((run, i) => {
-    const who = run.l ? `${run.l.rank}. ${title(run.l.s)}` : "unpaid governance";
-    if (runs.length === 1) return `${who} comes first throughout`;
-    return i === 0 ? `${who} up to ${say(run.to)}` : i === runs.length - 1 ? `${who} beyond ${say(run.from)}` : `${who} from ${say(run.from)} to ${say(run.to)}`;
+    const who = run.l ? `${run.l.rank}. ${title(run.l.s)}` : T("unpaid governance", "無報酬ガバナンス");
+    if (runs.length === 1) return T(`${who} comes first throughout`, `全範囲で ${who} が1位`);
+    return i === 0 ? T(`${who} up to ${say(run.to)}`, `${say(run.to)}まで ${who}`) : i === runs.length - 1 ? T(`${who} beyond ${say(run.from)}`, `${say(run.from)}以上は ${who}`) : T(`${who} from ${say(run.from)} to ${say(run.to)}`, `${say(run.from)}〜${say(run.to)}は ${who}`);
   });
-  svg.setAttribute("aria-label", `Net benefit of the ${lines.length} leading designs shown if every improvement were worth less or more than the weights set. Comes first: ${parts.join("; ")}.`);
-  h("p", { className: "small", style: "margin:4px 0 0" }, host,
-    `The ${lines.length} leading designs shown, numbered by rank. At "as set" they stand where the list puts them; the scale changes only the three gains. ` +
-    "A line above zero means the gains outweigh the costs at that valuation.");
+  svg.setAttribute("aria-label", T(
+    `Net benefit of the ${lines.length} leading designs shown if every improvement were worth less or more than the weights set. Comes first: ${parts.join("; ")}.`,
+    `上位${lines.length}設計の改善価値を上下させたときの純便益推移。1位: ${parts.join("、")}。`
+  ));
+  h("p", { className: "small", style: "margin:4px 0 0" }, host, T(
+    `The ${lines.length} leading designs shown, numbered by rank. At "as set" they stand where the list puts them, and the scale changes only the three gains. A line above zero means the gains outweigh the costs at that valuation.`,
+    `表示中の上位${lines.length}設計を順位番号で示しています。横軸は3つの改善価値のみをまとめて拡大・縮小した倍率です。線が0より上にあれば、その評価基準では便益がコストを上回ります。`
+  ));
 }
 
 // ---------- each measure: the same designs, as a chart or a table ----------
@@ -644,7 +690,7 @@ function measureView() {
   const host = $(chart ? "#measure-chart" : "#measure-table");
   for (const id of ["#measure-chart", "#measure-table"]) { $(id).textContent = ""; $(id).hidden = $(id) !== host; }
   $("#score-legend").hidden = !chart;
-  if (!all.length) { h("p", { className: "empty" }, host, "No design matches the filters above."); return; }
+  if (!all.length) { h("p", { className: "empty" }, host, T("No design matches the filters above.", "絞り込み条件に一致する設計がありません。")); return; }
   if (!chart) return measureTable(host, list);
   const start = v.page * v.per;
   const scaleRows = new Set(orders.flatMap(rows => rows.slice(start, start + list.length)));
@@ -655,11 +701,11 @@ function measureTable(host, list) {
   const onSort = (key, dir) => { v.sort = key; v.dir = dir; renderAll(); };
   const table = h("table", { className: "compare" }, host);
   const head = h("tr", {}, h("thead", {}, table));
-  sortHeading(h("th", {}, head), "Design", "name", v, onSort, true);
-  sortHeading(h("th", { className: "num", title: "Rank by net benefit, at the weights in the ranking." }, head), "Rank", "net", v, onSort, true);
-  for (const a of D.axes) sortHeading(h("th", { className: "num", title: `${a.question}. ${a.better === "higher" ? "More" : "Less"} is better.` }, head), a.short, a.name, v, onSort, a.better !== "higher");
+  sortHeading(h("th", {}, head), T("Design", "設計"), "name", v, onSort, true);
+  sortHeading(h("th", { className: "num", title: T("Rank by net benefit, at the weights in the ranking.", "現在の重み付けによる純便益の順位") }, head), T("Rank", "順位"), "net", v, onSort, true);
+  for (const a of D.axes) sortHeading(h("th", { className: "num", title: `${a.question}${T(". ", "。")}${a.better === "higher" ? T("More is better.", "高いほど良い。") : T("Less is better.", "低いほど良い。")}` }, head), a.short, a.name, v, onSort, a.better !== "higher");
   for (const [key, label] of Object.entries(approvalLabels))
-    sortHeading(h("th", { className: "num", title: "Community approvals in ADA" }, head), label, key, v, onSort, false);
+    sortHeading(h("th", { className: "num", title: T("Community approvals in ADA", "コミュニティ賛同の合計ADA") }, head), label, key, v, onSort, false);
   const body = h("tbody", {}, table);
   const by = ranked().by;
   for (const s of list) {
@@ -669,9 +715,9 @@ function measureTable(host, list) {
     const n = h("div", { className: "dname" }, td);
     h("span", { className: "kind", style: `background:${KIND[s.kind].color}` }, n);
     n.appendChild(document.createTextNode(title(s)));
-    h("div", { className: "small" }, td, pays(s) + (s.fork ? " · Hard fork required" : ""));
+    h("div", { className: "small" }, td, pays(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : ""));
     const c = h("td", { className: "num" }, tr, String(by[s.name].rank));
-    c.dataset.label = "Rank";
+    c.dataset.label = T("Rank", "順位");
     for (const a of D.axes) {
       const cell = h("td", { className: "num" }, tr);
       cell.dataset.label = a.short;
@@ -687,7 +733,9 @@ function measureTable(host, list) {
 }
 // One panel per measure, the designs in the table's order, on a scale fitted to the page:
 // the mark at the reaction picked, its 95% interval, and a band from weak to strong.
-const TONES = [["good", "better under every response"], ["good-some", "better under some"], ["flat", "no clear difference"], ["bad-some", "worse under some"], ["bad", "worse under every response"]];
+const TONES = JA
+  ? [["good", "全反応で改善"], ["good-some", "一部反応で改善"], ["flat", "明確な差なし"], ["bad-some", "一部反応で悪化"], ["bad", "全反応で悪化"]]
+  : [["good", "better under every response"], ["good-some", "better under some"], ["flat", "no clear difference"], ["bad-some", "worse under some"], ["bad", "worse under every response"]];
 const toneColour = (t) => (t.startsWith("good") ? "var(--good)" : t.startsWith("bad") ? "var(--bad)" : "var(--neutral)");
 function markShape(g, x, y, t, size = 5) {
   const up = t.startsWith("good"), down = t.startsWith("bad"), s = size * 1.25, d = up ? 1 : -1;
@@ -708,10 +756,10 @@ function scoreLegend() {
   }
   const band = h("span", {}, host);
   el("line", { x1: 4, x2: 22, y1: 6, y2: 6, stroke: "var(--neutral)", "stroke-width": 8, "stroke-linecap": "round", style: "opacity:var(--band)" }, el("svg", { width: 26, height: 12 }, band));
-  band.appendChild(document.createTextNode("weak to strong response"));
+  band.appendChild(document.createTextNode(T("weak to strong response", "弱〜強の反応幅")));
   const ci = h("span", {}, host);
   el("line", { x1: 2, x2: 24, y1: 6, y2: 6, stroke: "var(--ink-2)", "stroke-width": 1.25 }, el("svg", { width: 26, height: 12 }, ci));
-  ci.appendChild(document.createTextNode("95% interval"));
+  ci.appendChild(document.createTextNode(T("95% interval", "95%区間")));
 }
 function hbar(x0, x1, y, hgt, r = 4) {
   const dir = x1 >= x0 ? 1 : -1, len = Math.abs(x1 - x0);
@@ -765,14 +813,14 @@ function scorecard(host, list, scaleRows) {
   let svg;
   D.axes.forEach((a, i) => {
     if (!svg || !wide) {
-      svg = el("svg", { width: W, height, role: "img", "aria-label": `${wide ? "Every measure" : a.short} for the designs on this page, in the order picked; the table has the same numbers` }, host);
+      svg = el("svg", { width: W, height, role: "img", "aria-label": `${wide ? "Every measure" : a.short} for the designs on this page, in the order picked. The table has the same numbers.` }, host);
       if (!wide) svg.style.marginBottom = "18px";
     }
     const x0 = wide ? labelW + i * (pw + gap) : labelW + 4, labels = !wide || i === 0;
     const dom = domainFor(a, scaleRows), x = scale(dom.lo, dom.hi, x0, x0 + pw);
     const g = el("g", {}, svg);
     text(g, x0, 14, a.short, { class: "ink", "font-weight": 650, "font-size": 13 });
-    text(g, x0, 30, `${a.change} · ${a.better === "higher" ? "↑" : "↓"} better`, { style: "font-size:10.5px" });
+    text(g, x0, 30, `${a.change} · ${a.better === "higher" ? "↑" : "↓"} ${T("better", "良い")}`, { style: "font-size:10.5px" });
     if (sel >= 0) el("rect", { x: labels ? 0 : x0 - 6, y: top + sel * rowH, width: labels ? x0 + pw + 6 : pw + 12, height: rowH, rx: 5, class: "rowsel" }, g);
     for (const t of dom.t) {
       if (t < dom.lo - 1e-9 || t > dom.hi + 1e-9) continue;
@@ -821,6 +869,23 @@ function effect(s, axis) {
   const q = val(s, axis, "central");
   const a = AX[axis], base = D.baseline[axis];
   const small = Math.abs(q * a.factor) < a.threshold;
+  if (JA) {
+    switch (axis) {
+      case "participation":
+        return small ? `明確な変化なし（委任ADAの約${pct(base, 1)}が投票）。` : `一般的な提案で投票する委任ADAの割合が ${pct(base, 1)} → ${pct(base + q, 1)} に変化。`;
+      case "tau67":
+        return small ? `ほぼ変化なし（${num(base, 0)}人のDRepが投票力の67%超を保有）。`
+          : `投票力の67%超を占めるDRep数が ${num(base, 1)}人 → ${num(base + q, 1)}人に変化（${q > 0 ? "より分散" : "より集中"}）。`;
+      case "backing":
+        return small ? `明確な変化なし（DRepへの委任ADAの${pct(base, 2)}が自己プレッジ）。` : `DRepへの委任ADAに占める自己プレッジの割合が ${pct(base, 2)} → ${pct(base + q, 2)} に変化。`;
+      case "annual_cost_ada":
+        return `配布手数料を含めて年間 ${annualCost(s, "central")}。支出が少ないほどスコアが高くなります。`;
+      case "split_gain":
+        return `スナップショット試験では、委任者と共に複数DRepへ分裂することで総報酬の最大${pct(q)}を余分に獲得できます。`;
+      default:
+        return fmt(axis, q);
+    }
+  }
   switch (axis) {
     case "participation":
       return small ? `No clear change: about ${pct(base, 1)} of delegated ADA votes.` : `${pct(base, 1)} → ${pct(base + q, 1)} of delegated ADA votes on a typical action.`;
@@ -842,14 +907,20 @@ function restsOn(s) {
   const v = netValue();
   const parts = D.meta.channels.map((c) => {
     const r = s.results[c.name];
-    return { c, worth: r ? NET.gains.reduce((t, a, i) => t + v[i] * r.d[IX[a]], 0) : 0 };
+    return { c: { ...c, label: JA?.channels[c.name] || c.label }, worth: r ? NET.gains.reduce((t, a, i) => t + v[i] * r.d[IX[a]], 0) : 0 };
   });
   const total = parts.reduce((t, p) => t + Math.max(0, p.worth), 0);
-  if (total <= 0) return { parts, say: "No single response produces a meaningful gain on its own." };
+  if (total <= 0) return { parts, say: T("No single response produces a meaningful gain on its own.", "単独の行動反応だけで有意な改善を生む項目はありません。") };
   const main = parts.filter((p) => p.worth / total >= 0.2).sort((p, q) => q.worth - p.worth);
   const all = s.few[D.meta.check_seeds].central.slice(0, 3).reduce((t, d, i) => t + v[i] * d, 0) / total;
-  return { parts, say: "Tested one response at a time: " + main.map((p) => `${p.c.label} (${pct(p.worth / total)} of the gains)`).join(", ") + "."
-    + (all >= 1.25 ? ` All four together produce ${num(all, 1)}× the sum of their individual effects, so the gains rely on multiple responses acting together.` : "") };
+  return {
+    parts,
+    say: JA
+      ? "反応を1つずつ有効にした場合: " + main.map((p) => `${p.c.label}（改善の${pct(p.worth / total)}）`).join("、") + "。"
+        + (all >= 1.25 ? `4つすべてを同時に有効にすると個別合計の${num(all, 1)}倍になり、複数の反応が重なって初めて効果が出ます。` : "")
+      : "Tested one response at a time: " + main.map((p) => `${p.c.label} (${pct(p.worth / total)} of the gains)`).join(", ") + "."
+        + (all >= 1.25 ? ` All four together produce ${num(all, 1)}× the sum of their individual effects, so the gains rely on multiple responses acting together.` : ""),
+  };
 }
 function section(host, heading, note) {
   h("h3", { style: "margin-top:22px" }, host, heading);
@@ -880,14 +951,15 @@ function detail() {
   h("p", { className: "desc" }, host, words(s));
   window.Approvals?.render(h("section", { className: "approvals" }, host), s);
   const r = ranked().by[s.name];
-  h("p", { className: "small", style: "margin:8px 0 0" }, host,
-    `Rank ${r.rank} · Net benefit ${signed(r.score)} ±${ada(r.ci)} ADA a year at medium response${r.ties && r.rank > 1 ? " · Within simulation uncertainty of first place" : ""}`);
+  h("p", { className: "small", style: "margin:8px 0 0" }, host, JA
+    ? `${r.rank}位 · 年間純便益 ${signed(r.score)} ±${ada(r.ci)} ADA（中程度の反応）${r.ties && r.rank > 1 ? " · 1位とシミュレーション誤差の範囲内" : ""}`
+    : `Rank ${r.rank} · Net benefit ${signed(r.score)} ±${ada(r.ci)} ADA a year at medium response${r.ties && r.rank > 1 ? " · Within simulation uncertainty of first place" : ""}`);
   const warning = h("details", { className: "more loss-check" }, host);
   h("summary", {}, warning, WARNING[r.floorState]);
   h("p", { className: "small" }, warning, warningText(r));
 
   // what it changes
-  section(host, "What it changes", "Medium response compared with unpaid governance.");
+  section(host, T("What it changes", "無報酬からの変化"), T("Medium response compared with unpaid governance.", "中程度の反応における無報酬ガバナンスとの比較。"));
   const eff = h("ul", { className: "effects" }, host);
   for (const a of D.axes) {
     const t = tone(s, a.name);
@@ -898,12 +970,12 @@ function detail() {
     h("div", { className: "say" }, box, effect(s, a.name));
     if (!a.exact) {
       const range = D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${measureValue(s, a, sc)}`).join(" · ");
-      h("div", { className: "range" }, box, range + (t.endsWith("some") ? " · depends on the response" : ""));
+      h("div", { className: "range" }, box, range + (t.endsWith("some") ? T(" · depends on the response", " · 反応の強さに依存") : ""));
     }
   }
 
   // what it would take
-  section(host, "What it would take");
+  section(host, T("What it would take", "実装・運用に必要な条件"));
   const ul = h("ul", { className: "effects" }, host);
   const item = (good, what, say) => {
     const li = h("li", { className: good === true ? "good" : good === false ? "bad" : "" }, ul);
@@ -912,30 +984,46 @@ function detail() {
     h("div", { className: "what" }, box, what);
     if (say) h("div", { className: "say" }, box, say);
   };
-  if (s.fork) item(false, "Hard fork required", "Requires a Cardano ledger change beyond the CIP-159 direct deposits assumed across all simulations.");
-  item(null, s.fee ? "Paid by proposers" : "Paid from the treasury", s.fee
-    ? `Funded by keeping part of each governance action’s deposit. The model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number of proposals, deterring roughly ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of actions.`
-    : `Funded by a fixed annual treasury withdrawal. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA of cost in the ranking to reflect its opportunity cost.`);
+  if (s.fork) item(false, T("Hard fork required", "ハードフォークが必要"), T(
+    "Requires a Cardano ledger change beyond the CIP-159 direct deposits assumed across all simulations.",
+    "全シミュレーションで前提としているCIP-159直接入金に加え、Cardanoレジャー自体の変更が必要です。"
+  ));
+  item(null, s.fee ? T("Paid by proposers", "提案者手数料が財源") : T("Paid from the treasury", "トレジャリー資金が財源"), s.fee
+    ? T(
+      `Funded by keeping part of each governance action’s deposit. The model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number of proposals, deterring roughly ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of actions.`,
+      `各ガバナンスアクションのデポジットの一部を手数料として充当します。手数料が${ada(D.meta.fee_halving)} ADA増えるごとに提案数が半減すると仮定しており、約${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))}の提案が抑止される計算です。`
+    )
+    : T(
+      `Funded by a fixed annual treasury withdrawal. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA of cost in the ranking to reflect its opportunity cost.`,
+      `年額固定のトレジャリー引き出しで賄います。機会費用を反映するため、順位計算ではトレジャリー1 ADAを${num(state.rank.treasury, 2)} ADAのコストとして計上しています。`
+    ));
   if (s.fee) {
-    item(null, "Proposal value is not counted", "Fees may deter proposals that would benefit the whole ecosystem. The score assigns no benefit or harm to forgone proposals.");
-    if (s.forgone != null && s.forgone > 0) item(null, "Proposals forgone", `${num(s.forgone, 1)} expected actions a year. Harm of ${ada(Math.max(0, r.score) / s.forgone)} ADA per forgone action would exhaust a positive net benefit at these weights${r.score <= 0 ? "; the score is already nonpositive" : ""}.`);
+    item(null, T("Proposal value is not counted", "失われる提案の価値は未計上"), T(
+      "Fees may deter proposals that would benefit the whole ecosystem. The score assigns no benefit or harm to forgone proposals.",
+      "手数料によってエコシステム全体に有益な提案が見送られる可能性がありますが、スコアでは抑止された提案の損失を見積もっていません。"
+    ));
+    if (s.forgone != null && s.forgone > 0) item(null, T("Proposals forgone", "抑止が見込まれる提案数"), T(
+      `${num(s.forgone, 1)} expected actions a year. Harm of ${ada(Math.max(0, r.score) / s.forgone)} ADA per forgone action would exhaust a positive net benefit at these weights${r.score <= 0 ? " (the score is already nonpositive)" : ""}.`,
+      `年間約${num(s.forgone, 1)}件の提案が抑止される見込みです。現在の重みでは、失われる1提案あたりの損失が${ada(Math.max(0, r.score) / s.forgone)} ADAを超えるとプラスの純便益が相殺されます${r.score <= 0 ? "（現在のスコアはすでに0以下です）" : ""}。`
+    ));
   }
-  item(null, "On-chain data required", s.inputs.join("; ") + ".");
-  item(s.pledge ? false : true, s.pledge ? "DReps must declare pledge accounts" : "No pledge declarations needed", s.pledge
-    ? "Pledge is not a ledger concept: each DRep must sign for the accounts it counts as its own."
-    : "Uses only data already visible on chain.");
+  item(null, T("On-chain data required", "必要なオンチェーンデータ"), s.inputs.map((x) => JA?.inputs[x] || x).join(T("; ", "、")) + T(".", "。"));
+  item(s.pledge ? false : true, s.pledge ? T("DReps must declare pledge accounts", "DRepによるプレッジ口座の申告が必要") : T("No pledge declarations needed", "プレッジ口座の申告は不要"), s.pledge
+    ? T("Pledge is not a ledger concept: each DRep must sign for the accounts it counts as its own.", "プレッジはレジャー上の概念ではないため、各DRepが自己保有口座に署名して申告する必要があります。")
+    : T("Uses only data already visible on chain.", "すでにオンチェーンで確認できるデータのみを使用します。"));
   const rest = restsOn(s);
-  item(null, "Key behavioural assumptions", rest.say);
-  for (const n of Checks.notes(full(s))) {
-    if (s.pledge && n.startsWith("Pledge is not a ledger concept")) continue;
-    item(null, "Note", n);
+  item(null, T("Key behavioural assumptions", "効果を支える行動の仮定"), rest.say);
+  const rawNotes = JA ? JA.notes(full(s)) : Checks.notes(full(s));
+  for (const n of rawNotes) {
+    if (s.pledge && (n.startsWith("Pledge is not a ledger concept") || n.startsWith("プレッジはレジャー上の概念"))) continue;
+    item(null, T("Note", "注意点"), n);
   }
 
   // the same rule at every budget
   const same = DES.filter((q) => q.rule === s.rule).sort((p, q) => (p.fee - q.fee) || (p.budget - q.budget));
   if (same.length > 1) {
-    section(host, s.fee ? "Fee comparison" : "Budget comparison");
-    smallTable(host, ["Funding", "Net benefit", "Rank"], same.map((q) => {
+    section(host, s.fee ? T("Fee comparison", "手数料水準ごとの比較") : T("Budget comparison", "予算規模ごとの比較"));
+    smallTable(host, [T("Funding", "財源"), T("Net benefit", "純便益"), T("Rank", "順位")], same.map((q) => {
       const x = ranked().by[q.name];
       return { name: q.name === s.name ? null : q.name, self: q.name === s.name, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
     }), true);
@@ -948,8 +1036,8 @@ function detail() {
   const base = s.base && near(s.base);
   const built = DES.filter((q) => q.base === s.rule && q.budget === s.budget && q.fee === s.fee);
   if (base || built.length) {
-    section(host, "Related designs");
-    smallTable(host, ["Design", "Net benefit", "Rank"], [base, ...built].filter(Boolean).map((q) => {
+    section(host, T("Related designs", "関連する設計"));
+    smallTable(host, [T("Design", "設計"), T("Net benefit", "純便益"), T("Rank", "順位")], [base, ...built].filter(Boolean).map((q) => {
       const x = ranked().by[q.name];
       return { name: q.name, cells: [`${title(q)}, ${paysShort(q)}`, signed(x.score), String(x.rank)] };
     }), true);
@@ -958,116 +1046,143 @@ function detail() {
   // deeper diagnostics: folded by default so voters see essentials first
   const f = s.facts;
   const moreSpend = h("details", { className: "more", style: "margin-top:20px" }, host);
-  h("summary", {}, moreSpend, "Annual net benefit and spending");
+  h("summary", {}, moreSpend, T("Annual net benefit and spending", "年間純便益と支出の内訳"));
   const netRows = D.meta.scenarios.map((sc, i) => ({ cells: [SCEN[sc], signed(r.by[i]) + (sc === NET.score_scenario ? ` ±${ada(r.ci)}` : "")] }));
-  if (r.short !== null) netRows.push({ cells: [`First ${MONTHS(D.meta.short_epochs)} months (medium)`, `${signed(r.short)} ±${ada(r.shortCi)}`] });
-  smallTable(moreSpend, ["Scenario", "Net benefit (ADA/yr)"], netRows);
-  h("p", { className: "small", style: "margin:10px 0 6px" }, moreSpend, "Snapshot applies the rule to today’s votes. Simulated spending includes delivery fees and behavioural responses (± = 95% interval).");
-  smallTable(moreSpend, ["Funding and spending", "ADA per year"], [
-    { cells: [s.fee ? "Expected fee funding" : "Budget ceiling", ada(f.annual_budget_ceiling_ada)] },
-    { cells: ["Today’s allocation, annualised", ada(f.annual_snapshot_cost_ada)] },
+  if (r.short !== null) netRows.push({ cells: [T(`First ${MONTHS(D.meta.short_epochs)} months (medium)`, `最初の${MONTHS(D.meta.short_epochs)}か月（中程度の反応）`), `${signed(r.short)} ±${ada(r.shortCi)}`] });
+  smallTable(moreSpend, [T("Scenario", "シナリオ"), T("Net benefit (ADA/yr)", "純便益（ADA/年）")], netRows);
+  h("p", { className: "small", style: "margin:10px 0 6px" }, moreSpend, T(
+    "Snapshot applies the rule to today’s votes. Simulated spending includes delivery fees and behavioural responses (± = 95% interval).",
+    "スナップショットは今日の投票状況にルールを適用した試算です。シミュレーション支出には配布手数料と行動変化が含まれます（±は95%区間）。"
+  ));
+  smallTable(moreSpend, [T("Funding and spending", "財源と支出"), T("ADA per year", "年間ADA")], [
+    { cells: [s.fee ? T("Expected fee funding", "想定手数料財源") : T("Budget ceiling", "予算上限"), ada(f.annual_budget_ceiling_ada)] },
+    { cells: [T("Today’s allocation, annualised", "今日の配分額（年換算）"), ada(f.annual_snapshot_cost_ada)] },
     ...D.meta.scenarios.map((sc) => ({ cells: [SCEN[sc], annualCost(s, sc)] })),
   ]);
 
   const pair = ranked().outreach[s.name];
   if (pair) {
     const moreReach = h("details", { className: "more" }, host);
-    h("summary", {}, moreReach, "Promotion sensitivity (if DReps advertise)");
-    h("p", { className: "small" }, moreReach, `Compares net benefit over ${pair.n} matched runs when DReps spend rewards on promotion to attract delegators versus when promotion has no effect. A positive change means this design scores higher when promotion has no effect.`);
-    smallTable(moreReach, ["Assumption", "Net benefit (M ADA/yr)", "Rank"], reachLabels.map((label, i) =>
+    h("summary", {}, moreReach, T("Promotion sensitivity (if DReps advertise)", "広報効果の感度比較"));
+    h("p", { className: "small" }, moreReach, T(
+      `Compares net benefit over ${pair.n} matched runs when DReps spend rewards on promotion to attract delegators versus when promotion has no effect. A positive change means this design scores higher when promotion has no effect.`,
+      `同一条件の${pair.n}回実行で、DRepの報酬による広報が委任を集める場合と集めない場合の純便益を比較しています。差がプラスなら、広報効果がない場合に評価が上がる設計です。`
+    ));
+    smallTable(moreReach, [T("Assumption", "仮定"), T("Net benefit (M ADA/yr)", "純便益（百万ADA/年）"), T("Rank", "順位")], reachLabels.map((label, i) =>
       ({ cells: [label, estimate(pair.by[i], pair.half[i]), pair.rank[i] || "–"] })));
   }
 
   const moreSplit = h("details", { className: "more" }, host);
-  h("summary", {}, moreSplit, "Concentration, payouts and Sybil split details");
-  h("p", { className: "small" }, moreSplit, "Only the extra group share enters the net benefit score. Operator receipts include awards and yield on traced self-stake. Each test finds its own worst-case actor—do not add them.");
+  h("summary", {}, moreSplit, T("Concentration, payouts and Sybil split details", "報酬の集中度・支給状況・シビル分裂の詳細"));
+  h("p", { className: "small" }, moreSplit, T(
+    "Only the extra group share enters the net benefit score. Operator receipts include awards and yield on traced self-stake. Each test finds its own worst-case actor, so do not add them.",
+    "純便益スコアに反映されるのは「グループ全体の分裂上乗せ」のみです。運営者本人の数値にはDRep報酬と追跡自己プレッジへの利回りを含みます。各テストは個別に最悪ケースを探すため、合算しないでください。"
+  ));
   const capture = captureContext(s);
-  const points = (x) => num(x * 100, 1) + " pp";
+  const points = (x) => num(x * 100, 1) + T(" pp", " pt");
   const countsMatter = s.scheme.min_delegators || s.scheme.basis === "delegators";
   const rowsSplit = [
-    { cells: ["Ten best-paid DReps’ share of today’s awards", pct(capture.top, 1)] },
-    { cells: ["Wealthy newcomer, largest annual share (medium stress tests)", pct(capture.gross, 1)] },
-    { cells: ["Extra group share from splitting, scored", points(capture.extra)] },
+    { cells: [T("Ten best-paid DReps’ share of today’s awards", "今日のDRep報酬における上位10人のシェア"), pct(capture.top, 1)] },
+    { cells: [T("Wealthy newcomer, largest annual share (medium stress tests)", "大口新規参入者の最大年間シェア（中程度ストレステスト）"), pct(capture.gross, 1)] },
+    { cells: [T("Extra group share from splitting, scored", "分裂によるグループ追加シェア（スコア反映）"), points(capture.extra)] },
   ];
-  if (f.operator_extra != null) rowsSplit.push({ cells: ["Operator gain, equal split with followers", points(f.operator_extra)] });
+  if (f.operator_extra != null) rowsSplit.push({ cells: [T("Operator gain, equal split with followers", "運営者本人の上乗せ（委任者同行の均等分裂）"), points(f.operator_extra)] });
   if (!countsMatter && f.self_move_extra != null) {
-    rowsSplit.push({ cells: ["Operator gain, moving only traced self-stake", points(f.self_move_extra)] });
-    if (f.self_move_rank) rowsSplit.push({ cells: [`Operator share at rank ${f.self_move_rank}, before → after`, `${pct(f.self_move_base_share, 1)} → ${pct(f.self_move_split_share, 1)}`] });
-    rowsSplit.push({ cells: ["Operator gain, shedding outside delegation", points(f.self_shed_extra)] });
+    rowsSplit.push({ cells: [T("Operator gain, moving only traced self-stake", "運営者本人の上乗せ（追跡自己プレッジのみ移動）"), points(f.self_move_extra)] });
+    if (f.self_move_rank) rowsSplit.push({ cells: [T(`Operator share at rank ${f.self_move_rank}, before → after`, `順位${f.self_move_rank}位での運営者シェア（前後）`), `${pct(f.self_move_base_share, 1)} → ${pct(f.self_move_split_share, 1)}`] });
+    rowsSplit.push({ cells: [T("Operator gain, shedding outside delegation", "運営者本人の上乗せ（外部委任を除外した場合）"), points(f.self_shed_extra)] });
   }
-  if (f.split75_extra != null) rowsSplit.push({ cells: ["Group gain with 75 equal identities (sensitivity)", points(f.split75_extra)] });
-  smallTable(moreSplit, ["Test", "Share or gain"], rowsSplit);
+  if (f.split75_extra != null) rowsSplit.push({ cells: [T("Group gain with 75 equal identities (sensitivity)", "75体分裂時のグループ上乗せ（感度確認）"), points(f.split75_extra)] });
+  smallTable(moreSplit, [T("Test", "テスト項目"), T("Share or gain", "割合・上乗せ")], rowsSplit);
   h("p", { className: "small" }, moreSplit, countsMatter
-    ? "Self-move and shedding tests are unavailable when the rule uses delegator counts."
-    : "Outside delegators stay put in the self-stake test. Similar gains from shedding delegation suggest a new identity may not be needed, though an operator cannot easily shed delegators.");
+    ? T("Self-move and shedding tests are unavailable when the rule uses delegator counts.", "委任者数を使うルールでは、自己プレッジ移動・外部委任除外テストは適用外です。")
+    : T("Outside delegators stay put in the self-stake test. Similar gains from shedding delegation suggest a new identity may not be needed, though an operator cannot easily shed delegators.", "自己プレッジ移動テストでは外部委任者は元のDRepに残ります。外部委任を外すだけでも同等の増加が出る場合、新IDを作らずとも有利になる構造を示しますが、実運用で委任者を任意に外すのは困難です。"));
   if (f.reference_spend_ada != null) {
     const reference = f.reference_spend_ada;
     const amount = (x) => num(x, 0) + " ADA" + (reference > 0 ? ` (${pct(x / reference, 1)})` : "");
-    h("p", { className: "small" }, moreSplit, `Across equal splits, the largest extra receipts per epoch are ${amount(f.incumbent_cash_gain_ada)} for an incumbent group and ${amount(f.operator_cash_gain_ada)} for an operator, relative to today’s payout of ${num(reference, 0)} ADA per epoch. Splitting can change total spending.`);
+    h("p", { className: "small" }, moreSplit, T(
+      `Across equal splits, the largest extra receipts per epoch are ${amount(f.incumbent_cash_gain_ada)} for an incumbent group and ${amount(f.operator_cash_gain_ada)} for an operator, relative to today’s payout of ${num(reference, 0)} ADA per epoch. Splitting can change total spending.`,
+      `均等分裂における1エポックあたりの最大増収は、既存DRepグループで ${amount(f.incumbent_cash_gain_ada)}、運営者本人で ${amount(f.operator_cash_gain_ada)} です（基準となる今日の1エポック総支給額は ${num(reference, 0)} ADA）。分裂によって総支出額自体が変わることもあります。`
+    ));
   }
   const dl = h("dl", { className: "facts" }, moreSplit);
   const row = (k, q) => { h("dt", {}, dl, k); h("dd", {}, dl, q); };
-  row("DReps paid today", num(f.paid_dreps, 0));
-  if (f.max_award !== null) row("Largest award per epoch", ada(f.max_award) + " ADA");
-  row(`An outsider with ${ada(D.meta.outsider)} ADA could take`, `${pct(f.newcomer_capture)} (as ${num(f.newcomer_identities || 0, 0)} DRep${f.newcomer_identities === 1 ? "" : "s"})`);
-  row("…of which from splitting", pct(f.newcomer_extra));
-  row("Incumbent group extra share (2–20 split)", f.incumbent_extra >= 0.005 ? `${pct(f.incumbent_extra)} (rank ${f.incumbent_rank}, into ${f.incumbent_parts})` : "0%");
-  row("Voting power kept", pct(f.power_kept));
-  if (f.fee_share) row("Paid by fees", pct(f.fee_share));
-  if (f.paid_delegators) row("Delegating accounts paid today", num(f.paid_delegators, 0));
-  if (s.pay) row("Payments a year", num(s.pay * YEAR, 0));
+  row(T("DReps paid today", "今日の支給対象DRep数"), num(f.paid_dreps, 0));
+  if (f.max_award !== null) row(T("Largest award per epoch", "1エポック最大支給額"), ada(f.max_award) + " ADA");
+  row(T(`An outsider with ${ada(D.meta.outsider)} ADA could take`, `${ada(D.meta.outsider)} ADA保有の外部者が得られる割合`), T(
+    `${pct(f.newcomer_capture)} (as ${num(f.newcomer_identities || 0, 0)} DRep${f.newcomer_identities === 1 ? "" : "s"})`,
+    `${pct(f.newcomer_capture)}（${num(f.newcomer_identities || 0, 0)}体のDRepとして）`
+  ));
+  row(T("…of which from splitting", "うち分裂による上乗せ分"), pct(f.newcomer_extra));
+  row(T("Incumbent group extra share (2–20 split)", "既存DRepグループの分裂上乗せ（2〜20体）"), f.incumbent_extra >= 0.005 ? T(`${pct(f.incumbent_extra)} (rank ${f.incumbent_rank}, into ${f.incumbent_parts})`, `${pct(f.incumbent_extra)}（${f.incumbent_rank}位、${f.incumbent_parts}体分裂）`) : "0%");
+  row(T("Voting power kept", "維持される投票力"), pct(f.power_kept));
+  if (f.fee_share) row(T("Paid by fees", "手数料による財源比率"), pct(f.fee_share));
+  if (f.paid_delegators) row(T("Delegating accounts paid today", "今日の支給対象委任口座数"), num(f.paid_delegators, 0));
+  if (s.pay) row(T("Payments a year", "年間の支払い件数"), num(s.pay * YEAR, 0));
 
   const moreStress = h("details", { className: "more" }, host);
-  h("summary", {}, moreStress, "Single-response breakdown and stress tests");
-  h("p", { className: "small" }, moreStress, `Each response alone at medium strength over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs).`);
-  smallTable(moreStress, ["Response", "Net benefit"], [...rest.parts.map((p) => ({ cells: [p.c.label, signed(netIn(s, p.c.name))] })), { self: true, cells: ["All four together", signed(netIn(s, "central"))] }]);
+  h("summary", {}, moreStress, T("Single-response breakdown and stress tests", "単一反応の内訳とストレステスト"));
+  h("p", { className: "small" }, moreStress, T(
+    `Each response alone at medium strength over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs).`,
+    `各反応を単独で「中」の強さにした${num(D.meta.check_seeds, 0)}回の同一シード比較（通常の順位付けは${seedCount(NET.score_scenario)}回）。`
+  ));
+  smallTable(moreStress, [T("Response", "反応チャネル"), T("Net benefit", "純便益")], [...rest.parts.map((p) => ({ cells: [p.c.label, signed(netIn(s, p.c.name))] })), { self: true, cells: [T("All four together", "4つすべて同時"), signed(netIn(s, "central"))] }]);
   if (D.meta.stress.length) {
-    h("p", { className: "small", style: "margin:12px 0 6px" }, moreStress, "Each stress test changes one assumption on matched runs. A newcomer’s own pledge can raise net benefit even when it collects most of the rewards.");
-    smallTable(moreStress, ["Stress test", "Runs", "Net benefit", "Change", "Newcomer takes"], D.meta.stress.map((t) => {
+    h("p", { className: "small", style: "margin:12px 0 6px" }, moreStress, T(
+      "Each stress test changes one assumption on matched runs. A newcomer’s own pledge can raise net benefit even when it collects most of the rewards.",
+      "仮定を1つだけ変えた同一シード比較です。大口新規参入者の自己プレッジは自己プレッジ指標を押し上げるため、報酬の大部分を獲得しても純便益が上がる場合があります。"
+    ));
+    smallTable(moreStress, [T("Stress test", "ストレステスト"), T("Runs", "回数"), T("Net benefit", "純便益"), T("Change", "変化"), T("Newcomer takes", "新規参入者のシェア")], D.meta.stress.map((t) => {
       const q = netIn(s, t.name), b = netIn(s, t.base, t.seeds), res = s.results[t.name];
-      return { cells: [`${t.label} (${SCEN_SHORT[t.base].toLowerCase()} responses)`, num(t.seeds, 0), signed(q), signed(q - b), t.whale && res ? pct(res.take) : ""] };
+      const lbl = JA ? `${JA.stressLabel(t)}（${SCEN_SHORT[t.base]}）` : `${t.label} (${SCEN_SHORT[t.base].toLowerCase()} responses)`;
+      return { cells: [lbl, num(t.seeds, 0), signed(q), signed(q - b), t.whale && res ? pct(res.take) : ""] };
     }));
   }
 
   const more1 = h("details", { className: "more" }, host);
-  h("summary", {}, more1, "All numbers by response strength");
+  h("summary", {}, more1, T("All numbers by response strength", "反応の強さごとの詳細数値"));
   const rows = D.axes.map((a) => ({ cells: [a.short, ...D.meta.scenarios.map((sc) => {
     const q = s.results[sc], i = IX[a.name];
     if (a.name === "annual_cost_ada") return annualCost(s, sc);
     const ci = q && q.c && q.c[i] !== null && !a.exact ? ` ± ${num(q.c[i] * a.factor, a.digits)}` : "";
     return q ? fmt(a.name, q.d[i], !a.exact) + ci : "–";
   })] }));
-  smallTable(more1, ["Change from unpaid", ...D.meta.scenarios.map((sc) => SCEN_SHORT[sc])], rows);
-  h("p", { className: "small" }, more1, `± is the 95% simulation interval over ${seedSchedule()} runs, paired with unpaid governance on identical seeds within each scenario. Diagnostics use ${[...new Set([D.meta.check_seeds, ...D.meta.stress.map((t) => t.seeds)])].sort((a, b) => a - b).join(" or ")} runs.`);
+  smallTable(more1, [T("Change from unpaid", "無報酬からの変化"), ...D.meta.scenarios.map((sc) => SCEN_SHORT[sc])], rows);
+  h("p", { className: "small" }, more1, T(
+    `± is the 95% simulation interval over ${seedSchedule()} runs, paired with unpaid governance on identical seeds within each scenario. Diagnostics use ${[...new Set([D.meta.check_seeds, ...D.meta.stress.map((t) => t.seeds)])].sort((a, b) => a - b).join(" or ")} runs.`,
+    `±は${seedSchedule()}のシミュレーション実行（無報酬と同一シードのペア比較）から求めた95%区間です。診断テストは${[...new Set([D.meta.check_seeds, ...D.meta.stress.map((t) => t.seeds)])].sort((a, b) => a - b).join("回または")}回実行しています。`
+  ));
 
   const on = D.form.fields.filter((fd) => fd.name in s.scheme && fd.name !== "budget_ada");
   if (on.length) {
     const more3 = h("details", { className: "more" }, host);
-    h("summary", {}, more3, `Rule settings (${on.length} non-default)`);
+    h("summary", {}, more3, T(`Rule settings (${on.length} non-default)`, `ルールの設定値（初期値以外 ${on.length}項目）`));
     const dl3 = h("dl", { className: "facts" }, more3);
-    for (const fd of on) { h("dt", {}, dl3, fd.short); h("dd", {}, dl3, setting(fd, s.scheme[fd.name])); }
+    for (const fd of on) { h("dt", {}, dl3, JA?.fields[fd.name]?.short || fd.short); h("dd", {}, dl3, setting(fd, s.scheme[fd.name])); }
   }
   if (s.refs.length) {
-    section(host, "Sources");
+    section(host, T("Sources", "参考資料"));
     const refs = h("ul", { className: "notes" }, host);
     for (const x of s.refs) {
       const away = /^https?:/.test(x.url) ? { target: "_blank", rel: "noopener" } : {};
-      h("a", { href: x.url, ...away }, h("li", {}, refs), x.title);
+      h("a", { href: x.url, ...away }, h("li", {}, refs), JA?.sources[x.title] || x.title);
     }
   }
   if (s.proposal) {
     const p = s.proposal;
     const box = h("div", { style: "margin-top:16px" }, host);
-    const line = h("div", { className: "small" }, box, (p.author ? `Proposed by ${p.author}` : "Proposed anonymously") + (p.submitted ? `, ${date(p.submitted, false)}` : ""));
+    const line = h("div", { className: "small" }, box, JA
+      ? (p.author ? `提案者: ${p.author}` : "匿名提案") + (p.submitted ? `（${date(p.submitted, false)}）` : "")
+      : (p.author ? `Proposed by ${p.author}` : "Proposed anonymously") + (p.submitted ? `, ${date(p.submitted, false)}` : ""));
     // An issue's own text stays on GitHub: the site links to it rather than repeating it.
     if (p.issue && D.meta.repository) {
-      line.appendChild(document.createTextNode(". The idea behind it: "));
-      h("a", { href: `${D.meta.repository.replace(/\/$/, "")}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, line, `issue #${p.issue}`);
+      line.appendChild(document.createTextNode(T(". The idea behind it: ", "。提案の背景: ")));
+      h("a", { href: `${D.meta.repository.replace(/\/$/, "")}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, line, T(`issue #${p.issue}`, `Issue #${p.issue}`));
     }
     if (p.hypothesis) h("div", { className: "quote" }, box, p.hypothesis);
   }
   const act = h("div", { className: "actions", style: "margin-top:20px" }, host);
-  h("a", { className: "primary", href: "propose.html#from=" + encodeURIComponent(s.name) }, act, "Propose a variation");
+  h("a", { className: "primary", href: "propose.html#from=" + encodeURIComponent(s.name) }, act, T("Propose a variation", "このルールを基に改良案を作る"));
 }
 
 // ---------- behind the numbers: tabs ----------
@@ -1103,13 +1218,15 @@ function tabs() {
     b.addEventListener("click", () => { state.heat = a.name; state.heatv.page = 0; heat(); });
   }
   const legend = $("#heat-legend");
-  for (const [c, label] of [["var(--div-worse)", "worse than unpaid"], ["var(--div-mid)", "no clear change"], ["var(--div-better)", "better than unpaid"]]) {
+  for (const [c, label] of (JA
+    ? [["var(--div-worse)", "無報酬より悪化"], ["var(--div-mid)", "明確な差なし"], ["var(--div-better)", "無報酬より改善"]]
+    : [["var(--div-worse)", "worse than unpaid"], ["var(--div-mid)", "no clear change"], ["var(--div-better)", "better than unpaid"]])) {
     const span = h("span", {}, legend);
     const svg = el("svg", { width: 14, height: 12 }, span);
     el("rect", { x: 0, y: 0, width: 14, height: 12, rx: 3, fill: c, stroke: "var(--ring)" }, svg);
     span.appendChild(document.createTextNode(label));
   }
-  h("span", {}, legend, "darker: a larger change");
+  h("span", {}, legend, T("darker: a larger change", "色が濃いほど変化が大きい"));
 }
 
 // ---------- which reaction each result rests on ----------
@@ -1118,7 +1235,7 @@ function heat() {
   const host = $("#heat");
   host.textContent = "";
   const a = AX[state.heat];
-  const cols = [...D.meta.channels, { name: "central", label: "All four together" }];
+  const cols = [...D.meta.channels.map((c) => ({ ...c, label: JA?.channels[c.name] || c.label })), { name: "central", label: T("All four together", "4つすべて同時") }];
   const v = state.heatv;
   const sign = a.better === "higher" ? 1 : -1;
   let all = visible().filter((s) => cols.every((c) => s.results[c.name]));
@@ -1129,7 +1246,7 @@ function heat() {
     all = [...all].sort((p, q) => { const x = key(p), y = key(q); return (x < y ? -1 : x > y ? 1 : 0) * v.dir || title(p).localeCompare(title(q)); });
   }
   const rows = page(all, v);
-  $("#heat-count").textContent = shown(v, rows.length, all.length) + " (the filters above apply)";
+  $("#heat-count").textContent = shown(v, rows.length, all.length) + T(" (the filters above apply)", "（上の絞り込みが反映されます）");
   pager($("#heat-pager"), all.length, v, heat, $("#deeper"));
   const onSort = (key, dir) => { v.sort = key; v.dir = dir; heat(); };
   const table = h("table", { className: "heat", style: "min-width:640px" }, host);
@@ -1160,21 +1277,38 @@ function heat() {
 let validInfo = [];
 function validation() {
   const v = D.meta.validation, newest = v.starts[v.starts.length - 1];
-  const off = (c, e) => c.kind === "relative" ? pct(e, 1) : `${num(e * 100, 2)} points`;
+  const off = (c, e) => c.kind === "relative" ? pct(e, 1) : `${num(e * 100, 2)}${T(" points", " pt")}`;
   const signed = (c, e) => (e > 0 ? "+" : "−") + off(c, Math.abs(e));
   const misses = D.checks.filter((c) => Math.abs(c.latest.error) > c.tolerance);
-  $("#valid-note").textContent = `We tested unpaid governance over ${v.starts.length} historical periods. ` +
-    (v.passed ? "Average errors stayed within limits." : "Some average errors exceeded their limits.") +
-    (misses.length ? " The latest forecast missed some targets." : "") +
-    " Responses to rewards remain assumptions.";
-  $("#valid-details").textContent = `Latest forecast · epochs ${newest + 1}–${newest + v.epochs}. ` +
-    (misses.length ? `Errors above the limits · ${misses.map(c => `${c.metric} (${signed(c, c.latest.error)})`).join(", ")}.` : "All errors were within limits.");
+  $("#valid-note").textContent = JA
+    ? `無報酬ガバナンスのモデルを過去${v.starts.length}期間で検証しました。`
+      + (v.passed ? "平均誤差はすべて許容範囲内に収まっています。" : "一部の平均誤差が許容範囲を超えました。")
+      + (misses.length ? "直近期間の予測では一部指標が基準を外れました。" : "")
+      + "なお、報酬に対する行動変化は仮定のままです。"
+    : `We tested unpaid governance over ${v.starts.length} historical periods. `
+      + (v.passed ? "Average errors stayed within limits." : "Some average errors exceeded their limits.")
+      + (misses.length ? " The latest forecast missed some targets." : "")
+      + " Responses to rewards remain assumptions.";
+  $("#valid-details").textContent = JA
+    ? `直近予測: エポック ${newest + 1}〜${newest + v.epochs}。`
+      + (misses.length ? `許容超過: ${misses.map(c => `${JA.checks[c.metric] || c.metric}（${signed(c, c.latest.error)}）`).join("、")}。` : "すべて許容範囲内でした。")
+    : `Latest forecast · epochs ${newest + 1}–${newest + v.epochs}. `
+      + (misses.length ? `Errors above the limits · ${misses.map(c => `${c.metric} (${signed(c, c.latest.error)})`).join(", ")}.` : "All errors were within limits.");
   const aligned = (v.diagnostics || []).find((c) => c.metric === "tau67_second_half");
   const participation = (v.diagnostics || []).find((c) => c.metric === "participation");
   if (aligned && participation) {
-    $("#valid-details").textContent += ` The participation error was ${signed(participation, participation.latest.error)}. In the second half, the model expected ${num(aligned.latest.simulated, 1)} DReps to hold over 67% of power and observed ${num(aligned.latest.observed, 1)}. These two checks do not affect the pass criteria.`;
+    $("#valid-details").textContent += JA
+      ? `参加率の誤差は ${signed(participation, participation.latest.error)} でした。後半の67%超DRep数は予測 ${num(aligned.latest.simulated, 1)}人 に対し実績 ${num(aligned.latest.observed, 1)}人 でした（これら2項目は合否基準外）。`
+      : ` The participation error was ${signed(participation, participation.latest.error)}. In the second half, the model expected ${num(aligned.latest.simulated, 1)} DReps to hold over 67% of power and observed ${num(aligned.latest.observed, 1)}. These two checks do not affect the pass criteria.`;
   }
-  validInfo = [
+  validInfo = JA ? [
+    "報酬ありのシミュレーションを信頼する前に、まず報酬なしの世界でモデルを検証します。",
+    `直近の動向は最大${v.window}エポック、投票低下は各時点の全投票履歴を使って当てはめ、その先${v.epochs}エポック（${v.seeds}回実行）を予測します（開始エポック: ${v.starts.join(", ")}）。`,
+    "「平均誤差」は各期間の誤差絶対値の平均です。「変化なし仮定」の誤差と並べて比較できます。",
+    "過去の口座構成は現在の口座構成から再構築しているため、将来の情報が含まれる可能性があります。",
+    "検証期間は互いに重複し、モデル設計の判断にも使われています。エポック673で凍結した別途の将来予測は、713で40エポック地点、746で1年地点に到達します。",
+    "帯は40経路の中央95%範囲です。経路数が少ないため端の精度には限界があります。各設計の横にある±はシミュレーション乱数誤差のみを示します。",
+  ] : [
     "Before trusting the model with rewards, it is tested without them.",
     `Recent dynamics use up to ${v.window} epochs. Voting decay uses all available voting history at each date. The model forecasts the next ${v.epochs} epochs (${v.seeds} runs). This is done from epochs ${v.starts.join(", ")}.`,
     "The typical error is the average size of the miss over those dates. It is shown beside the error of simply assuming that nothing changes.",
@@ -1189,9 +1323,10 @@ function validation() {
     const boxes = D.bands.panels.map(() => h("div", {}, host));
     for (const [n, p] of D.bands.panels.entries()) {
       const box = boxes[n];
+      const pLabel = JA?.checks[p.label] || p.label;
       const W = box.clientWidth || 280, H = 190, m = { l: 44, r: 10, t: 24, b: 26 };
-      const svg = el("svg", { width: W, height: H, role: "img", "aria-label": p.label }, box);
-      text(svg, 0, 13, p.label, { class: "ink", "font-weight": 650, "font-size": 13 });
+      const svg = el("svg", { width: W, height: H, role: "img", "aria-label": pLabel }, box);
+      text(svg, 0, 13, pLabel, { class: "ink", "font-weight": 650, "font-size": 13 });
       const all = [...p.low, ...p.high, ...p.observed];
       let lo = Math.min(...all), hi = Math.max(...all);
       const pad = (hi - lo) * 0.15 || 1;
@@ -1220,9 +1355,9 @@ function validation() {
         cross.setAttribute("x1", x(ep[i])); cross.setAttribute("x2", x(ep[i])); cross.setAttribute("visibility", "visible");
         const d = Math.abs(p.observed[i]) < 100 ? 1 : 0;
         showTip(e, [
-          { label: `epoch ${ep[i]}` },
-          { key: "var(--ink)", value: num(p.observed[i], d), label: "what happened" },
-          { key: "var(--c1)", value: num(p.mean[i], d), label: `model average (${num(p.low[i], d)}–${num(p.high[i], d)})` },
+          { label: T(`epoch ${ep[i]}`, `エポック ${ep[i]}`) },
+          { key: "var(--ink)", value: num(p.observed[i], d), label: T("what happened", "メインネット実績") },
+          { key: "var(--c1)", value: num(p.mean[i], d), label: T(`model average (${num(p.low[i], d)}–${num(p.high[i], d)})`, `モデル平均（${num(p.low[i], d)}〜${num(p.high[i], d)}）`) },
         ]);
       });
       layer.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
@@ -1232,32 +1367,35 @@ function validation() {
   tbl.textContent = "";
   const table = h("table", {}, tbl);
   const head = h("tr", {}, h("thead", {}, table));
-  for (const c of ["Measure", "Typical error", "If nothing changed", "Allowed", "Newest forecast", "Last 3, typical", "Worst miss (start)", "Inside 95% of runs", "Result"]) h("th", { className: c === "Measure" || c === "Result" ? "" : "num" }, head, c);
+  const colsCheck = JA
+    ? ["指標", "平均誤差", "変化なし仮定", "許容上限", "直近予測", "直近3回平均", "最大誤差（開始）", "95%帯内", "判定"]
+    : ["Measure", "Typical error", "If nothing changed", "Allowed", "Newest forecast", "Last 3, typical", "Worst miss (start)", "Inside 95% of runs", "Result"];
+  for (let i = 0; i < colsCheck.length; i++) h("th", { className: i === 0 || i === colsCheck.length - 1 ? "" : "num" }, head, colsCheck[i]);
   const body = h("tbody", {}, table);
   for (const c of D.checks) {
     const tr = h("tr", {}, body);
-    h("td", {}, tr, c.metric);
-    for (const t of [off(c, c.error), off(c, c.no_change), off(c, c.tolerance), signed(c, c.latest.error), off(c, c.recent_three_error), `${signed(c, c.worst_error)} (${c.worst_start})`, `${c.inside} of ${v.starts.length}`]) h("td", { className: "num" }, tr, t);
-    h("span", { className: c.passed ? "mark-good" : "mark-bad" }, h("td", {}, tr), c.passed ? "✓ pass" : "✕ FAIL");
+    h("td", {}, tr, JA?.checks[c.metric] || c.metric);
+    for (const t of [off(c, c.error), off(c, c.no_change), off(c, c.tolerance), signed(c, c.latest.error), off(c, c.recent_three_error), `${signed(c, c.worst_error)} (${c.worst_start})`, T(`${c.inside} of ${v.starts.length}`, `${v.starts.length}中${c.inside}`)]) h("td", { className: "num" }, tr, t);
+    h("span", { className: c.passed ? "mark-good" : "mark-bad" }, h("td", {}, tr), c.passed ? T("✓ pass", "✓ 合格") : T("✕ FAIL", "✕ 不合格"));
   }
 }
 
 // ---------- glossary ----------
 function glossary() {
   const m = D.meta;
-  const terms = [
+  const terms = JA ? JA.glossary(m, NET, ada, num, MONTHS) : [
     ["Unpaid governance", `The baseline simulating ${MONTHS(m.epochs)} months of governance without rewards, fitted to Cardano’s voting and delegation history.`],
     ["Design", `One reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a proposer fee (${m.fees.map(x => num(x, 0)).join(", ")} ADA per action).`],
     ["Grid, ideas and proposals", "Grid designs systematically combine core building blocks. Ideas test named proposals and variations. Proposals come from contributors. All share the same simulations."],
     ["Net benefit", "The ADA value of governance gains minus spending and a Sybil splitting penalty, per year. Adjust the weights to match your priorities."],
-    ["Treasury vs fee cost", `Proposers pay fees directly; treasury spending uses shared funds that could fund other projects. By default, each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost and each fee ADA as 1.0. The score omits the social value of proposals deterred by fees.`],
+    ["Treasury vs fee cost", `Proposers pay fees directly, while treasury spending uses shared funds that could fund other projects. By default, each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost and each fee ADA as 1.0. The score omits the social value of proposals deterred by fees.`],
     ["Assumed response", "Weak, medium and strong reflect how strongly DReps and delegators might respond to rewards. Because no DRep has been paid on mainnet, actual responses are unknown."],
-    ["Stress test", "A simulation that changes one assumption—such as whether always-abstain holders react to yield—to test how sensitive results are to it."],
+    ["Stress test", "A simulation that changes one assumption, such as whether always-abstain holders react to yield, to test how sensitive results are to it."],
     ["Sybil risk", `The largest extra share of total rewards a group can capture by splitting into multiple DReps across two snapshot tests: an outsider with ${ada(m.outsider)} ADA (the largest delegating account today) splitting across many DReps, and an existing DRep splitting into 2–20 identities with cooperating delegators.`],
     ["± and intervals", `The 95% interval measures simulation noise under fixed assumptions (${seedSchedule()} runs per design). Medium response sets the ranking.`],
     ["Exact vs simulated", "Sybil split checks are exact calculations on today’s chain snapshot. Annual spending and governance changes come from simulated runs."],
-    ["Pledge", "The ADA a DRep owns and delegates to itself, estimated from on-chain linked accounts (registration funder and metadata payment address). Because untraced holdings are missed, pledge results remain provisional; a real pilot would require signed declarations."],
-    ["Pledge leverage L", `Caps the voting power counted for rewards at L times a DRep’s pledge (mirroring CIP-50 for stake pools). Grid rules test L = ${m.L.join(" and ")}; ideas use L = ${m.L[0]}; proposals set their own L. Higher L gives more weight to delegated ADA and less to pledge.`],
+    ["Pledge", "The ADA a DRep owns and delegates to itself, estimated from on-chain linked accounts (registration funder and metadata payment address). Because untraced holdings are missed, pledge results remain provisional. A real pilot would require signed declarations."],
+    ["Pledge leverage L", `Caps the voting power counted for rewards at L times a DRep’s pledge (mirroring CIP-50 for stake pools). Grid rules test L = ${m.L.join(" and ")}, ideas use L = ${m.L[0]}, and proposals set their own L. Higher L gives more weight to delegated ADA and less to pledge.`],
     ["Hard fork", "Capping actual voting power or retaining part of a proposer’s deposit changes Cardano’s ledger rules and requires a hard fork beyond CIP-159."],
   ];
   const dl = $("#glossary");

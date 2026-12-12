@@ -1,6 +1,6 @@
 name: Challenge the method
 description: Suggest a check of an assumption, calculation or interpretation
-title: "Method review — "
+title: "Method review: "
 body:
   - type: textarea
     id: claim

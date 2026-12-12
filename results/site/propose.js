@@ -1,9 +1,12 @@
 // The proposal form. Fields, limits and help texts come from rss_gov/proposals.py via data.js.
 const F = D.form;
+const _JA = typeof JA !== "undefined" ? JA : null;
+const _T = typeof T !== "undefined" ? T : (en) => en;
+const _ROOT = typeof ASSET_ROOT !== "undefined" ? ASSET_ROOT : "";
 const values = { ...F.defaults };
 const OPEN = new Set(["The building blocks"]); // always shown; the other groups fold away
 let previewTimer = null, previewSerial = 0, splitWorker = null;
-const CHECKS_URL = document.querySelector('script[src^="checks.js"]')?.src || "checks.js";
+const CHECKS_URL = document.querySelector('script[src*="checks.js"]')?.src || (_ROOT + "checks.js");
 const REPO = D.meta.repository ? D.meta.repository.replace(/\/$/, "") : null;
 const inputs = {};
 const groups = {};
@@ -18,16 +21,18 @@ const isDefault = (f) => {
 function contributions() {
   const brief = $("#agent-brief");
   const status = $("#brief-status");
-  const tasks = {
-    agent: "Goal: propose a reward rule that improves net benefit or extends a two-axis Pareto frontier without hiding large trade-offs. Inspect results/report.md, config.yaml and results/proposals/ first to see what has already been tested. Keep the evaluator fixed and compare against every existing design plus unpaid governance on matched seeds. Report all five measures, paired 95% intervals, single-response sensitivity and trade-offs. Avoid tuning settings to fixed-seed noise. If existing settings express the rule, prepare the YAML for a GitHub proposal issue; if a new building block is needed, follow program.md for a pull request. Update LESSONS.md only if you find a clear cross-design trend, and flag any model gaps as a method review.",
-    lessons: "Goal: test and try to disprove an active claim in LESSONS.md (without needing to submit a new reward rule). Cite its lesson ID, prediction and scope, and define what would contradict it before searching. Reproduce the cited comparison under the same fixed evaluator, check paired 95% intervals and meaningful thresholds (or exact snapshot calculations), and search for counterexamples across budgets and response scenarios. Keep supported claims, narrow overbroad ones, or remove disproved lessons—never reuse retired IDs or edit LESSONS-HISTORY.md. Document all five measures and reproducible commands in a pull request.",
-    method: "Goal: audit the simulation model, behavioural assumptions, calibration or static checks for flaws or blind spots. Inspect METHODS.md alongside model.py, calibrate.py, static.py, ranking.py and config.yaml. Identify a specific claim, assumption or calculation that looks wrong, construct a concrete counterexample or test, state which stakeholders and results would shift and in what direction, and define a check that could disprove your explanation. Do not change the evaluator to favour a specific reward design; prepare a method review issue instead."
+  const tasks = JA ? JA.agentTasks : {
+    agent: "Goal: propose a reward rule that improves net benefit or extends a two-axis Pareto frontier without hiding large trade-offs. Inspect results/report.md, config.yaml and results/proposals/ first to see what has already been tested. Keep the evaluator fixed and compare against every existing design plus unpaid governance on matched seeds. Report all five measures, paired 95% intervals, single-response sensitivity and trade-offs. Avoid tuning settings to fixed-seed noise. If existing settings express the rule, prepare the YAML for a GitHub proposal issue. If a new building block is needed, follow program.md for a pull request. Update LESSONS.md only if you find a clear cross-design trend, and flag any model gaps as a method review.",
+    lessons: "Goal: test and try to disprove an active claim in LESSONS.md (without needing to submit a new reward rule). Cite its lesson ID, prediction and scope, and define what would contradict it before searching. Reproduce the cited comparison under the same fixed evaluator, check paired 95% intervals and meaningful thresholds (or exact snapshot calculations), and search for counterexamples across budgets and response scenarios. Keep supported claims, narrow overbroad ones, or remove disproved lessons. Never reuse retired IDs or edit LESSONS-HISTORY.md. Document all five measures and reproducible commands in a pull request.",
+    method: "Goal: audit the simulation model, behavioural assumptions, calibration or static checks for flaws or blind spots. Inspect METHODS.md alongside model.py, calibrate.py, static.py, ranking.py and config.yaml. Identify a specific claim, assumption or calculation that looks wrong, construct a concrete counterexample or test, state which stakeholders and results would shift and in what direction, and define a check that could disprove your explanation. Do not change the evaluator to favour a specific reward design. Prepare a method review issue instead."
   };
   const validTasks = new Set(Object.keys(tasks));
   function selectTask(task) {
     if (!validTasks.has(task)) task = "agent";
     for (const b of $("#lessons").children) b.setAttribute("aria-pressed", b.value === task);
-    brief.value = `Work in ${REPO || "the RSS-Gov repository"}.\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n\n${tasks[task]}`;
+    brief.value = JA
+      ? `対象リポジトリ: ${REPO || "RSS-Gov リポジトリ"}\nまず AGENTS.md、program.md、METHODS.md（または METHODS.ja.md）、LESSONS.md を読んでください。\n\n${tasks[task]}`
+      : `Work in ${REPO || "the RSS-Gov repository"}.\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n\n${tasks[task]}`;
     status.textContent = "";
   }
   for (const b of $("#lessons").children) b.addEventListener("click", () => {
@@ -48,20 +53,20 @@ function contributions() {
         h("a", { href: `${REPO}/${path}`, target: "_blank", rel: "noopener" }, host, label);
       }
     };
-    docs($("#agent-docs"), [["program.md", "blob/main/program.md"], ["AGENTS.md", "blob/main/AGENTS.md"], ["LESSONS.md", "blob/main/LESSONS.md"], ["GitHub repo", ""]]);
+    docs($("#agent-docs"), [["program.md", "blob/main/program.md"], ["AGENTS.md", "blob/main/AGENTS.md"], ["LESSONS.md", "blob/main/LESSONS.md"], [T("GitHub repo", "GitHubリポジトリ"), ""]]);
     docs($("#building-docs"), [["program.md", "blob/main/program.md"], ["CONTRIBUTING.md", "blob/main/CONTRIBUTING.md"]]);
-    h("a", { className: "button primary", href: `${REPO}/issues/new?template=method.yml`, target: "_blank", rel: "noopener" }, $("#method-actions"), "Open a method review");
+    h("a", { className: "button primary", href: `${REPO}/issues/new?template=method.yml`, target: "_blank", rel: "noopener" }, $("#method-actions"), T("Open a method review", "手法レビューを開く"));
   } else {
-    $("#agent-docs").textContent = "Read program.md in your RSS-Gov checkout. This copy has no repository configured.";
+    $("#agent-docs").textContent = T("Read program.md in your RSS-Gov checkout. This copy has no repository configured.", "手元のRSS-Govリポジトリで program.md を参照してください（このコピーにはリポジトリURLが未設定です）。");
   }
   $("#copy-brief").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(brief.value);
-      status.textContent = "Brief copied.";
+      status.textContent = T("Brief copied.", "指示文をコピーしました。");
     } catch (_) {
       brief.focus();
       brief.select();
-      status.textContent = "Copy the selected text manually.";
+      status.textContent = T("Copy the selected text manually.", "選択されたテキストを手動でコピーしてください。");
     }
   });
 }
@@ -71,16 +76,19 @@ function buildForm() {
   const form = $("#fields");
   for (const group of [...new Set(F.fields.map((f) => f.group))]) {
     const box = h("details", { className: "group", open: OPEN.has(group) }, form);
-    const summary = h("summary", {}, box, group);
+    const summary = h("summary", {}, box, JA?.groupNames[group] || group);
     const note = h("span", { className: "state-note" }, summary);
     const set = h("fieldset", {}, box);
     groups[group] = { box, note };
     for (const f of F.fields.filter((q) => q.group === group)) {
+      const jf = JA?.fields[f.name];
+      const fLabel = jf?.label || f.label;
+      const fHelp = jf?.help || f.help;
       const row = h("div", { className: "field" }, set);
       const id = "f-" + f.name;
       const head = h("div", { className: "title-row" }, row);
-      h("label", { htmlFor: id }, head, f.label);
-      info(head, f.help, "About " + f.label);
+      h("label", { htmlFor: id }, head, fLabel);
+      info(head, fHelp, T("About " + fLabel, fLabel + "について"));
       const control = h("div", { className: "control" }, row);
       let input;
       if (f.kind === "bool") {
@@ -88,12 +96,12 @@ function buildForm() {
         input.addEventListener("change", () => set1(f.name, input.checked));
       } else if (f.kind === "choice") {
         input = h("select", { id }, control);
-        for (const [value, label] of f.choices) h("option", { value }, input, label);
+        for (const [value, label] of f.choices) h("option", { value }, input, jf?.choices?.[value] || label);
         input.addEventListener("change", () => set1(f.name, input.value));
       } else {
         const slider = f.max - f.min <= 10;
         input = h("input", { type: slider ? "range" : "number", id, min: f.min, max: f.max, step: f.step }, control);
-        if (f.optional) input.placeholder = "no cap";
+        if (f.optional) input.placeholder = T("no cap", "上限なし");
         input.addEventListener("input", () => {
           const raw = input.value.trim();
           set1(f.name, raw === "" ? (f.optional ? null : f.min) : Number(raw));
@@ -127,12 +135,17 @@ for (const s of D.designs || []) if (!RULES.has(s.rule)) RULES.set(s.rule, s);
 const rule = (s) => Object.fromEntries(Object.entries(s.scheme).filter(([k]) => k !== "budget_ada"));
 function presets() {
   const sel = $("#preset");
-  const groups = [["idea", "Ideas"], ["grid", "The grid of building blocks"], ["proposal", "Proposals"]];
+  const groups = JA
+    ? [["idea", "アイデア"], ["grid", "基本ブロックの組み合わせ"], ["proposal", "コミュニティ提案"]]
+    : [["idea", "Ideas"], ["grid", "The grid of building blocks"], ["proposal", "Proposals"]];
   for (const [kind, label] of groups) {
     const list = [...RULES.values()].filter((s) => s.kind === kind);
     if (!list.length) continue;
     const g = h("optgroup", { label }, sel);
-    for (const s of list) h("option", { value: s.rule }, g, kind === "idea" ? `${s.idea} (${s.rule})` : pretty(s.rule));
+    for (const s of list) {
+      const optLabel = kind === "idea" ? `${(JA?.ideas[s.rule] || s.idea)} (${s.rule})` : pretty(s.rule);
+      h("option", { value: s.rule }, g, optLabel);
+    }
   }
   sel.addEventListener("change", () => fill(rule(RULES.get(sel.value))));
   const m = /from=([^&]+)/.exec(location.hash);
@@ -153,7 +166,7 @@ function shownAt(fee) {
   shownFee = fee;
   const sel = $("#budget"), list = fee ? D.meta.fees : D.meta.budgets;
   sel.textContent = "";
-  for (const x of list) h("option", { value: String(x) }, sel, fee ? `${num(x, 0)} ADA per action` : `${ada(x)} ADA a year`);
+  for (const x of list) h("option", { value: String(x) }, sel, fee ? T(`${num(x, 0)} ADA per action`, `1提案あたり ${num(x, 0)} ADA`) : T(`${ada(x)} ADA a year`, `年間 ${ada(x)} ADA`));
   sel.value = String(list.includes(wanted) ? wanted : list[Math.floor(list.length / 2)]);
 }
 const previewed = (p) => {
@@ -194,12 +207,12 @@ function changed() {
   }
   for (const [group, { note }] of Object.entries(groups)) {
     const changedHere = F.fields.filter((f) => f.group === group && !isDefault(f)).length;
-    note.textContent = OPEN.has(group) ? "" : changedHere ? `${changedHere} set` : "off";
+    note.textContent = OPEN.has(group) ? "" : changedHere ? T(`${changedHere} set`, `${changedHere}件設定済み`) : T("off", "未設定");
   }
   const p = payload();
   shownAt(p.fee_ada);
-  $("#plain").textContent = Checks.sentence(previewed(p), D.meta.period);
-  $("#budget-note").textContent = p.fee_ada ? "Preview fee" : "Preview budget";
+  $("#plain").textContent = JA ? JA.sentence(previewed(p), D.meta.period) : Checks.sentence(previewed(p), D.meta.period);
+  $("#budget-note").textContent = p.fee_ada ? T("Preview fee", "プレビュー手数料") : T("Preview budget", "プレビュー予算");
   $("#yaml").textContent = yaml(p);
   clearTimeout(previewTimer);
   previewSerial++;
@@ -211,15 +224,16 @@ function changed() {
 function invalid(p) {
   for (const f of F.fields) {
     const v = p[f.name];
+    const fLabel = _JA?.fields[f.name]?.label || f.label;
     if (f.kind === "bool" || f.kind === "choice" || (f.optional && v === null)) continue;
-    if (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max) return `${f.label}: between ${setting(f, f.min)} and ${setting(f, f.max)}.`;
-    if (f.kind === "int" && v !== Math.round(v)) return `${f.label}: a whole number.`;
+    if (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max) return _T(`${fLabel}: between ${setting(f, f.min)} and ${setting(f, f.max)}.`, `${fLabel}: ${setting(f, f.min)}〜${setting(f, f.max)}の範囲で入力してください。`);
+    if (f.kind === "int" && v !== Math.round(v)) return _T(`${fLabel}: a whole number.`, `${fLabel}: 整数を入力してください。`);
   }
-  const fixedPay = Checks.fixedPayError(p);
+  const fixedPay = _JA ? _JA.fixedPayError(p) : Checks.fixedPayError(p);
   if (fixedPay) return fixedPay;
-  if (p.skip_share && p.k_exclude) return "Skip the largest by number or by share of voting power, not both: set one of them to 0.";
-  if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return "The delegator yield cap is 0 (off) or at least 1, the flat yield itself.";
-  if (p.pledge_leverage && p.pledge_leverage < 1) return "The pledge leverage L is 0 (off) or at least 1.";
+  if (p.skip_share && p.k_exclude) return _T("Skip the largest by number or by share of voting power, not both: set one of them to 0.", "上位DRepの除外は「人数」か「投票力シェア」のどちらか一方のみ指定できます。もう一方を0にしてください。");
+  if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return _T("The delegator yield cap is 0 (off) or at least 1, the flat yield itself.", "委任者利回りの上限倍率は0（無効）または1以上にしてください。");
+  if (p.pledge_leverage && p.pledge_leverage < 1) return _T("The pledge leverage L is 0 (off) or at least 1.", "プレッジレバレッジ L は0（無効）または1以上にしてください。");
   return null;
 }
 function sameAs(p) {
@@ -235,21 +249,21 @@ let accountsLoading = false;
 function check(p, splits = false) {
   const today = window.RSS_TODAY;
   p = previewed(p);
-  if (!today) return { error: "The instant checks need today.js, which this copy of the site lacks." };
+  if (!today) return { error: T("The instant checks need today.js, which this copy of the site lacks.", "即時チェックに必要な today.js がこのコピーに含まれていません。") };
   const bad = invalid(p);
   if (bad) return { error: bad };
   if (p.delegator_share > 0 && !window.RSS_ACCOUNTS) {
     if (!accountsLoading) { // about 1 MB, so it is fetched only for rules that pay delegators
       accountsLoading = true;
-      const s = h("script", { src: today.accounts }, document.body);
+      const s = h("script", { src: ASSET_ROOT + today.accounts }, document.body);
       s.addEventListener("load", changed);
-      s.addEventListener("error", () => { accountsLoading = false; renderChecks({ error: "Could not load the delegator accounts." }); });
+      s.addEventListener("error", () => { accountsLoading = false; renderChecks({ error: T("Could not load the delegator accounts.", "委任者口座データを読み込めませんでした。") }); });
     }
     return { loading: true };
   }
   return {
     pilot_testable: !(p.hard_cap || p.fee_ada > 0), // Scheme.feasibility
-    notes: Checks.notes(p),
+    notes: JA ? JA.notes(p) : Checks.notes(p),
     checks: Checks.analyse(p, today, window.RSS_ACCOUNTS, { splits }),
     same_as: sameAs(p),
   };
@@ -258,10 +272,10 @@ function check(p, splits = false) {
 // worker, leaving form controls responsive. A local-file copy can fall back on demand.
 function runSplits(result, button) {
   const id = previewSerial;
-  button.disabled = true; button.textContent = "Checking every incumbent…";
+  button.disabled = true; button.textContent = T("Checking every incumbent…", "全既存DRepの分裂を検査中…");
   const finish = (message) => {
     if (id !== previewSerial) return;
-    if (message.error) { button.disabled = false; button.textContent = "Retry all split checks"; say(message.error, "err"); return; }
+    if (message.error) { button.disabled = false; button.textContent = T("Retry all split checks", "分裂チェックを再実行"); say(message.error, "err"); return; }
     renderChecks({ ...result, checks: message.checks });
   };
   const scheme = previewed(payload());
@@ -291,54 +305,60 @@ function renderChecks(r) {
   host.textContent = "";
   badges.textContent = "";
   if (r.loading) {
-    h("p", { className: "small" }, host, "Loading today's delegators for the delegator checks…");
+    h("p", { className: "small" }, host, T("Loading today's delegators for the delegator checks…", "委任者チェック用の口座データを読み込み中…"));
     return;
   }
   if (r.error) {
     h("p", { className: "status err" }, host, r.error);
     return;
   }
-  if (!r.pilot_testable) h("span", { className: "badge" }, badges, "Hard fork required");
-  if (r.same_as) h("span", { className: "badge bad" }, badges, "Already listed as " + r.same_as);
+  if (!r.pilot_testable) h("span", { className: "badge" }, badges, T("Hard fork required", "ハードフォーク要"));
+  if (r.same_as) h("span", { className: "badge bad" }, badges, T("Already listed as " + r.same_as, "既存ルールと重複: " + r.same_as));
   const c = r.checks;
   const kpis = h("div", { className: "kpis" }, host);
   const kpi = (label, value) => { const k = h("div", { className: "kpi" }, kpis); h("div", { className: "k" }, k, label); h("div", { className: "v" }, k, value); };
-  kpi("DReps paid today", num(c.paid_dreps, 0));
-  kpi(c.fee_share ? "Expected annual fee funding" : "Annual funding ceiling", ada(c.annual_budget_ceiling_ada) + " ADA");
-  kpi("Annualised payouts", ada(c.annual_snapshot_cost_ada) + " ADA");
-  kpi("Largest award per epoch", c.max_award === null ? "–" : ada(c.max_award) + " ADA");
-  const points = (q) => num(q * 100, 1) + " pp";
-  kpi("Sybil split risk", c.splits_computed ? points(c.split_gain) : "Not computed");
-  h("p", { className: "small" }, host, "Simulated costs can change as voting and delegation respond to rewards.");
+  kpi(T("DReps paid today", "現在の支給対象DRep数"), num(c.paid_dreps, 0));
+  kpi(c.fee_share ? T("Expected annual fee funding", "想定年間手数料財源") : T("Annual funding ceiling", "年間予算上限"), ada(c.annual_budget_ceiling_ada) + " ADA");
+  kpi(T("Annualised payouts", "年換算の支給額"), ada(c.annual_snapshot_cost_ada) + " ADA");
+  kpi(T("Largest award per epoch", "1エポック最大支給額"), c.max_award === null ? "–" : ada(c.max_award) + " ADA");
+  const points = (q) => num(q * 100, 1) + T(" pp", " pt");
+  kpi(T("Sybil split risk", "シビル分裂リスク"), c.splits_computed ? points(c.split_gain) : T("Not computed", "未計算"));
+  h("p", { className: "small" }, host, T("Simulated costs can change as voting and delegation respond to rewards.", "シミュレーション上のコストは、報酬に対する投票・委任の変化で変動します。"));
   if (!c.splits_computed) {
-    const run = h("button", { type: "button", className: "ghost" }, host, "Run all split checks");
+    const run = h("button", { type: "button", className: "ghost" }, host, T("Run all split checks", "全分裂チェックを実行"));
     run.addEventListener("click", () => runSplits(r, run));
-    h("p", { className: "small" }, host, "Test whether splitting into multiple DReps increases rewards.");
-  } else h("p", { className: "small" }, host, `Largest extra share from splitting: ${num(c.split_gain * 100, 1)} percentage points of total rewards (assuming full voting and cooperating delegators).`);
+    h("p", { className: "small" }, host, T("Test whether splitting into multiple DReps increases rewards.", "複数のDRepに分裂して報酬を増やせるか検査します。"));
+  } else h("p", { className: "small" }, host, T(
+    `Largest extra share from splitting: ${num(c.split_gain * 100, 1)} percentage points of total rewards (assuming full voting and cooperating delegators).`,
+    `分裂による最大の追加報酬シェアは総報酬の ${num(c.split_gain * 100, 1)} ポイントです（全投票・委任者同行を仮定）。`
+  ));
   const more = h("details", { className: "more" }, host);
-  h("summary", {}, more, "Payout and split details");
+  h("summary", {}, more, T("Payout and split details", "支給額と分裂の詳細"));
   const dl = h("dl", { className: "facts" }, more);
   const row = (k, v) => { h("dt", {}, dl, k); h("dd", {}, dl, v); };
-  if (c.top10_award_share !== null) row("Share of DReps' pay that goes to the 10 best paid", pct(c.top10_award_share));
+  if (c.top10_award_share !== null) row(T("Share of DReps' pay that goes to the 10 best paid", "DRep報酬の上位10人への集中度"), pct(c.top10_award_share));
   if (c.splits_computed) {
-    row(`An outsider with ${ada(window.RSS_TODAY.outsider)} ADA could take`, pct(c.newcomer_capture));
-    row("…of which from splitting", pct(c.newcomer_extra));
-    row("Incumbent group extra share", points(c.incumbent_extra));
-    row("Operator extra share, including traced self-stake", points(c.operator_extra));
-    row("Group cash gain per epoch (whole versus split)", ada(c.incumbent_cash_gain_ada) + " ADA");
-    row("Operator cash gain per epoch", ada(c.operator_cash_gain_ada) + " ADA");
-    row("Today’s total spend per epoch (common reference)", ada(c.reference_spend_ada) + " ADA");
-    row("Group extra share with 75 identities (sensitivity)", points(c.split75_extra));
+    row(T(`An outsider with ${ada(window.RSS_TODAY.outsider)} ADA could take`, `${ada(window.RSS_TODAY.outsider)} ADA保有の外部者が得られる割合`), pct(c.newcomer_capture));
+    row(T("…of which from splitting", "うち分裂による上乗せ分"), pct(c.newcomer_extra));
+    row(T("Incumbent group extra share", "既存DRepグループの分裂上乗せ"), points(c.incumbent_extra));
+    row(T("Operator extra share, including traced self-stake", "運営者本人の上乗せ（追跡自己プレッジ分を含む）"), points(c.operator_extra));
+    row(T("Group cash gain per epoch (whole versus split)", "グループの1エポック増収（分裂前後）"), ada(c.incumbent_cash_gain_ada) + " ADA");
+    row(T("Operator cash gain per epoch", "運営者本人の1エポック増収"), ada(c.operator_cash_gain_ada) + " ADA");
+    row(T("Today’s total spend per epoch (common reference)", "今日の1エポック総支給額（共通基準）"), ada(c.reference_spend_ada) + " ADA");
+    row(T("Group extra share with 75 identities (sensitivity)", "75体分裂時のグループ上乗せ（感度確認）"), points(c.split75_extra));
     const rule = previewed(payload());
     const countsMatter = rule.min_delegators || rule.basis === "delegators";
-    row("Operator extra from moving only traced own ADA", countsMatter ? "Not tested" : points(c.self_move_extra));
-    if (c.self_move_rank) row("Self-move baseline → resulting share", `${pct(c.self_move_base_share, 1)} → ${pct(c.self_move_split_share, 1)}`);
-    row("Operator extra from shedding outside delegation in one identity", countsMatter ? "Not tested" : points(c.self_shed_extra));
-    h("p", { className: "small" }, more, "Operator cases count DRep awards and yield on traced own ADA. A self-only move pays a new deposit and leaves outside delegators in place; it is tried only when account counts do not matter. Shedding delegation may be unavailable in practice. These diagnostics do not replace the group penalty.");
+    row(T("Operator extra from moving only traced own ADA", "追跡自己プレッジのみ別DRepへ移した場合の上乗せ"), countsMatter ? T("Not tested", "対象外") : points(c.self_move_extra));
+    if (c.self_move_rank) row(T("Self-move baseline → resulting share", "自己プレッジ移動の前後シェア"), `${pct(c.self_move_base_share, 1)} → ${pct(c.self_move_split_share, 1)}`);
+    row(T("Operator extra from shedding outside delegation in one identity", "外部委任を外した場合の運営者上乗せ"), countsMatter ? T("Not tested", "対象外") : points(c.self_shed_extra));
+    h("p", { className: "small" }, more, T(
+      "Operator cases count DRep awards and yield on traced own ADA. A self-only move pays a new deposit and leaves outside delegators in place. It is tried only when account counts do not matter. Shedding delegation may be unavailable in practice. These diagnostics do not replace the group penalty.",
+      "運営者ケースではDRep報酬と追跡可能な自己プレッジへの利回りのみを合算します。自己プレッジ移動は新規デポジットを払い外部委任者は元のDRepに残す想定で、委任者数が影響しないルールでのみ検査します。これらの診断値はグループ基準のペナルティを置き換えるものではありません。"
+    ));
   }
-  row("Voting power kept", pct(c.power_kept));
-  if (c.fee_share) row("Paid by fees, at the past pace of actions", pct(c.fee_share));
-  if (c.paid_delegators) row("Delegating accounts paid today", num(c.paid_delegators, 0));
+  row(T("Voting power kept", "維持される投票力"), pct(c.power_kept));
+  if (c.fee_share) row(T("Paid by fees, at the past pace of actions", "過去の提案ペースで手数料が占める割合"), pct(c.fee_share));
+  if (c.paid_delegators) row(T("Delegating accounts paid today", "現在の支給対象委任口座数"), num(c.paid_delegators, 0));
   if (r.notes && r.notes.length) {
     const ul = h("ul", { className: "notes" }, more);
     for (const n of r.notes) h("li", {}, ul, n);
@@ -351,20 +371,22 @@ function actions() {
   host.textContent = "";
   if (REPO) {
     // GitHub's issue form for proposals, filled in: the proposer only has to press Submit.
-    const b = h("a", { className: "button primary", target: "_blank", rel: "noopener" }, host, "Submit on GitHub");
-    b.title = "Opens a filled-in proposal on GitHub. Needs a GitHub account.";
+    const b = h("a", { className: "button primary", target: "_blank", rel: "noopener" }, host, T("Submit on GitHub", "GitHubで提出"));
+    b.title = T("Opens a filled-in proposal on GitHub. Needs a GitHub account.", "入力済みの提案フォームをGitHubで開きます（GitHubアカウントが必要です）。");
     b.addEventListener("click", (e) => {
       const p = payload();
       const same = sameAs(p);
-      const bad = !p.name ? "Give the proposal a short name first (step 3)." : invalid(p) || (same && `This rule is already listed as ${same}.`);
+      const bad = !p.name
+        ? T("Give the proposal a short name first (step 3).", "先にステップ3で提案の短い名前を入力してください。")
+        : invalid(p) || (same && T(`This rule is already listed as ${same}.`, `このルールはすでに ${same} として登録されています。`));
       if (bad) { e.preventDefault(); say(bad, "err"); return; }
       const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
       b.href = `${REPO}/issues/new?${q}`;
-      say("Select “Create” on GitHub to submit your rule for simulation and publication.", "ok");
+      say(T("Select “Create” on GitHub to submit your rule for simulation and publication.", "GitHubのページで「Create」を押すと、シミュレーションと公開が始まります。"), "ok");
     });
   }
-  const dl = h("button", { className: "ghost", type: "button" }, host, "Download");
-  dl.title = "Download the proposal as a YAML file, for rss-gov submit";
+  const dl = h("button", { className: "ghost", type: "button" }, host, T("Download", "ダウンロード"));
+  dl.title = T("Download the proposal as a YAML file, for rss-gov submit", "rss-gov submit 用のYAMLファイルとしてダウンロード");
   dl.addEventListener("click", () => {
     const p = payload();
     const blob = new Blob([yaml(p)], { type: "text/yaml" });
@@ -372,10 +394,10 @@ function actions() {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
-  const cp = h("button", { className: "ghost", type: "button" }, host, "Copy");
-  cp.title = "Copy the proposal as YAML";
+  const cp = h("button", { className: "ghost", type: "button" }, host, T("Copy", "コピー"));
+  cp.title = T("Copy the proposal as YAML", "提案をYAML形式でコピー");
   cp.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(yaml(payload())); say("Copied.", "ok"); } catch (e) { say("Copying is blocked here; use the YAML below.", "err"); }
+    try { await navigator.clipboard.writeText(yaml(payload())); say(T("Copied.", "コピーしました。"), "ok"); } catch (e) { say(T("Copying is blocked here; use the YAML below.", "コピーが制限されています。下のYAMLを手動でコピーしてください。"), "err"); }
   });
 }
 function say(message, kind = "") {
@@ -388,10 +410,10 @@ function say(message, kind = "") {
 function renderList(rows) {
   const host = $("#list");
   host.textContent = "";
-  if (!rows.length) { h("p", { className: "empty" }, host, "No published proposals yet."); return; }
+  if (!rows.length) { h("p", { className: "empty" }, host, T("No published proposals yet.", "公開済みのコミュニティ提案はまだありません。")); return; }
   const table = h("table", {}, host);
   const head = h("tr", {}, h("thead", {}, table));
-  for (const c of ["Proposal", "State"]) h("th", {}, head, c);
+  for (const c of [T("Proposal", "提案"), T("State", "状態")]) h("th", {}, head, c);
   const body = h("tbody", {}, table);
   for (const p of rows) {
     const tr = h("tr", {}, body);
@@ -399,22 +421,22 @@ function renderList(rows) {
     const name = h("div", { className: "dname" }, td);
     if (RULES.has(p.name)) h("a", { href: "index.html#rule=" + encodeURIComponent(p.name) }, name, pretty(p.name));
     else name.textContent = pretty(p.name);
-    const by = h("div", { className: "small" }, td, `${p.author || "Anonymous"} · ${date(p.submitted, false)}`);
+    const by = h("div", { className: "small" }, td, `${p.author || T("Anonymous", "匿名")} · ${date(p.submitted, false)}`);
     if (p.issue && REPO) {
       by.appendChild(document.createTextNode(" · "));
-      h("a", { href: `${REPO}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, by, `the idea behind it (#${p.issue})`);
+      h("a", { href: `${REPO}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, by, T(`the idea behind it (#${p.issue})`, `提案の背景 (#${p.issue})`));
     }
     if (p.hypothesis) { const q = h("div", { className: "small", style: "max-width:460px; margin-top:4px; font-style:italic" }, td, "“" + (p.hypothesis.length > 220 ? p.hypothesis.slice(0, 219) + "…" : p.hypothesis) + "”"); q.title = p.hypothesis; }
     const span = h("span", { className: "state" }, h("td", {}, tr));
     h("span", { className: "dot", style: `background:${RULES.has(p.name) ? "var(--good)" : "var(--neutral)"}` }, span);
-    span.appendChild(document.createTextNode(RULES.has(p.name) ? "Simulated" : "Waiting"));
+    span.appendChild(document.createTextNode(RULES.has(p.name) ? T("Simulated", "計算済み") : T("Waiting", "待機中")));
   }
 }
 function showList() {
   renderList(D.proposals || []);
   if (REPO) {
     const note = h("p", { className: "small", style: "margin:12px 0 0" }, $("#list"));
-    h("a", { href: `${REPO}/issues?q=${encodeURIComponent("is:issue is:open label:proposal")}`, target: "_blank", rel: "noopener" }, note, "View pending proposals on GitHub");
+    h("a", { href: `${REPO}/issues?q=${encodeURIComponent("is:issue is:open label:proposal")}`, target: "_blank", rel: "noopener" }, note, T("View pending proposals on GitHub", "GitHubで待機中の提案を見る"));
   }
 }
 
@@ -423,7 +445,7 @@ function start() {
   buildForm();
   $("#budget").addEventListener("change", changed);
   presets();
-  if (!REPO) say("Offline copy. Download your proposal to submit it later.", "ok");
+  if (!REPO) say(T("Offline copy. Download your proposal to submit it later.", "オフライン版です。提案はダウンロードして後から提出できます。"), "ok");
   actions();
   changed();
   showList();

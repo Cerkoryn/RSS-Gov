@@ -2,16 +2,16 @@
 
 RSS-Gov compares Cardano governance reward designs against a simulated year of unpaid governance. Phase 1 explores a wide range of ideas so voters can weigh trade-offs before any shortlist, treasury-funded mainnet pilot or future protocol change.
 
-**How to use this page.** Voters and DReps can read **In short** and **How a simulation works** for the full picture without formulas. Researchers and auditors can jump straight to the technical sections—[The axes](#the-axes), [Data](#data), [Tier A](#tier-a-static-analysis-staticpy), [Tier B](#tier-b-the-model-modelpy), [Validation gate](#validation-gate), [Response assumptions](#what-is-assumed-four-response-channels) and [Ranking by net benefit](#ranking-by-net-benefit-rankingpy).
+**How to use this page.** Voters and DReps can read **In short** and **How a simulation works** for the full picture without formulas. Researchers and auditors can jump straight to the technical sections: [The axes](#the-axes), [Data](#data), [Tier A](#tier-a-static-analysis-staticpy), [Tier B](#tier-b-the-model-modelpy), [Validation gate](#validation-gate), [Response assumptions](#what-is-assumed-four-response-channels) and [Ranking by net benefit](#ranking-by-net-benefit-rankingpy).
 
 ## In short
 
-A **rule** sets who gets paid and how much. A **design** pairs a rule with a treasury budget or a proposer fee per governance action; every rule is tested across every standard funding level. Only explicit votes qualify (Yes, No and Abstain count equally). The model cannot judge vote quality.
+A **rule** sets who gets paid and how much. A **design** pairs a rule with a treasury budget or a proposer fee per governance action, and every rule is tested across every standard funding level. Only explicit votes qualify (Yes, No and Abstain count equally). The model cannot judge vote quality.
 
-- **Why there is no free lunch.** Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion; paying everyone equally invites fake identities (Sybil attacks); paying delegators can mobilise idle ADA but spreads budgets thinly; ignoring a DRep’s own pledge rewards voting power with nothing at risk.
+- **Why there is no free lunch.** Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion. Paying everyone equally invites fake identities (Sybil attacks). Paying delegators can mobilise idle ADA but spreads budgets thinly. Ignoring a DRep’s own pledge rewards voting power with nothing at risk.
 - **What is measured from chain data.** Cardano’s history tells us how often delegated representatives (DReps) vote or stop voting and how delegation moves without rewards. We [test the unpaid model against eight historical periods](#validation-gate).
-- **What is assumed about behaviour.** Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA; delegators might move for yield; proposer fees might deter governance actions. We test [weak, medium and strong responses](#what-is-assumed-four-response-channels), plus each response on its own.
-- **How to read a result.** Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is **+3 percentage points** (pp). The `±` 95% interval measures simulation noise only—it cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.
+- **What is assumed about behaviour.** Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test [weak, medium and strong responses](#what-is-assumed-four-response-channels), plus each response on its own.
+- **How to read a result.** Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is **+3 percentage points** (pp). The `±` 95% interval measures simulation noise only. It cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.
 
 ### The five measures at a glance
 
@@ -52,13 +52,13 @@ Signing to load your choices lets you review them on another device.
 
 ### Reading the frontier
 
-Pick any two measures. A design sits on the **Pareto frontier** when no other option beats it on one measure without doing worse on the other. For example, a rule costing 1M ADA that raises participation by 3 points beats a 2M rule with the same 3-point gain, whereas a 2M rule gaining 4 points offers a trade-off. Always compare against every visible design—including unpaid governance—to see what sits on the frontier.
+Pick any two measures. A design sits on the **Pareto frontier** when no other option beats it on one measure without doing worse on the other. For example, a rule costing 1M ADA that raises participation by 3 points beats a 2M rule with the same 3-point gain, whereas a 2M rule gaining 4 points offers a trade-off. Always compare against every visible design, including unpaid governance, to see what sits on the frontier.
 
-The chart plots the paired point estimates from the ranking before weighting (kept to ten significant digits, so amounts that look identical after rounding can differ by a fraction of an ADA in delivery fees). Ties remain on the frontier together. Lines connect tested designs only and make no prediction about the gaps between them. Filters recalculate the frontier for the visible set; zooming only changes the visible range. Because even tiny differences can shift the line, check the 95% intervals and all five measures before reading too much into a small lead.
+The chart plots the paired point estimates from the ranking before weighting (kept to ten significant digits, so amounts that look identical after rounding can differ by a fraction of an ADA in delivery fees). Ties remain on the frontier together. Lines connect tested designs only and make no prediction about the gaps between them. Filters recalculate the frontier for the visible set, while zooming only changes the visible range. Because even tiny differences can shift the line, check the 95% intervals and all five measures before reading too much into a small lead.
 
 When dated community proposals are present, you can compare the current frontier against the frontier formed before a chosen submission under the same method, filters and response scenario. A new submission can extend the frontier without displacing an earlier point. This isolates additions to the design set and does not reconstruct older model versions.
 
-**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a Sybil splitting penalty. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations; filters hide rows without changing ranks.
+**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a Sybil splitting penalty. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations. Filters hide rows without changing ranks.
 
 ## The question
 
@@ -70,7 +70,7 @@ Which governance gains justify the costs, concentration risks and Sybil risks of
 | B. Model | What happens if DReps and delegators respond with a given strength? | Chain data + assumed response strengths |
 | C. Real world | How strongly do people actually respond on mainnet? | A real pilot set up as an experiment |
 
-Tier A results are exact facts about a formula on today’s chain. Tier B results are conditional forecasts. Only Tier C—a real pilot—can turn them into empirical findings.
+Tier A results are exact facts about a formula on today’s chain. Tier B results are conditional forecasts. Only Tier C, a real pilot, can turn them into empirical findings.
 
 ## How a simulation works
 
@@ -802,7 +802,7 @@ the check failed.
 
 Until R21 the check had one start date. A single date can pass by luck, or fail on one event:
 the model then in use passed with data to epoch 666, failed with data to 673, and on the newer
-data failed from all 31 dates tried. The tolerances are unchanged; averaging across eight dates
+data failed from all 31 dates tried. The tolerances are unchanged. Averaging across eight dates
 tests typical accuracy rather than a single period.
 
 What this test does and does not show:
@@ -876,7 +876,7 @@ weighted back to the account table) is followed over the 200 epochs before the d
 - *Choice*: each move to a pool is modelled as a conditional logit among that epoch's pools
   (the chosen pool plus 200 drawn at random, leaving the logit coefficients unbiased) on the
   pool's expected annual yield to delegators (in percentage points) and the log of its stake.
-  The yield coefficient is in the model's unit—log-weight per percentage point. Expected yield
+  The yield coefficient is in the model's unit (log-weight per percentage point). Expected yield
   is what pool parameters pay before luck (gross reward per ADA staked, less fixed fee and
   margin, diluted above saturation). Checks also test realised 18-epoch returns and pools
   paying at least 1%.
@@ -899,13 +899,13 @@ million times more likely to be chosen).
 **Setting the scenario strengths.** The scenarios retain the epoch 666 choice estimate as
 their anchor: `high` is set to the pool choice estimate, `central` to half of it and `low` to
 a quarter (had the estimate been 2 or more, the earlier 0.5, 1 and 2 would have stood). The
-model applies one strength to both choosing and leaving; because pool delegators leave
+model applies one strength to both choosing and leaving. Because pool delegators leave
 low-yielding pools faster than their choices alone imply, this strength is likely conservative
 for leaving.
 
 Two response caps are also assumptions under `assumptions`: rewards raise an account's
 re-delegation rate by at most `hazard_cap` (10×) and DRep registration rates by at most
-`entry_cap` (8×). The runs do not vary them; earlier rounds that did are in `LESSONS-HISTORY.md`.
+`entry_cap` (8×). The runs do not vary them. Earlier rounds that did are in `LESSONS-HISTORY.md`.
 
 **Stress tests.** Eight stress tests run for every design outside the default score (the
 no-outreach case also gets a separate matched ranking for comparison). Each takes `central`
@@ -927,15 +927,15 @@ responses and changes one assumption:
   `central_no_reach`, net benefit is compared against `central` on the exact same ten seeds to
   estimate the paired mean change and 95% interval.
 - `central_poor` and `central_rich` (10 runs each): change only what DReps can afford to add
-  as pledge—down to `low`’s bound (traced holdings only, 2×) or up to `high`’s bound (1% of
+  as pledge, down to `low`’s bound (traced holdings only, 2×) or up to `high`’s bound (1% of
   voting power, 7×).
 - `central_whale` (10 runs): adds a *wealthy newcomer* with `whale_ada` (100M ADA) of its
   own. Each epoch it evaluates self-delegating 0 or 25 amounts (from 1/4096 to 100%) and picks
   the one earning the most above `whale_min_return` (5%/yr) plus voting costs, reading awards
   off the current epoch's state. It votes on nearly every action with a rationale, holds enough
   accounts for any delegator floor, and counts its self-delegated ADA as pledge (which also
-  counts toward skin in the game—so a design can score higher with the newcomer even when it
-  captures most of the rewards; check `whale_take` and `whale_power`).
+  counts toward skin in the game, so a design can score higher with the newcomer even when it
+  captures most of the rewards. Check `whale_take` and `whale_power`).
 - `central_whale_split` (10 runs): the same newcomer in a worst-case setting. It requires only
   a 1% hurdle (self-delegating ADA it already holds locks nothing) and may split equally across
   up to `whale_identities` (20) DReps (evaluating 1, 2, 3, 5, 8, 13 or 20 every six epochs,
@@ -1027,7 +1027,7 @@ Only one design can be tried at a time, so designs are put in order by one score
   reactions, so a design that pays off only with strong reactions would lead.
 - *Large loss with a weak response* checks a separate margin on every weak-response seed:
   paired net benefit in plain ADA (including the splitting penalty, with treasury and fee ADA
-  weighted equally—unlike the displayed weak score) plus 50% of that seed’s cost
+  weighted equally, unlike the displayed weak score) plus 50% of that seed’s cost
   (`ranking.floor.cost_share`). The mean margin ± 1.96 standard errors accounts for covariance
   between cost and gains: a wholly negative interval triggers a warning, a wholly positive
   interval clears it, and an interval crossing zero is marked uncertain. Moving the ranking
@@ -1086,9 +1086,9 @@ programme would have to measure to confirm them.
 
 Anyone can propose a rule on the **Contribute** page (manually or with an AI agent brief) or
 as a YAML file. The manual builder starts from the core building blocks and folds advanced
-settings underneath; as you adjust settings, it writes the rule out as a plain sentence and
+settings underneath. As you adjust settings, it writes the rule out as a plain sentence and
 runs exact snapshot checks in the browser (using the same formulas as `static.py`, verified by
-tests). A proposal sets no budget: like every rule, it runs at every budget—or at every fee if
+tests). A proposal sets no budget: like every rule, it runs at every budget, or at every fee if
 funded by proposer fees. It can set its own pledge leverage `L`, so any pledge-based idea can
 be tried at another `L`. Duplicate rules are rejected with the name they are already listed under.
 
