@@ -27,6 +27,12 @@ function setupFrontier() {
       frontier();
     };
   }
+  $("#cost-pair").onclick = () => {
+    plot.x = "annual_cost_ada";
+    plot.y = "participation";
+    plot.point = null;
+    frontier();
+  };
   $("#swap").onclick = () => { [plot.x, plot.y] = [plot.y, plot.x]; frontier(); };
   $("#extent").onclick = () => { plot.full = !plot.full; frontier(); };
   $("#view-details").onclick = () => openDesign(plot.point);
@@ -68,6 +74,7 @@ function progress(points, edge, boundary) {
 
 function frontier() {
   const a = AX[plot.x], b = AX[plot.y];
+  $("#cost-note").hidden = ![plot.x, plot.y].includes("annual_cost_ada");
   $("#axis-x").value = plot.x;
   $("#axis-y").value = plot.y;
   const points = visible().map(design => ({ design, x: val(design, plot.x), y: val(design, plot.y) }))
@@ -122,8 +129,8 @@ function frontier() {
     }
     const center = horizontal ? (L + R) / 2 : (T_ + B) / 2;
     const units = JA
-      ? { participation: "pt", tau67: "人", backing: "pt", annual_cost_ada: "百万ADA/年", split_gain: "報酬の%" }
-      : { participation: "pp", tau67: "DReps", backing: "pp", annual_cost_ada: "M ADA/yr", split_gain: "% of pay" };
+      ? { participation: "pt", tau67: "人", backing: "pt", annual_cost_ada: "百万ADA/年", split_gain: "pt" }
+      : { participation: "pp", tau67: "DReps", backing: "pp", annual_cost_ada: "M ADA/yr", split_gain: "pp" };
     const label = axis.short + " (" + (axis.better === "higher" ? "Δ " : "") + units[axis.name] + ")";
     text(svg, center, horizontal ? H - 4 : 12, label + (axis.better === "higher" ? " →" : " ←"),
       { "text-anchor": "middle", class: "axis-title", transform: horizontal ? "" : `translate(0 ${T_+B}) rotate(-90)` });
@@ -146,7 +153,7 @@ function frontier() {
   note.replaceChildren();
   h("strong", {}, note, T(
     `${edge.length} on the frontier across ${num(points.length - 1, 0)} designs plus unpaid. `,
-    `無報酬を含む${num(points.length - 1, 0)}設計のうち、${edge.length}件がフロンティア上にあります。`
+    `${num(points.length - 1, 0)}設計と無報酬のうち、${edge.length}件がフロンティア上にあります。`
   ));
   note.append(T("Small gaps may reflect simulation noise. Check all five measures before deciding.", "わずかな差はシミュレーション誤差の可能性があります。判断前に5つの指標すべてを確認してください。"));
   const same = $("#coincident");
@@ -213,11 +220,15 @@ function inspectPoint(s, index, count) {
   h("h2", {}, host, s ? label : T("Unpaid governance", "無報酬ガバナンス"));
   if (grid?.[5]) h("p", { className: "small" }, host, T(`Delegators to the ${grid[5]} largest DReps receive no rewards.`, `上位${grid[5]}人のDRepへの委任者は報酬対象外です。`));
   h("p", { className: "small" }, host, s ? pays(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : "") : T("Baseline: no governance rewards.", "基準ケース（ガバナンス報酬なし）"));
+  if (s) {
+    scoreSummary(host, s);
+    h("p", { className: "small" }, host, T("Measures · ", "指標 · ") + SCEN[state.scenario] + submissionDate(s));
+  }
   const list = h("dl", {}, host);
   for (const a of D.axes) {
     const term = h("dt", {}, list);
     icon(a.name, term);
-    term.append(a.short);
+    term.append(a.name === "split_gain" ? T("Extra group share from splitting", "分裂によるグループのシェア増") : a.short);
     const notes = [a.question, a.better === "higher" ? T("Higher is better.", "高いほど望ましい。") : T("Lower is better.", "低いほど望ましい。"), a.basis];
     if (a.name === "backing") notes.push(T("Pledge is estimated from linked accounts. Results that depend on it remain provisional.", "プレッジはオンチェーンで紐づく口座から推定しているため、これに依存する結果は暫定です。"));
     if (s && a.name === "annual_cost_ada") notes.push(T(annualCost(s, state.scenario) + " a year with a 95% interval.", `年間 ${annualCost(s, state.scenario)}（95%区間）`));
@@ -226,15 +237,16 @@ function inspectPoint(s, index, count) {
     const cost = a.name === "annual_cost_ada";
     const dd = h("dd", {}, list);
     if (value == null) { dd.textContent = "–"; continue; }
-    if (cost) dd.textContent = ([plot.x, plot.y].includes(a.name) ? num(value, 2) : ada(value)) + " ADA";
-    else if (a.exact) dd.textContent = pct(value, 1);
+    if (cost) dd.textContent = num(value, [plot.x, plot.y].includes(a.name) ? 2 : 0) + " ADA";
     else dd.textContent = fmt(a.name, value).replace(" pts", " pp");
     if (!cost && !a.exact && ci != null && Math.abs(value) > ci && Math.abs(value * a.factor) >= a.threshold) {
       dd.className = value > 0 ? "gain" : "loss";
     }
     if (ci != null && !a.exact) {
       dd.title = T("95% interval ± ", "95%区間 ± ") + (cost ? num(ci, 2) + " ADA" : num(ci * a.factor, a.digits + 1));
-      if (!cost) {
+      if (cost) {
+        h("span", { className: "ci" }, dd, "±" + (ci > 0 && ci < 0.5 ? "<1" : num(ci, 0)));
+      } else {
         const size = ci * a.factor;
         h("span", { className: "ci" }, dd, "±" + (size > 0 && size < .01 ? "<0.01" : num(size, 2)));
       }

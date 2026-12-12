@@ -6,7 +6,7 @@
 <title>How RSS-Gov works</title>
 <meta name="description" content="How RSS-Gov compares reward designs for Cardano governance: the building blocks, data, model, assumptions, validation and how to read the results.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="site.css?v=dc7fa7352f">
+<link rel="stylesheet" href="site.css?v=7e03111883">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -25,7 +25,7 @@
     <a class="lang-switch" id="lang-switch" href="ja/methods.html" lang="ja" hreflang="ja" aria-label="日本語に切り替え" title="日本語に切り替え">日本語</a>
     <a id="source" hidden aria-label="RSS-Gov on GitHub" title="Source on GitHub" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
     <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
-    <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">Connect wallet</button>
+    <button class="ghost" id="connect-wallet" type="button" aria-haspopup="dialog">Community poll</button>
   </div>
 </nav>
 
@@ -88,7 +88,7 @@
 <ul>
 <li><strong>Why there is no free lunch.</strong> Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion. Paying everyone equally invites fake identities (Sybil attacks). Paying delegators can mobilise idle ADA but spreads budgets thinly. Ignoring a DRep’s own pledge rewards voting power with nothing at risk.</li>
 <li><strong>What is measured from chain data.</strong> Cardano’s history tells us how often Delegate Representatives (DReps) vote or stop voting and how delegation moves without rewards. We <a href="#validation-gate">test the unpaid model against eight historical periods</a>.</li>
-<li><strong>What is assumed about behaviour.</strong> Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test <a href="#what-is-assumed-four-response-channels">weak, medium and strong responses</a>, plus each response on its own.</li>
+<li><strong>What is assumed about behaviour.</strong> The historical data cover unpaid DReps, so we have to make assumptions about how people might respond to rewards. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test <a href="#what-is-assumed-four-response-channels">weak, medium and strong responses</a>, plus each response on its own.</li>
 <li><strong>How to read a result.</strong> Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is <strong>+3 percentage points</strong> (pp). The <code>±</code> 95% interval measures simulation noise only. It cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.</li>
 </ul>
 <h3 id="the-five-measures-at-a-glance">The five measures at a glance<a class="headerlink" href="#the-five-measures-at-a-glance" title="Permanent link">#</a></h3>
@@ -133,24 +133,34 @@ denominators and time windows. Sybil risk measures an incentive. A group’s ext
 receipts can include money going to its delegators. The test estimates neither
 an operator’s personal profit nor the chance that anyone will split.</p>
 <h3 id="community-approvals">Community approvals<a class="headerlink" href="#community-approvals" title="Permanent link">#</a></h3>
-<p>Open a design to approve it. Each design you choose receives your full weight.
-You can remove one approval or clear all your approvals for a role under <strong>My votes</strong>.
-This informal poll has no effect on simulation scores or Cardano governance.</p>
+<p><strong>Which designs deserve more research?</strong> Open any paid design and support as
+many as you like. Each gets your full weight for that role. This voluntary poll
+is a guide to interest. It cannot change scores, select a shortlist, authorize
+spending or cast a Cardano governance vote. Only positive choices are counted.
+Unpaid governance remains the comparison case. Zero approvals do not imply opposition.</p>
+<p>No wallet is needed to explore or contribute. To participate, connect a mainnet
+wallet and sign a free message. No ADA moves. Under <strong>My approvals</strong> you can
+review or remove choices, including retired designs, or clear a role.</p>
 <ul>
-<li><strong>Holder ADA</strong> counts the ADA at addresses linked to the signing stake key,
-  including available rewards. ADA without a stake key is excluded.</li>
+<li><strong>Holder ADA</strong> counts balances and available rewards linked to the signing
+  stake key. ADA without a stake key is excluded.</li>
 <li><strong>DRep voting power</strong> counts the full voting power of an active registered
-  DRep. You can vote in both roles. The same ADA can appear in both columns,
-  so we never add them together.</li>
+  DRep. This requires a wallet that supports CIP-95 signing.</li>
 </ul>
-<p>We refresh weights from Koios when tallying. Holder balances can change with
-transfers and DRep power follows the chain’s epoch data. Public totals can lag
-by five minutes. Sort <strong>Each measure</strong> by either column to compare support.</p>
-<p>Your mainnet wallet signs a message for free. Holders need a key-based stake
-address and DReps need CIP-95 signing. The voting service looks up each key
-through Koios and stores its identifier, current choices and revision in private
-storage. The operator can see those records. Only totals are displayed publicly.
-Signing to load your choices lets you review them on another device.</p>
+<p>In <strong>Each measure</strong>, turn on the community poll to see weights and distinct
+approving keys. One person can have multiple keys. Roles can overlap and each
+key can support several budgets. Do not add totals across designs or roles.
+The sample is self-selected and has no participation denominator. It cannot
+establish wider community support. Koios balances and delegation power are
+refreshed at tally time. Public totals can lag by five minutes.</p>
+<p>Approvals follow the named rule and funding level across model updates, even
+when projected outcomes or your ranking weights change. A changed rule or
+funding level needs fresh approval.</p>
+<p>The polling service receives your stake or DRep identifier. The operator can
+see your choices. Only aggregates are public, but a distinctive balance can
+reveal a choice. There is no independent public audit. Clearing choices leaves
+the identifier and revision to prevent replay. Checking a key can reveal its
+weight and revision. Viewing saved choices requires a signature.</p>
 <h3 id="reading-the-frontier">Reading the frontier<a class="headerlink" href="#reading-the-frontier" title="Permanent link">#</a></h3>
 <p>Pick any two measures. A design sits on the <strong>Pareto frontier</strong> when no other option beats it on one measure without doing worse on the other. For example, a rule costing 1M ADA that raises participation by 3 points beats a 2M rule with the same 3-point gain, whereas a 2M rule gaining 4 points offers a trade-off. Always compare against every visible design, including unpaid governance, to see what sits on the frontier.</p>
 <p>The chart plots the paired point estimates from the ranking before weighting (kept to ten significant digits, so amounts that look identical after rounding can differ by a fraction of an ADA in delivery fees). Ties remain on the frontier together. Lines connect tested designs only and make no prediction about the gaps between them. Filters recalculate the frontier for the visible set, while zooming only changes the visible range. Because even tiny differences can shift the line, check the 95% intervals and all five measures before reading too much into a small lead.</p>
@@ -1494,11 +1504,11 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=438e3e5a34"></script>
+<script src="data.js?v=49c7dbc780"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
-<script src="common.js?v=984cbeb8ad"></script>
-<script src="approvals.js?v=018315c31f"></script>
+<script src="common.js?v=e765b91d84"></script>
+<script src="approvals.js?v=c0b7a50fc8"></script>
 </body>
 </html>

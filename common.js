@@ -103,6 +103,36 @@ function pretty(name) {
   const s = name.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+// ---------- a design in words ----------
+// A grid rule's name says its blocks: by_pledge_skip30_d80_not70_L2; `pays` says its L.
+const GRID = /^(equally|by_power|by_pledge)(?:_skip(\d+))?(?:_next(\d+))?(?:_d(\d+)(?:_not(\d+))?)?(?:_L[\d_]+)?$/;
+const SPLIT_WORDS = JA
+  ? { equally: "均等配分", by_power: "投票力比例", by_pledge: "プレッジ連動" }
+  : { equally: "Equal pay", by_power: "By voting power", by_pledge: "By pledge-backed power" };
+function title(s, brief = false) {
+  if (s.kind === "idea") return JA?.ideas[s.rule] || s.idea;
+  const m = s.kind === "grid" && GRID.exec(s.rule);
+  if (!m) return pretty(s.rule).replace(/^Issue (\d+)$/, T("Proposal #$1", "提案 #$1"));
+  if (JA) {
+    const parts = [SPLIT_WORDS[m[1]]];
+    if (m[2]) parts.push(`上位${m[2]}人除外`);
+    if (m[3]) parts.push(`次の${m[3]}人対象`);
+    if (m[4]) parts.push(`委任者${m[4]}%` + (m[5] ? `（上位${m[5]}人除く）` : ""));
+    return parts.join("・");
+  }
+  const the = brief ? "" : "the ";
+  const parts = [SPLIT_WORDS[m[1]]];
+  if (m[2]) parts.push(`skip ${the}${m[2]} largest`);
+  if (m[3]) parts.push(`pay ${the}next ${m[3]}`);
+  if (m[4]) parts.push(`${m[4]}% to delegators` + (m[5] ? ` not via ${the}${m[5]} largest` : ""));
+  return parts.join(", ");
+}
+const leverage = ({ scheme: { pledge_leverage: L } }) => (L ? `, L = ${L.toLocaleString("en-US")}` : "");
+const pays = (s) => (s.fee ? T(`${ada(s.fee)} ADA fee per action`, `1提案あたり ${ada(s.fee)} ADA 手数料`) : T(`${ada(s.budget)} ADA annual ceiling`, `年間上限 ${ada(s.budget)} ADA`)) + leverage(s);
+const paysShort = (s) => (s.fee ? T(`${ada(s.fee)} fee`, `手数料${ada(s.fee)}`) : T(`${ada(s.budget)}/yr`, `${ada(s.budget)}/年`)) + leverage(s);
+window.designTitle = title;
+window.pollDesignLabel = (s) => title(s, true) + " · " + pays(s);
+
 // One setting's value as people read it; `field` is from proposals.FIELDS.
 const ALPHA_WORDS = JA
   ? [[0, "全員均等"], [0.5, "平方根"], [1, "完全比例"]]
@@ -154,7 +184,7 @@ function hideTip() { if (tip) { tip.style.display = "none"; tip.classList.remove
 
 // ---------- info bubbles: the explanation behind a heading or number, on hover, focus or tap ----------
 let openInfo = null;
-function info(parent, content, label = "More about this") {
+function info(parent, content, label = T("More about this", "詳しい説明")) {
   const b = h("button", { className: "info", type: "button" }, parent, "i");
   b.setAttribute("aria-label", label);
   wireInfo(b, content);
@@ -165,7 +195,11 @@ function wireInfo(b, content) {
     const c = typeof content === "function" ? content() : content;
     return (Array.isArray(c) ? c : [c]).map((x) => (typeof x === "string" ? { label: x } : x));
   };
+  const describe = () => b.setAttribute("aria-description",
+    lines().map(x => [x.value, x.label].filter(Boolean).join(" ")).join(" "));
+  describe();
   const show = () => {
+    describe();
     const r = b.getBoundingClientRect();
     showTip({ clientX: r.left - 4, clientY: r.bottom - 6 }, lines());
     tip.classList.add("note");
