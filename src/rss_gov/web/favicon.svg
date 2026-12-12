@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40">
+  <style>
+    g { fill: #2259da; }
+    @media (prefers-color-scheme: dark) { g { fill: #8fb3ff; } }
+  </style>
+  <g>
+    <g id="spoke">
+      <circle cy="-6.3" r="3"/>
+      <circle cy="-16.5" r="2.5"/>
+      <circle cx="6.1" cy="-10.5" r="1.6"/>
+    </g>
+    <use href="#spoke" transform="rotate(60)"/>
+    <use href="#spoke" transform="rotate(120)"/>
+    <use href="#spoke" transform="rotate(180)"/>
+    <use href="#spoke" transform="rotate(240)"/>
+    <use href="#spoke" transform="rotate(300)"/>
+  </g>
+</svg>

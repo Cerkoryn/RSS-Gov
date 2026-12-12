@@ -28,6 +28,7 @@ WEB = Path(__file__).with_name("web")
 PAGES = [
     "index.html",
     "propose.html",
+    "favicon.svg",
     "site.css",
     "common.js",
     "ja.js",
@@ -40,7 +41,7 @@ PAGES = [
     "checks.js",
     "ranking.js",
 ]
-ASSET = re.compile(r'(src|href)="([\w.-]+\.(?:js|css))"')
+ASSET = re.compile(r'(src|href)="([\w.-]+\.(?:js|css|svg))"')
 # A diagram in METHODS.md: invisible where the file is read as plain markdown (GitHub), drawn
 # inline on the site from web/figures/<name>.svg so that it follows the site's theme.
 FIGURE = re.compile(r"<!--FIGURE:([a-z0-9-]+)-->")

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How RSS-Gov works</title>
 <meta name="description" content="How RSS-Gov compares reward designs for Cardano governance: the building blocks, data, model, assumptions, validation and how to read the results.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
 <link rel="stylesheet" href="site.css?v=dc7fa7352f">
 </head>
 <body>
@@ -86,7 +87,7 @@
 <p>A <strong>rule</strong> sets who gets paid and how much. A <strong>design</strong> pairs a rule with a treasury budget or a proposer fee per governance action, and every rule is tested across every standard funding level. Only explicit votes qualify (Yes, No and Abstain count equally). The model cannot judge vote quality.</p>
 <ul>
 <li><strong>Why there is no free lunch.</strong> Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion. Paying everyone equally invites fake identities (Sybil attacks). Paying delegators can mobilise idle ADA but spreads budgets thinly. Ignoring a DRep’s own pledge rewards voting power with nothing at risk.</li>
-<li><strong>What is measured from chain data.</strong> Cardano’s history tells us how often delegated representatives (DReps) vote or stop voting and how delegation moves without rewards. We <a href="#validation-gate">test the unpaid model against eight historical periods</a>.</li>
+<li><strong>What is measured from chain data.</strong> Cardano’s history tells us how often Delegate Representatives (DReps) vote or stop voting and how delegation moves without rewards. We <a href="#validation-gate">test the unpaid model against eight historical periods</a>.</li>
 <li><strong>What is assumed about behaviour.</strong> Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test <a href="#what-is-assumed-four-response-channels">weak, medium and strong responses</a>, plus each response on its own.</li>
 <li><strong>How to read a result.</strong> Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is <strong>+3 percentage points</strong> (pp). The <code>±</code> 95% interval measures simulation noise only. It cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.</li>
 </ul>
@@ -1493,7 +1494,7 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=37ff6544a7"></script>
+<script src="data.js?v=438e3e5a34"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
