@@ -395,14 +395,11 @@ function controls() {
   h("option", { value: "name" }, sort, "Design name");
   sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
   scoreLegend();
-  const reaction = $("#scenario");
   for (const s of D.meta.scenarios) {
     const label = SCEN_SHORT[s] || s;
-    h("option", { value: s }, reaction, label);
     const button = h("button", { type: "button", value: s }, $("#measure-response"), label);
     button.addEventListener("click", () => { state.scenario = s; renderAll(); });
   }
-  reaction.onchange = () => { state.scenario = reaction.value; renderAll(); };
   $("#clear").onclick = () => {
     state.find = find.value = "";
     state.budget = budget.value = "all";
@@ -421,8 +418,7 @@ function syncControls() {
   const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.best)
     + Object.values(state.kinds).filter(x => !x).length;
   $("#filter-n").textContent = active || "";
-  $("#reaction").hidden = state.view !== "frontier";
-  $("#scenario").value = state.scenario;
+  $("#reaction").hidden = state.view === "rank";
   for (const b of $("#measure-response").children) b.setAttribute("aria-pressed", b.value === state.scenario);
   $("#view-frontier").hidden = $("#front-note").hidden = state.view !== "frontier";
   $("#view-rank").hidden = state.view !== "rank";

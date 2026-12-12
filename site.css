@@ -149,7 +149,6 @@ th .th-sort.on .hint { color: var(--ink-2); font-weight: 600; }
 .table-tools { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 0 0 8px; }
 .table-tools select, .pager .per select { font-size: 13px; field-sizing: content; }
 #measure-sort { field-sizing: fixed; }
-#measure-response button { min-width: 78px; }
 .table-tools .count-note { margin-left: auto; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-top: 14px; }
 .pager:empty { display: none; }
@@ -456,14 +455,16 @@ input[type="search"] { font: inherit; font-size: 14px; padding: 6px 12px; border
 #view button:hover { color: var(--c1); }
 #view svg { width: 19px; height: 19px; stroke-width: 2; }
 #reaction { color: var(--ink-2); gap: 10px; font-size: 13px; }
-#filters-btn, #scenario, .axes label, #filters select, #find, #progress select { font-size: 13px; height: 36px; font-weight: 520; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ring-2); }
+#measure-response button { min-width: 78px; min-height: 30px; padding-inline: 8px; }
+#filters-btn, .axes label, #filters select, #find, #progress select { font-size: 13px; height: 36px; font-weight: 520; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ring-2); }
 #filters-btn { gap: 7px; padding: 0 12px; }
 #filter-n:empty { display: none; }
 #filter-n { color: var(--c1); font-weight: 700; }
 #filters { padding: 14px 26px; border-bottom: 1px solid var(--grid); background: var(--page); }
 select { cursor: pointer; }
 #view-frontier { display: grid; grid-template-columns: minmax(0, 1fr) 355px; }
-.plot { min-width: 0; padding: 23px 27px 19px; display: flex; flex-direction: column; justify-content: space-between; gap: 15px; }
+/* Keep the plot anchored when the neighbouring design summary grows. */
+.plot { min-width: 0; padding: 23px 27px 19px; display: flex; flex-direction: column; gap: 15px; }
 .axes { gap: 5px; flex-wrap: wrap; }
 .axes label { color: var(--muted); font-weight: 620; padding-left: 12px; }
 .axes select { font-weight: 550; font-size: 13px; height: 100%; box-shadow: none; background: transparent; padding: 0 7px; }
@@ -535,8 +536,10 @@ select { cursor: pointer; }
   #view-frontier { grid-template-columns: minmax(0, 1fr) 315px; }
   #inspector { padding-inline: 16px; }
   .toolbar { padding-inline: 18px; }
-  #view { gap: 20px; }
+  #view { gap: 16px; }
   #view button { font-size: 14px; }
+  #measure-response button { min-width: 66px; padding-inline: 5px; }
+  #filters-btn { padding-inline: 9px; gap: 5px; }
   .plot { padding-inline: 16px; }
   .research .lead { max-width: 68%; }
   #wave { width: 40%; }
@@ -593,13 +596,18 @@ select { cursor: pointer; }
   #measure-sort { width: 100%; height: 34px; min-width: 0; }
   #measure-as { align-self: end; }
   #view-measures .seg button { padding-inline: 8px; }
-  #view-measures .control-group:has(#measure-response), #measure-count { grid-column: 1 / -1; }
-  #measure-count { margin: 0; }
+  #measure-count { grid-column: 1 / -1; margin: 0; }
+}
+@media (max-width: 525px) {
+  .toolbar > .control-group { align-items: end; }
+  #reaction { flex-direction: column; align-items: start; gap: 4px; }
+  #measure-response button { font-size: 12px; min-width: 60px; }
 }
 @media (max-width: 385px) {
-  #view button, #scenario, #filters-btn { font-size: 11.5px; }
+  #view button, #filters-btn { font-size: 11.5px; }
   #reaction { font-size: 11px; }
-  #filters-btn { padding: 0 7px; }
+  #measure-response button { min-width: 57px; padding-inline: 4px; font-size: 11.5px; }
+  #filters-btn { padding: 0 7px; gap: 4px; }
   #snapshot dl { font-size: 12px; }
   #snapshot dt svg { display: none; }
 }

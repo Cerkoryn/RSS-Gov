@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Researching governance incentives · RSS-Gov</title>
 <meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, cost and Sybil risk.">
-<link rel="stylesheet" href="site.css?v=2f0d3cc9cd">
+<link rel="stylesheet" href="site.css?v=ea432c2e8c">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -46,7 +46,10 @@
         <button type="button" data-v="rank"><span data-icon="rank"></span>Net benefit</button>
       </div>
       <div class="control-group">
-        <label id="reaction"><span>Assumed response</span><select id="scenario" aria-label="Assumed response to pay"></select></label>
+        <div id="reaction">
+          <span id="response-label">Assumed response</span>
+          <span class="seg" id="measure-response" role="group" aria-labelledby="response-label"></span>
+        </div>
         <button class="ghost" id="filters-btn" aria-expanded="false" aria-controls="filters" type="button"><span data-icon="filter"></span>Filters<span id="filter-n"></span></button>
       </div>
     </div>
@@ -125,10 +128,6 @@
           <button type="button" data-m="chart">Chart</button>
           <button type="button" data-m="table">Table</button>
         </span>
-        <div class="control-group">
-          <span class="label" id="response-label">Assumed response</span>
-          <span class="seg" id="measure-response" role="group" aria-labelledby="response-label"></span>
-        </div>
         <span class="small count-note" id="measure-count"></span>
       </div>
       <div class="legend" id="score-legend"></div>
@@ -226,7 +225,6 @@
       <li><h3>Consider a pilot</h3>A treasury withdrawal could fund a mainnet pilot with multisig payouts for DReps, stake pool operators (SPOs) and Constitutional Committee (CC) members.</li>
       <li><h3>Review protocol changes</h3>If the pilot succeeds, the community could consider a hard fork to include rewards in the protocol.</li>
     </ol>
-    <p class="small">A multisig pilot would need new cost estimates because the simulations assume direct deposits. <a href="methods.html#tier-c-measuring-real-reactions">How a trial could measure behaviour</a></p>
     <div class="actions"><a class="primary" href="propose.html">Contribute an idea <span data-icon="arrow"></span></a><a class="button" href="propose.html#method-review">Challenge the method</a></div>
   </section>
 </main>
@@ -240,12 +238,12 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=934ec00488"></script>
+<script src="data.js?v=5a928b46bc"></script>
 <script src="common.js?v=cb3b9b59ab"></script>
 <script src="approvals.js?v=53708f15aa"></script>
 <script src="checks.js?v=c9efc46475"></script>
 <script src="ranking.js?v=7a72aeb794"></script>
 <script src="frontier.js?v=a8d70e24ca"></script>
-<script src="dashboard.js?v=589ce5e3c3"></script>
+<script src="dashboard.js?v=9e15ecc86a"></script>
 </body>
 </html>
