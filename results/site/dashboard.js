@@ -1,4 +1,4 @@
-// The results page. Every number comes from data.js (window.RSS), written by `rss-gov site`.
+// Simulation results come from data.js. Community approvals are loaded separately.
 const NET = D.ranking;
 const DES = D.designs;
 const BY = Object.fromEntries(DES.map((s) => [s.name, s]));
@@ -234,7 +234,8 @@ function pager(host, total, v, redraw, anchor) {
   });
 }
 // A sortable column heading: the first click gives the natural order, the next reverses it.
-const sortHint = (key, dir) => (key === "name" ? ["A to Z", "Z to A"] : ["best first", "worst first"])[dir > 0 ? 0 : 1];
+const approvalLabels = { drep: "DRep voting power", holder: "Holder ADA" };
+const sortHint = (key, dir) => (key === "name" ? ["A to Z", "Z to A"] : approvalLabels[key] ? ["most first", "least first"] : ["best first", "worst first"])[dir > 0 ? 0 : 1];
 function sortHeading(th, label, key, v, onSort, ascending) {
   const on = v.sort === key;
   const b = h("button", { type: "button", className: "th-sort" + (on ? " on" : "") }, th, label);
@@ -390,6 +391,7 @@ function controls() {
   const sort = $("#measure-sort");
   h("option", { value: "net" }, sort, "Rank");
   for (const a of D.axes) h("option", { value: a.name }, sort, a.short);
+  for (const [value, label] of Object.entries(approvalLabels)) h("option", { value }, sort, label);
   h("option", { value: "name" }, sort, "Design name");
   sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
   scoreLegend();
@@ -611,6 +613,10 @@ function rankChart(rows) {
 function sortValue(s, key, scenario) {
   if (key === "name") return title(s).toLowerCase();
   if (key === "net") return ranked().by[s.name].rank;
+  if (approvalLabels[key]) {
+    const amount = window.Approvals?.amount(s, key);
+    return amount == null ? null : -amount;
+  }
   const q = val(s, key, scenario);
   return q === null ? null : AX[key].better === "higher" ? -q : q;
 }
@@ -656,6 +662,8 @@ function measureTable(host, list) {
   sortHeading(h("th", {}, head), "Design", "name", v, onSort, true);
   sortHeading(h("th", { className: "num", title: "Rank by net benefit, at the weights in the ranking." }, head), "Rank", "net", v, onSort, true);
   for (const a of D.axes) sortHeading(h("th", { className: "num", title: `${a.question}. ${a.better === "higher" ? "More" : "Less"} is better.` }, head), a.short, a.name, v, onSort, a.better !== "higher");
+  for (const [key, label] of Object.entries(approvalLabels))
+    sortHeading(h("th", { className: "num", title: "Community approvals in ADA" }, head), label, key, v, onSort, false);
   const body = h("tbody", {}, table);
   const by = ranked().by;
   for (const s of list) {
@@ -677,6 +685,8 @@ function measureTable(host, list) {
       if (sym) h("span", { className: "sym", "aria-hidden": "true" }, span, sym);
       span.appendChild(document.createTextNode(measureValue(s, a, state.scenario)));
     }
+    for (const [key, label] of Object.entries(approvalLabels))
+      h("td", { className: "num approval-total", "data-label": label }, tr, window.Approvals?.format(s, key) ?? "–");
   }
 }
 // One panel per measure, the designs in the table's order, on a scale fitted to the page:
@@ -777,7 +787,11 @@ function scorecard(host, list, scaleRows) {
     list.forEach((s, r) => {
       const y = top + r * rowH + rowH / 2, mine = r === sel;
       if (labels) {
-        const [first, rest, tail] = twoLines(title(s, true), maxChars, paysShort(s));
+        const key = state.cmp.sort;
+        const amount = approvalLabels[key] && window.Approvals?.format(s, key, true);
+        const funding = paysShort(s);
+        const both = funding + " · " + amount;
+        const [first, rest, tail] = twoLines(title(s, true), maxChars, amount ? (both.length > maxChars ? amount : both) : funding);
         const look = { class: mine ? "ink" : "ink2", "font-size": 12, "font-weight": mine ? 650 : 400 };
         text(g, 20, y + 4, String(by[s.name].rank), { "text-anchor": "end", "font-size": 11 });
         el("circle", { cx: 27, cy: y - 6, r: 3.5, fill: KIND[s.kind].color }, g);
@@ -868,6 +882,7 @@ function detail() {
   kind.appendChild(document.createTextNode(KIND[s.kind].label + " · " + s.rule));
   h("h2", { id: "detail-title" }, host, title(s));
   h("p", { className: "desc" }, host, words(s));
+  window.Approvals?.render(h("section", { className: "approvals" }, host), s);
   const r = ranked().by[s.name];
   h("p", { className: "small", style: "margin:8px 0 0" }, host,
     `Rank ${r.rank} · Net benefit ${signed(r.score)} ±${ada(r.ci)} ADA a year at medium response${r.ties && r.rank > 1 ? " · Within simulation uncertainty of first place" : ""}`);
@@ -1287,8 +1302,13 @@ setTab("assumptions");
 renderAll();
 fromHash();
 $("#drawer-close").addEventListener("click", closeDrawer);
-addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) closeDrawer(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("dialog[open]") && document.body.classList.contains("drawer-open")) closeDrawer(); });
 addEventListener("hashchange", fromHash);
+addEventListener("approvalchange", () => {
+  if (state.view === "measures" && (state.measureAs === "table" || approvalLabels[state.cmp.sort])) measureView();
+  const host = $("#detail .approvals");
+  if (state.selected && host) window.Approvals.render(host, BY[state.selected]);
+});
 let pending = null, lastWidth = innerWidth;
 addEventListener("resize", () => {
   if (innerWidth === lastWidth) return;

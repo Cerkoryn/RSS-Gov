@@ -24,6 +24,7 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
       report.py            results/report.md and figures
       website.py           results/site/: the pages, data.js, METHODS.md rendered
       web/                 page templates, styles and scripts for the site
+    voting/                wallet source and approvals API, see voting/README.md before editing
       web/checks.js        static.py's exact checks and designs.sentence, ported for the pages
       proposals.py         what a proposal may set, checking it, results/proposals/
       cli.py               the `rss-gov` command

@@ -1,0 +1,25 @@
+{
+  "name": "rss-gov-approvals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "bundle": "esbuild browser.js --bundle --platform=browser --target=es2020 --minify --legal-comments=inline --outfile=../src/rss_gov/web/approvals.js"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@scure/base": "2.5.1",
+    "@vercel/blob": "2.9.0",
+    "cborg": "7.0.0"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

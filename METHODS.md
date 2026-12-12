@@ -41,6 +41,28 @@ denominators and time windows. Sybil risk measures an incentive. A group’s ext
 receipts can include money going to its delegators. The test estimates neither
 an operator’s personal profit nor the chance that anyone will split.
 
+### Community approvals
+
+Open a design to approve it. Each design you choose receives your full weight.
+You can remove one approval or clear all your approvals for a role under **My votes**.
+This informal poll has no effect on simulation scores or Cardano governance.
+
+- **Holder ADA** counts the ADA at addresses linked to the signing stake key,
+  including available rewards. ADA without a stake key is excluded.
+- **DRep voting power** counts the full voting power of an active registered
+  DRep. You can vote in both roles. The same ADA can appear in both columns,
+  so we never add them together.
+
+We refresh weights from Koios when tallying. Holder balances can change with
+transfers and DRep power follows the chain’s epoch data. Public totals can lag
+by five minutes. Sort **Each measure** by either column to compare support.
+
+Your mainnet wallet signs a message for free. Holders need a key-based stake
+address and DReps need CIP-95 signing. The voting service looks up each key
+through Koios and stores its identifier, current choices and revision in private
+storage. The operator can see those records. Only totals are displayed publicly.
+Signing to load your choices lets you review them on another device.
+
 ### Reading the frontier
 
 Pick two measures. A point is on the **Pareto frontier** if no other option does at

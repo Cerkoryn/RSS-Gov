@@ -30,6 +30,8 @@ PAGES = [
     "propose.html",
     "site.css",
     "common.js",
+    "approvals.js",
+    "approvals-LICENSE.txt",
     "dashboard.js",
     "frontier.js",
     "inter-LICENSE.txt",
@@ -184,8 +186,11 @@ def build(study):
                 r["take"] = _short([row["whale_take"]], 3)[0]
             results[scenario] = r
         feasible = s.feasibility()
+        # A different rule or funding level must never inherit an old approval.
+        fingerprint = hashlib.sha256(json.dumps(s.to_dict(), sort_keys=True).encode()).hexdigest()
         entry = dict(
             name=d.name,
+            voteId=f"{d.name}@{fingerprint[:32]}",
             rule=d.rule,
             kind=d.kind,
             idea=d.idea,
@@ -342,7 +347,9 @@ def write(study, folder=None):
     folder = Path(folder or study.results / "site")
     folder.mkdir(parents=True, exist_ok=True)
     files = {name: (WEB / name).read_text() for name in PAGES if not name.endswith(".html")}
-    files["data.js"] = _script("RSS", build(study))
+    data = build(study)
+    files["data.js"] = _script("RSS", data)
+    files["ballots.json"] = json.dumps([d["voteId"] for d in data["designs"]]) + "\n"
     today, accounts = static.export(study)
     files["accounts.js"] = _script("RSS_ACCOUNTS", accounts)
     today["accounts"] = f"accounts.js?v={_version(files['accounts.js'])}"

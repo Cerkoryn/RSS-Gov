@@ -1,0 +1,6 @@
+/*
+!/voting
+!/voting/**
+/voting/.env*
+/voting/.vercel/
+/voting/node_modules/

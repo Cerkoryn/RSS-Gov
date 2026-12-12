@@ -21,3 +21,6 @@ results/site/*.part
 !results/yield_chasing.json
 !results/runs.parquet
 !results/summary.parquet
+
+node_modules/
+.vercel/
