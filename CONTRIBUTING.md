@@ -13,8 +13,8 @@ DRep's pledge (the ADA it owns itself). It sets no budget: every rule runs at ev
 Every rule pays only for explicit votes.
 
 **On the site.** The [Propose a rule](https://cerkoryn.github.io/RSS-Gov/propose.html)
-page builds the rule with a form, writes it out as a sentence and shows the exact checks
-at once (who would be paid, how much splitting gains). **Submit on GitHub** opens a
+page writes the rule as a sentence and shows today’s allocation. Select **Run all split checks**
+to compare every incumbent and the outsider. **Submit on GitHub** opens a
 filled-in issue; you need a GitHub account. Creating the issue starts the simulation on
 GitHub's servers: the rule runs at every budget, on the same runs as every other design.
 Within about a quarter of an hour it is ranked on the results page with every other
@@ -41,7 +41,7 @@ published, open a proposal issue with the YAML.
 
 **What makes a useful proposal.** Say what it should improve and what it is willing to
 give up: every design gives something up. A proposal that fails is a result too: it
-rules an idea out, and it stays listed.
+rules an idea out under the selected assumptions, and it stays listed.
 
 **A new building block** (a new eligibility rule, a different way to pay delegators, a
 rule using data the model does not have) needs code, as a pull request: see section 3 and
@@ -53,6 +53,10 @@ that uses it is listed among the ideas whether or not it does well.
 
 `METHODS.md` is the method. The "How it works" page of the site is generated from it, so a
 change there is a change to the public explanation.
+
+Use the [method review form](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml) to identify the claim,
+a counterexample, affected stakeholders, predicted direction and a check that could
+disprove the explanation. Method reviews do not enter the reward proposal queue.
 
 - **Unclear or wrong explanation**: edit `METHODS.md` and say what was misleading.
 - **Disagree with an assumption** (a response strength, a cost, what a gain is worth):
@@ -110,7 +114,11 @@ Everything but the data refresh runs on GitHub, with no server of our own:
 named `data-epoch-<tip>` (`data.tar.gz`: `manifest.json`, `tip.json`, `tables/`).
 `rss-gov data verify` checks it against the hashes in `results/calibration.json`.
 
-**Refreshing the data**, about once a month. New chain data changes every design's runs, and a
+**Refreshing the data.** Keep the epoch-673 contribution snapshot and defaults fixed
+through [Phase 1](METHODS.md#phase-1). Use a separate working directory for monthly
+observations and pool diagnostics. Preserve the reference pool sample, weights and
+data hashes. Review the coefficients at a scheduled full rerun. Version any adopted
+change and apply it to all entries together. New chain data changes every design's runs, and a
 full run takes about two hours on 8 cores, more than GitHub's runners allow, so a maintainer
 does it on their own machine:
 
@@ -118,6 +126,28 @@ does it on their own machine:
 rss-gov data pull --fresh      # without --fresh, a finished pull is rebuilt at its old epoch
 rss-gov --processes 8 all      # stopped, `rss-gov --processes 8 run` carries on; then `rss-gov report`
 ```
+
+After refreshing the snapshot, also score the original unpaid forecast against the
+available prefix. The [epoch-673 R23 commitment](forecasts/epoch-673-r23/README.md)
+includes the exact archived scorer, saved paths, digest, restoration instructions and
+frozen persistence comparison. Verify it first; keep the archive and use a new output
+name for each epoch. Disable Python bytecode writes to keep the archive unchanged.
+
+```sh
+python scripts/verify-forecast.py verify --freeze ../unpaid-forecast-673-r23
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../unpaid-forecast-673-r23/source \
+  python -m rss_gov.prospective score --freeze ../unpaid-forecast-673-r23 \
+  --data data/pull --out ../forecast-check-<tip>-r23.json
+python scripts/verify-forecast.py compare --score ../forecast-check-<tip>-r23.json \
+  --out ../forecast-check-<tip>-r23-persistence.json
+```
+
+Replace `<tip>` with the epoch number. Each scorer output preserves its observation
+manifest; retain that snapshot separately as well. Earlier prefixes are descriptive
+diagnostics. Checkpoints 713 and 746 are nested, not independent validations. If the
+40-epoch checkpoint misses a recorded limit, flag affected conclusions and diagnose
+action type and cohort before developing a challenger. Preserve the original 73-epoch
+forecast. Neither checkpoint validates a response to rewards.
 
 Read the validation table `calibrate` prints before anything else: if the model check failed,
 do not publish. Then publish the data as a release, and the new `results/` on `main`:

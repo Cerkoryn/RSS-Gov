@@ -240,7 +240,8 @@ FIELDS = [
         step=0.05,
         label="Share of the DReps' money split equally",
         help="This part is split by vote rate alone, whatever a DRep's size; the rest by the "
-        "rule above. 50% with proportional pay is a base-plus-power hybrid.",
+        "rule above. 50% with proportional pay is a base-plus-power hybrid. Must be 0 with "
+        "fixed pay per vote.",
     ),
     dict(
         name="per_vote_ada",
@@ -253,8 +254,8 @@ FIELDS = [
         label="Fixed pay per vote (0: split the whole budget)",
         help="Every paid DRep earns this much for each vote, whatever its size, and the budget "
         "becomes a ceiling: what is not earned is not spent. If votes would cost more than the "
-        "budget, every payment is scaled down. Needs everyone paid the same (setting above at "
-        "0) and nothing for delegators.",
+        "budget, every payment is scaled down. Needs how pay grows with voting power at 0, "
+        "nothing for delegators, no separate equal share and no rationale bonus.",
     ),
     dict(
         name="max_award_share",
@@ -290,7 +291,7 @@ FIELDS = [
         step=0.25,
         label="Extra weight for votes with a published rationale",
         help="100% means a DRep whose votes all carry a rationale counts double. The chain shows "
-        "that a rationale exists, not whether it is any good.",
+        "that a rationale exists, not whether it is any good. Must be 0 with fixed pay per vote.",
     ),
     dict(
         name="min_pledge_ada",
@@ -471,6 +472,33 @@ def parse(payload, taken=()):
     return scheme, meta
 
 
+def normalized(scheme):
+    """The effective rule for duplicate detection; inactive controls carry no meaning."""
+    values = dict(name="", budget_ada=0.0, fee_ada=float(bool(scheme.fee_ada)))
+    if not scheme.delegator_share:
+        values.update(
+            delegator_mode="passthrough",
+            delegator_alpha=1.0,
+            delegator_k_exclude=0,
+            delegator_yield_cap=0.0,
+        )
+    elif scheme.delegator_mode != "per_drep":
+        values["delegator_alpha"] = 1.0
+    if scheme.delegator_mode == "flat":
+        values["delegator_yield_cap"] = 0.0
+    if not scheme.pledge_leverage:
+        values["hard_cap"] = False
+    if not scheme.reads_pledge:
+        values["pledge_hold_epochs"] = 0
+    if not scheme.n_pay:
+        values["roll_down"] = False
+    if not (scheme.k_exclude or scheme.skip_share):
+        values["top_weight"] = 0.0
+        if not scheme.n_pay:
+            values["min_paid"] = 0
+    return replace(scheme, **values)
+
+
 def accept(config, payload):
     """Check a submission against the rules and every listed rule: (Scheme, meta)."""
     from rss_gov import designs
@@ -478,11 +506,8 @@ def accept(config, payload):
     rules = designs.rules(config, config["results"])
     scheme, meta = parse(payload, {name for name, _, _ in rules} | taken(config["results"]))
 
-    def plain(s):  # the rule alone: it runs at every budget, or at every fee if paid by one
-        return replace(s, name="", budget_ada=0.0, fee_ada=float(bool(s.fee_ada)))
-
     for d in designs.every(config, config["results"]):
-        if plain(d.scheme) == plain(scheme):
+        if normalized(d.scheme) == normalized(scheme):
             raise ValueError(f"this rule is already listed as {d.rule}")
     return scheme, meta
 

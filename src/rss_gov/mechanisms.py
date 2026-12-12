@@ -99,6 +99,10 @@ class Scheme:
             raise ValueError("roll_down needs n_pay > 0")
         if self.per_vote_ada and (self.alpha != 0 or self.delegator_share):
             raise ValueError("pay per vote is the same for every DRep: alpha 0, no delegator share")
+        if self.per_vote_ada and self.equal_share:
+            raise ValueError("fixed pay per vote requires equal_share 0: no separate equal pot")
+        if self.per_vote_ada and self.rationale_bonus:
+            raise ValueError("fixed pay per vote requires rationale_bonus 0: no rationale bonus")
         shares = (self.min_share, self.top_weight, self.equal_share, self.max_award_share)
         if not all(0 <= x <= 1 for x in shares):
             raise ValueError("min_share, top_weight, equal_share and max_award_share are in [0, 1]")

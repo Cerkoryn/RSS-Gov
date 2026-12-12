@@ -25,7 +25,7 @@ def test_values_become_plain_json():
     out = website._plain(
         {"a": np.float64(0.123456789), "b": math.nan, "c": [np.int64(3), np.bool_(True)], 4: None}
     )
-    assert out == {"a": 0.123457, "b": None, "c": [3, True], "4": None}
+    assert out == {"a": 0.123456789, "b": None, "c": [3, True], "4": None}
 
 
 def test_methods_page_renders_tables_and_contents(tmp_path):

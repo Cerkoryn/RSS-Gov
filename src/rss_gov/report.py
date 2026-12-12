@@ -10,14 +10,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from rss_gov import designs as listing, experiment, ranking, static  # noqa: E402
+from rss_gov import designs as listing, experiment, model, ranking, static  # noqa: E402
 from rss_gov.experiment import BASELINE  # noqa: E402
 
 
 SURFACE, INK, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e6e5e0"
 BLUE = "#2a78d6"
 LABELS = dict(
-    tau67="DReps needed for 2/3 of power",
+    tau67="DReps needed for over 67% of power",
     effective_n="Effective number of DReps",
     drep_power="Delegated to DReps (B ADA)",
     abstain="Always-abstain (B ADA)",
@@ -38,11 +38,11 @@ EVIDENCE = dict(
         "needs DReps to declare their accounts and sign for them",
     ),
     annual_cost_ada=(
-        "accounting; exact for a budget, follows the number of actions for a fee",
+        "simulated payouts and delivery costs, within the available funding",
         "the programme's own books",
     ),
     split_gain=(
-        "exact property of the formula on today's DReps",
+        "largest extra group share among the splits tested today",
         "indirectly: new look-alike DReps and delegation splits",
     ),
 )
@@ -90,7 +90,11 @@ def stress(study):
         if name in study.ranking_scenarios or name.endswith("_only"):
             continue
         base = _base(study, name)
-        if sc.abstainers_indifferent:
+        if not sc.direct_retention:
+            text = "Pay still encourages voting but no longer directly reduces stopping"
+        elif name == "central_no_reach":
+            text = "Awards buy no extra reach. Movers can still prefer active DReps"
+        elif sc.abstainers_indifferent:
             text = "Always-abstain holders move no sooner because DReps pay"
         elif sc.size_pull is not None:
             text = (
@@ -266,8 +270,8 @@ def _chasing(study, out):
         f"The pools chosen paid {spread['p10']:.1f} to {spread['p90']:.1f} points a year "
         "(10th to 90th percentile): the estimate holds at most within that range. Pools are "
         "chosen for yield and DReps mostly for other reasons, so for DReps these are an uncertain "
-        "stand-in. The scenarios follow the choice of pool (`high` at it, `central` half, `low` a "
-        "quarter; METHODS.md).",
+        "stand-in. The scenario settings remain anchored to the epoch 666 estimate. "
+        "Refreshing the sample does not change them automatically.",
         "",
     ]
 
@@ -350,7 +354,9 @@ def _ranking(study, table, info):
             "idea": [info[n].idea if n in info else "" for n in rows.scheme],
             f"`{score}`": [f"{_money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)],
             **{f"`{s}`": [_money(v) for v in rows[s]] for s in scenarios if s != score},
-            "big loss if weak": ["" if ok else "yes" for ok in rows.floor],
+            "big loss if weak": rows.floor_state.map(
+                {"below": "yes", "overlap": "uncertain", "above": "no"}
+            ),
             f"first {study.short_epochs} epochs": [
                 "" if np.isnan(v) else _money(v) for v in rows.short
             ],
@@ -374,19 +380,22 @@ def _ranking(study, table, info):
             ],
         }
     )
-    inside = int(table.floor.sum()) - 1
+    counts = table[table.scheme != BASELINE].floor_state.value_counts()
     return [
         "## Ranking by net benefit",
         "",
+        f"Official default ordering: `{score}`, {study.seeds(score)} seeds. The matched "
+        "paid-outreach comparison below uses a separate, common subset of seeds on both sides.",
+        "",
         "One score per design: what its gains are worth at the values in `config.yaml` "
-        "(`ranking`), minus its cost and what one actor could take by splitting into many "
+        "(`ranking`), minus cost and a penalty for the extra group share found by splitting into several "
         f"DReps, in ADA a year, with the `{score}` reactions, over the programme "
         f"({study.epochs} epochs). *Big loss if weak* marks a design that with the weakest "
         f"reactions (`{floor['scenario']}`) loses more than {floor['cost_share']:.0%} of its "
-        "yearly cost; the mark does not change its rank. The values are judgements, not "
+        "yearly cost. A 95% interval touching the threshold is uncertain. The warning has no effect on rank. Values are judgements, not "
         "measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
-        f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding two thirds of the power, "
+        f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding over 67% of the power, "
         f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing. Each ADA paid from "
         f"the treasury counts as {ranking.treasury_weight(study.config):g} ADA of cost, each "
         f"ADA from a proposer fee as one (the mark counts every ADA as one); ADA lost to "
@@ -402,9 +411,88 @@ def _ranking(study, table, info):
         f"*First*: how often it ranks first when every value moves by up to {ranking.SHAKE:.0%} "
         "either way.",
         "",
-        f"{len(table) - 1} designs, {len(table) - 1 - inside} with a big loss if weak; the top {TOP}:",
+        f"Of {len(table) - 1} designs, {counts.get('below', 0)} show a big loss if weak, "
+        f"{counts.get('overlap', 0)} are uncertain and {counts.get('above', 0)} clear the threshold. "
+        f"The table shows the first {TOP} and paying nothing.",
         "",
         _table(shown),
+        "",
+    ]
+
+
+def _outreach(study, runs, official, info):
+    """Discover leaders in both outreach cases, without changing the official screen."""
+    inputs = ranking.outreach_inputs(study, runs)
+    inputs = {n: d for n, d in inputs.items() if n in info}
+    if not inputs:
+        return []
+    value, loss = ranking.values(study.config)
+    scores = {}
+    for name, design in inputs.items():
+        mean, half = ranking.score(
+            design, value, loss, treasury=ranking.treasury_weight(study.config)
+        )
+        scores[name] = dict(mean=mean, half=half)
+    ordered = [sorted(scores, key=lambda n: (-scores[n]["mean"][i], n)) for i in (0, 1)]
+    ranks = [{name: i + 1 for i, name in enumerate(names)} for names in ordered]
+    union = list(dict.fromkeys([*ordered[0][:10], *ordered[1][:10]]))
+    paid = official[official.scheme != BASELINE].reset_index(drop=True)
+    default_rank = {name: i + 1 for i, name in enumerate(paid.scheme)}
+    default = paid.set_index("scheme")
+
+    def interval(mean, half):
+        level = f"{mean / 1e6:+.2f}"
+        return (
+            f"{level} ± {half / 1e6:.2f}"
+            if np.isfinite(half)
+            else f"{level} (interval unavailable)"
+        )
+
+    rows = []
+    for name in union:
+        result = scores[name]
+        rows.append(
+            {
+                "design": f"`{name}`",
+                "matched seeds": inputs[name]["n"],
+                "central rank": ranks[0][name],
+                "central score": interval(result["mean"][0], result["half"][0]),
+                "no paid outreach rank": ranks[1][name],
+                "no paid outreach score": interval(result["mean"][1], result["half"][1]),
+                "paired change, off − on": interval(result["mean"][2], result["half"][2]),
+                "official central rank": default_rank.get(name, ""),
+                "official central score": interval(
+                    default.loc[name, "score"], default.loc[name, "ci"]
+                )
+                if name in default.index
+                else "",
+            }
+        )
+    n = next(iter(inputs.values()))["n"]
+    overlap = len(set(ordered[0][:10]) & set(ordered[1][:10]))
+    return [
+        "## Leaders with and without paid outreach",
+        "",
+        f"**{overlap} of the top {min(10, len(inputs))} paid designs appear in both groups.** "
+        "The default ranking assumes awards make a DRep more attractive to people changing "
+        "delegation. We cannot observe how much DReps would spend or how many people they "
+        "would reach. Both cases allow movers to prefer active DReps.",
+        "",
+        f"The table includes the top ten from either case among {len(inputs)} paid designs. "
+        f"Both cases use the same {n} complete seeds, paired with unpaid within each case. "
+        "Scores are in millions of ADA per year. The paired change removes paid outreach "
+        "within each seed. The official central columns use "
+        f"{study.seeds('central')} seeds and give the default ranking. Use only the matched "
+        "columns to compare the two cases. The results site lets you sort all entries.",
+        "",
+        _table(pd.DataFrame(rows)),
+        "",
+        "Paying large DReps can reinforce their advantage in attracting delegation. "
+        "Excluding them can redirect that advantage. The score values the number of "
+        "DRep identities needed to exceed 67% of power, even if several have one owner. "
+        "The 95% intervals cover simulation noise only. Uncertainty about outreach "
+        "and selection among related designs remain. Neither case has an assigned "
+        "probability. Consider promising families from both for further testing.",
         "",
     ]
 
@@ -508,12 +596,144 @@ def _stress(study, summary, runs, leaders):
         "## Stress tests",
         "",
         f"Net benefit of the {len(leaders)} leading designs, ADA a year, when one thing about "
-        "the world is changed. None of it moves the ranking. In brackets: a newcomer's share of "
+        "the world is changed. The official ranking uses the central assumptions; these "
+        "checks do not establish that its ordering survives other assumptions. The paid-outreach "
+        "comparison above discovers leaders under both cases. In brackets: a newcomer's share of "
         "all that is paid; the ADA it pledges counts as skin in the game like any DRep's, since "
         "its value rides on how the newcomer votes. Columns of one table are on the same seeds; "
         "with so few, small differences can be luck.",
         "",
         *lines,
+    ]
+
+
+def forgone(study, scheme):
+    """Expected annual proposals deterred under the assumed fee response."""
+    return (
+        study.world.action_rate
+        * model.EPOCHS_PER_YEAR
+        * (1 - model.proposals_made(scheme, study.params))
+    )
+
+
+def _fees(study, table, info):
+    rows = []
+    for r in table.itertuples():
+        if r.scheme not in info or not (scheme := info[r.scheme].scheme).fee_ada:
+            continue
+        lost = forgone(study, scheme)
+        rows.append(
+            {
+                "design": f"`{r.scheme}`",
+                "expected actions forgone / year": f"{lost:.1f}",
+                "break-even loss per action (ADA)": f"{max(r.score, 0) / lost:,.0f}"
+                if lost
+                else "—",
+            }
+        )
+    if not rows:
+        return []
+    return [
+        "## Proposer fees and missing actions",
+        "",
+        "A fee requires a ledger change. The model drops proposals at random and assigns "
+        "no social value to the missing actions. A proposer's willingness to pay cannot "
+        "tell us that value. The table divides positive central scores by the expected "
+        "number deterred. At this average harm per missing action the score would reach "
+        "zero. Zero means the design already scores at or below zero.",
+        "",
+        _table(pd.DataFrame(rows)),
+        "",
+    ]
+
+
+def _paired_stress(study, runs, leaders):
+    """Change in score when a channel is removed, with within-seed uncertainty.
+
+    Both switches leave unpaid unchanged, so the unpaid term cancels in each pair.
+    """
+    cases = [k for k in experiment.PAIRED_STRESS if k in set(runs.scenario)]
+    if not cases:
+        return []
+    value, loss = ranking.values(study.config)
+    facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme")
+    central = study.config["ranking"]["score"]
+    data = runs.set_index(["scheme", "scenario", "seed"]).sort_index()
+    rows = []
+    for name in leaders:
+        r = facts.loc[name]
+        weight = ranking.cost_weight(
+            {"treasury": 1 - r.fee_share}, ranking.treasury_weight(study.config)
+        )
+        weights = np.array([*value, -weight * (1 + loss * r.split_gain)])
+        row = {"design": f"`{name}`"}
+        for case in cases:
+            changed = data.loc[(name, case), experiment.RANKED].astype(float)
+            normal = data.loc[(name, central), experiment.RANKED].loc[changed.index]
+            gap = (changed - normal) @ weights / 1e6
+            row[case] = f"{gap.mean():+.2f} ± {1.96 * gap.sem():.2f}" if len(gap) > 1 else "—"
+        rows.append(row)
+    return [
+        "### What changes when one effect is removed?",
+        "",
+        "Score change in M ADA per year against the central case on the same seeds, "
+        "with a paired 95% Monte Carlo interval. Negative means the design loses value "
+        "when the assumption is removed. These short tests screen for sensitivity.",
+        "",
+        _table(pd.DataFrame(rows)),
+        "",
+    ]
+
+
+def _validation_summary(validation):
+    """Average validation status and the newest ballot/turnout misses, with signs."""
+    status = (
+        "Unpaid model meets average limits."
+        if validation["passed"]
+        else "Unpaid model misses at least one average limit."
+    )
+    checks = {c["metric"]: c for c in validation["checks"]}
+    latest = []
+    for metric, label, unit in (
+        ("ballots", "ballots", "%"),
+        ("turnout", "turnout", " percentage points"),
+    ):
+        if metric in checks and np.isfinite(error := checks[metric]["latest"]["error"]):
+            direction = "high" if error > 0 else "low" if error < 0 else "on target"
+            latest.append(f"{label} {abs(error) * 100:.2f}{unit} {direction}")
+    return status + (" Latest " + " and ".join(latest) + "." if latest else "")
+
+
+def _diagnostics(validation):
+    rows = []
+    labels = {
+        "participation": "Participation",
+        "tau67_second_half": "DReps over 67%, second half",
+        "zero_power_ballots": "Zero-power ballots per action",
+    }
+    for c in validation.get("diagnostics", []):
+        last = c["latest"]
+        rows.append(
+            {
+                "measure": labels.get(c["metric"], c["metric"]),
+                "typical error": c["error"],
+                "no change": c["no_change"],
+                "latest observed": last["observed"],
+                "latest simulated": last["simulated"],
+                "latest error": last["error"],
+            }
+        )
+    if not rows:
+        return []
+    return [
+        "### Participation, second-half concentration and ballot eligibility",
+        "",
+        "These do not affect the pass. Participation is a share of all delegated ADA "
+        "casting explicit votes. Observations exclude stranded balances the model can retain. "
+        "The second-half concentration error is relative. Historical ballots require positive closing power. The final row counts simulated ballots excluded by that convention. Positive errors mean overprediction.",
+        "",
+        _table(pd.DataFrame(rows)),
+        "",
     ]
 
 
@@ -531,7 +751,8 @@ def _facts(study, leaders):
             "to 10 best paid": facts.top10_award_share.map("{:.0%}".format).to_numpy(),
             "outsider's take": facts.newcomer_capture.map("{:.0%}".format).to_numpy(),
             "of which from splitting": facts.newcomer_extra.map("{:.0%}".format).to_numpy(),
-            "insider split gain": facts.incumbent_extra.map("{:.0%}".format).to_numpy(),
+            "insider group gain": facts.incumbent_extra.map("{:.1%}".format).to_numpy(),
+            "operator gain": facts.operator_extra.map("{:.1%}".format).to_numpy(),
             "delegators paid": [
                 "" if np.isnan(v) or not v else f"{v:,.0f}" for v in facts.paid_delegators
             ],
@@ -544,9 +765,10 @@ def _facts(study, leaders):
         "Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*: their "
         "share of the DReps' pay. *Outsider's take*: the most of the pay an outsider could take "
         f"with {size} ADA of its own, as much as the largest account holds, as one DRep or as "
-        "several; the next column is how much of that comes from being several. *Insider split "
-        "gain*: the most any existing DRep adds by splitting into 2–20 DReps with its delegators "
-        "and traced pledge following. *Delegators paid*: "
+        "several. *Insider group gain* includes all followers. *Operator gain* counts only "
+        "the award and yield on traced self-stake. Each is the largest extra share found "
+        "across all incumbents at 2, 5, 10 or 20 equal parts with full voting either way. "
+        "The two maxima can come from different actors. *Delegators paid* counts "
         "delegating accounts paid anything at all, one CIP-159 deposit each. "
         "`results/static.csv` has every design.",
         "",
@@ -569,13 +791,15 @@ def write(study):
     text = [
         "# RSS-Gov results",
         "",
-        f"Chain data to epoch {data.tip_epoch}. Every rule runs at {budgets} ADA a year for "
-        f"{study.epochs} epochs. Regenerate with `rss-gov all`; method in `METHODS.md`. "
-        "Interactive: `site/index.html` in this folder.",
+        f"Method {study.config.get('method_version', '')} · Epoch {data.tip_epoch} · "
+        f"{study.epochs} epochs per run. Treasury rules have annual ceilings of {budgets} ADA. "
+        "Fee rules use a charge per action. Simulated expense includes delivery and may "
+        "differ from available funding. See [the method](../METHODS.md) and "
+        "[interactive results](site/index.html).",
         "",
         "## The chain today",
         "",
-        f"- {now['dreps']} DReps hold voting power; {now['tau67']} of them hold two thirds of it "
+        f"- {now['dreps']} DReps hold voting power; {now['tau67']} of them hold over 67% of it "
         f"(effective number {now['effective_n']:.1f}).",
         f"- {now['drep_power'] / 1e9:.2f}B ADA is delegated to DReps, {now['abstain'] / 1e9:.2f}B "
         f"to always-abstain and {now['no_confidence'] / 1e9:.2f}B to always-no-confidence.",
@@ -612,9 +836,10 @@ def write(study):
         "",
         "## Does the unpaid model reproduce history?",
         "",
-        f"The model was fitted on what was known at {len(validation['starts'])} past dates "
-        f"(epochs {validation['starts'][0]}–{validation['starts'][-1]}; at most "
-        f"{validation['window']} epochs of history each) and each time forecast the next "
+        f"**{_validation_summary(validation)}**",
+        "",
+        f"The unpaid model was reconstructed at {len(validation['starts'])} past dates "
+        f"(epochs {validation['starts'][0]}–{validation['starts'][-1]}) and forecast the next "
         f"{validation['epochs']} epochs ({validation['seeds']} runs). "
         + (
             "**The typical error is within its limit on every measure.**"
@@ -634,9 +859,13 @@ def write(study):
                         "if nothing changed": f"{c['no_change']:.3f}",
                         "limit": c["tolerance"],
                         "result": "pass" if c["passed"] else "FAIL",
-                        "average error": f"{c['bias']:+.3f}",
+                        "last three, typical": c.get("recent_three_error"),
+                        "worst signed error": c.get("worst_error"),
+                        "worst start": c.get("worst_start"),
+                        "mean signed error": f"{c['bias']:+.3f}",
                         "inside 95% of runs": f"{c['inside']} of {len(validation['starts'])}",
-                        "newest forecast": f"{c['latest']['error']:+.3f}",
+                        "newest forecast": f"{c['latest']['error']:+.4f}"
+                        + (" (over limit)" if abs(c["latest"]["error"]) > c["tolerance"] else ""),
                     }
                     for c in validation["checks"]
                 ]
@@ -645,9 +874,12 @@ def write(study):
         "",
         "Errors are relative, except turnout and supported_ratified (in shares). `if nothing "
         "changed` is the typical error of forecasting that each measure stays as it was. The "
-        "chart is the newest forecast.",
+        "chart is the newest forecast. The windows overlap and model choices drew on this "
+        "history. Reconstruction uses today's account mix. Voting decay uses the full "
+        "available history at each origin.",
         "",
     ]
+    text += _diagnostics(validation)
     bands_path = out / "validation_bands.csv"
     if bands_path.exists():
         figure_validation(pd.read_csv(bands_path, index_col=0), figures / "validation.png")
@@ -662,10 +894,13 @@ def write(study):
         few = experiment.few_seeds(runs, int(study.config["designs"]["check_seeds"]))
         leaders = [n for n in table.scheme if n != BASELINE][:LEADERS]
         text += _ranking(study, table, info)
+        text += _outreach(study, runs, table, info)
         text += _budgets(study, table, info)
         text += _rests(study, summary, few, leaders)
         text += _stress(study, summary, runs, leaders)
+        text += _paired_stress(study, runs, leaders)
         text += _facts(study, leaders)
+        text += _fees(study, table, info)
 
     text += [
         "## How to read this",
@@ -673,14 +908,14 @@ def write(study):
         "- The unpaid world is fitted to chain history and tested on held-out epochs. How people "
         "react to money is **assumed**: four reactions, each at low, central and high "
         "strength. A result that holds only in `high` is a hope, not a finding.",
-        "- Cost and the gain from splitting are exact for a given formula. The other axes "
-        "are conditional on the assumed reactions.",
+        "- Spending is simulated. The split penalty uses a snapshot and a limited set of strategies. "
+        "The score is a valuation under assumptions, not treasury income.",
         "- Pledge comes from accounts linked to a DRep on chain (the funder of its "
         "registration, its declared payment address). That misses ADA the DRep holds elsewhere and "
         "can count ADA that is not the DRep's. A real programme needs signed declarations.",
         "- A hard cap on voting power is simulated mechanically: delegators of a capped DRep "
         "are not modelled as moving away, so its cost in participation is an upper bound.",
-        "- Differences smaller than their ± are not differences.",
+        "- Intervals describe simulation noise. They do not cover model uncertainty or selection among designs.",
         "- Only real-world data can measure the reactions. `METHODS.md` describes how a "
         "programme could be set up to measure them.",
         "",

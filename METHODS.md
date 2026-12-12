@@ -15,7 +15,7 @@ by anyone, so that the choice between them can be made in the open.
 **The five things measured.** For every reward rule:
 
 1. *Participation*: how much of all delegated ADA ends up casting a vote.
-2. *Decentralisation*: how many DReps it takes to hold two thirds of the voting power. More
+2. *Decentralisation*: how many DReps it takes to hold over 67% of the voting power. More
    is better: power is spread wider.
 3. *Skin in the game*: how much of the ADA delegated to DReps is their own, their *pledge*,
    so that those who decide also bear the consequences.
@@ -26,16 +26,18 @@ by anyone, so that the choice between them can be made in the open.
 **Only votes are paid.** Every rule pays for explicit votes (Yes, No and Abstain alike).
 Nothing is paid for just being registered or holding delegation.
 
-**What is known and what is assumed.** Some things can be computed exactly from the chain
-today: who a rule would pay, what it costs, and how much splitting into several DReps
-would gain. How people *react* to being paid cannot be known before anyone has been paid.
-So RSS-Gov does three things:
+**What is known and what is assumed.** Applying a rule to today's snapshot gives its
+current recipients, payout and the extra share found in specific splitting tests.
+Annual expense comes from simulated paths. It depends on who qualifies, how much of
+the budget is spent, delivery costs and, for fees, how many proposals arrive.
+History covers only unpaid governance.
 
 - It builds a model of governance *without* rewards from the chain's history: how often
   each DRep votes and when it stops, how delegators move, how DReps come and go. It then
-  checks that model: from each of eight past dates, knowing only what was known then, it must
-  foresee the next 40 epochs, over half a year, within a stated error (*Validation gate*,
-  below, says what that does and does not show).
+  checks how closely it reproduces 40 epochs from each of eight past dates. The check
+  compares the average absolute error with a limit for each measure. These periods
+  overlap, and we use today's account mix to reconstruct earlier populations.
+
 - No DRep has been paid on mainnet, so that history says nothing about pay. It sets only the
   world to compare with: what would happen if nothing were paid. A design is judged by how
   far it moves that world, and the model check cannot say whether the reactions below are
@@ -73,11 +75,50 @@ the page shows the values it uses and lets anyone change them.
 **What would settle it.** Only a real programme can measure how strongly people react. The
 last section describes how a programme could be set up to measure it.
 
-**How to take part.** Anyone can propose a reward rule on the "Propose a rule" page: it is
-simulated at every budget, on the same runs as every other design, and ranked with them.
-An idea the building blocks cannot express can be added as a new one by pull request. The
-method itself is open too: this page is generated from `METHODS.md`, and
-`CONTRIBUTING.md` explains how to suggest a change.
+**How to take part.** Use “Propose a rule” to simulate a design on the same terms as the
+others. Use [Challenge the method](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml)
+to question an assumption, calculation or interpretation. That form opens a discussion
+without starting a simulation. New building blocks can be proposed by pull request.
+
+## Phase 1
+
+**Method R23.1, epoch 673.** The purpose of this contribution cycle is to identify
+ideas worth testing. A low score applies under the selected assumptions. A high score
+alone cannot justify a treasury withdrawal or a ledger change.
+
+**Compare paid outreach both ways.** The default ranking uses 100 central runs.
+The outreach comparison uses seeds 0–9 in both cases. In one, awards help a DRep
+attract new delegation through publicity or tools. In the other, that advantage is
+zero. Movers can still prefer active DReps. Paying the largest DReps can reinforce
+their lead in the first case. Without this effect, rules that include them can rise
+sharply. The number of identities holding over 67% of power matters to the score,
+and several identities could share an owner.
+
+For each design, compare each case with unpaid governance on the same seed, then
+subtract the two paired results before estimating the 95% interval for the change.
+The interval describes simulation noise. The two cases have no assigned probabilities.
+The results page shows both sets of leaders and lets readers sort all designs by
+either score or by the change. Never apply a ten-seed change to a 100-seed level.
+
+**What stays fixed.** All entries use the same epoch-673 snapshot, model, behavioral
+settings, seed schedule, score values and group splitting penalty for this version.
+The sliders explore alternative judgements locally. A correction affecting scores
+requires a versioned change and re-evaluation of all affected entries together.
+Publish a change record before interpreting the new ranking. Pledge-sensitive
+comparisons remain provisional because credited opening pledge can diverge from
+the simulated balances of its owners.
+
+**Review schedule.** Hold the yield response at 0.14, 0.28 and 0.56 for this cycle.
+At the next scheduled full rerun, review the evidence for separating the decision
+to leave from the choice of destination. For subsequent pool refreshes, keep epoch
+673 as the reference. Compare the full expected-yield choice estimate with 0.65984.
+For the common-account comparison, use the same accounts in the reference and
+both refreshes, preserve their reference weights and recompute their epoch-673
+estimate. Review the strengths if both estimates move at least 20% in the same
+direction from their respective baselines on two consecutive refreshes.
+This is an administrative trigger. Credible direct governance evidence can prompt
+an earlier review. Before changing settings, compare both versions on paired runs
+for all entries. A pool refresh alone never changes the ranking assumptions.
 
 ## The question
 
@@ -132,9 +173,11 @@ reaction switched off, a paid run is identical to an unpaid one.*
   DRep votes is then a weighted coin toss. Votes split into Yes, No and Abstain in the
   proportions the real action got; the model does not try to predict what DReps think of a
   proposal.
-- **Stopping.** In every epoch some DReps stop voting and do not come back, though they stay
-  registered and keep their delegators. On chain small DReps stop far sooner than large ones,
-  and the very largest hardly ever do; the model copies those rates.
+- **Stopping.** The model approximates declining participation by having some DReps
+  stop permanently while remaining registered. Smaller DReps are more likely to stop.
+  The fit measures the net decline in voting, including returns and changes in the mix
+  of actions. It cannot identify who quits permanently.
+
 - **Vote rate.** Rules pay by a DRep's *vote rate*: the share of the actions closed in the
   last 12 epochs that it voted on. A DRep that stops voting earns nothing within 12 epochs.
 - **Coming and going.** New DReps register at the historical rate. Each starts with a
@@ -147,8 +190,9 @@ reaction switched off, a paid run is identical to an unpaid one.*
 is above zero. Every reaction is worked out afresh each epoch from what the rule pays at
 that moment; none builds up on its own.
 
-- **Voting more** (`drep_response`). A DRep looks at what one more vote would earn it: its
-  award if it voted on every action, divided by the number of actions. The higher that is
+- **Voting more** (`drep_response`). A DRep uses the average award per vote
+  at full participation. A single extra vote may earn nothing if the DRep is still
+  below a threshold. The model assumes an immediate response to that prospect. The higher that is
   next to the effort of a vote, put at 50 ADA, the more its chance of voting rises. For
   example, at the central strength a DRep that votes on half of the actions votes on
   about 59% when a vote pays 50 ADA, and about 76% when it pays 450 ADA. Doubling the pay
@@ -156,7 +200,7 @@ that moment; none builds up on its own.
   among the largest that are skipped, sees no gain and does not change. Where a rule pays a
   fixed number of places, a DRep that would take one also counts the DRep it moves out as gone.
   The same pull keeps DReps from stopping: what raises the odds that a DRep votes lowers the
-  odds that it stops for good by as much.
+  probability that it stops by the inverse odds multiplier. A separate stress test removes this link.
 - **Writing rationales** (the same strength). The same reaction, for rules that pay extra for a rationale, with
   the effort of a rationale put at 100 ADA.
 - **Registering** (the same strength). Each would-be DRep, with its own size and its own
@@ -333,6 +377,13 @@ once an epoch:
    back the pledge it started with, and under a hard cap it keeps all of it. With a wait,
    it weighs what that part earns once it counts.
 
+**Accounting limitation.** Opening pledge stays fixed while linked account balances
+drift. Backing is capped by delegated power, which need not equal current self-stake.
+The top-up decision estimates the reward change through pledge at current power,
+though actual top-ups also change power. Incumbent voting incentives count direct
+awards only. The wealthy newcomer also considers yield on its own stake. These
+simplifications matter most around eligibility boundaries and for high delegator shares.
+
 ADA a DRep adds counts as its pledge from then on and joins its voting power, so it
 votes. The model treats it as new ADA brought into governance, not taken from another
 DRep, and it leaves with the DRep if the DRep retires.
@@ -343,8 +394,7 @@ would qualify.
 
 ### How the five measures are taken
 
-Four of the five measures come out of each run. The fifth, Sybil risk, is exact and needs
-no simulation.
+Four of the five measures come out of each run. The fifth, splitting exposure, uses a fixed set of snapshot comparisons.
 
 1. **Participation.** On every action that closes during the run: the voting power of the
    DReps who voted on it (Yes, No or Abstain alike), divided by all delegated ADA: to DReps
@@ -353,7 +403,7 @@ no simulation.
    always-abstain is in the denominator, moving ADA from it to a DRep that votes raises
    participation, while a DRep that already votes always cannot.
 2. **Decentralisation.** At the end of each epoch, DReps are lined up from the largest
-   down, and the measure is how many it takes to pass two thirds of all DRep voting power
+   down, and the measure is how many it takes to hold over 67% of all DRep voting power
    (after any hard cap). It is averaged over the second half of the programme, when
    rewards have had time to move delegation.
 3. **Skin in the game.** At the end of each epoch: for each DRep, the part of the ADA
@@ -365,8 +415,7 @@ no simulation.
    0.002 ADA for each payment (`payout_fee_ada`), turned into ADA a year. Each recipient
    gets one payment for the whole programme, however small (see *How payments are made*).
    Money a rule does not pay out is not a cost.
-5. **Sybil risk.** The largest share of the pay someone could gain by splitting one
-   identity into several DReps, computed from the rule and today's chain without a
+5. **Sybil risk.** The largest extra share going to a group in the tested splits, computed from the rule and today's chain without a
    simulation: see [Tier A](#tier-a-static-analysis-staticpy).
 
 ### From runs to results
@@ -390,10 +439,10 @@ history and reported as `supported_ratified` in the run tables.
 | Family | Measure (`config.yaml` name) | Better | Tier |
 |---|---|---|---|
 | Participation | Share of all delegated ADA, including always-abstain and no-confidence, that casts an explicit vote on an action (`participation`) | higher | B |
-| Decentralisation | DReps needed to exceed two thirds of DRep voting power (`tau67`) | higher | B |
+| Decentralisation | DReps needed to hold over 67% of DRep voting power (`tau67`) | higher | B |
 | Skin in the game | Share of the ADA delegated to DReps that is backed by the DRep's pledge: Σ min(delegated, pledge) / Σ delegated (`backing`) | higher | B, from an on-chain start |
-| Reward sustainability | Cost a year: what is paid out, from a budget or from fees, plus a small fee per payment (`annual_cost_ada`) | lower | A |
-| Sybil resistance | Largest share of the pay gained by splitting one identity into several (`split_gain`) | lower | A |
+| Reward sustainability | Cost a year: what is paid out, from a budget or from fees, plus a small fee per payment (`annual_cost_ada`) | lower | B |
+| Sybil resistance | Largest extra group share in the tested splits (`split_gain`) | lower | A |
 
 Notes on the choices:
 
@@ -534,7 +583,9 @@ the unspent ADA is never paid:
 
 - `per_vote_ada` pays a fixed amount per vote instead of a share. Votes are the vote rate
   times the actions closing per epoch on average. If the votes would cost more than the
-  pot, every payment is scaled down. It needs `alpha` 0 and no delegator share.
+  pot, every payment is scaled down. The rate is a ceiling. It requires `alpha`,
+  `delegator_share`, `equal_share` and `rationale_bonus` all to be zero. A second
+  equal pot or a bonus could otherwise exceed the promised amount.
 - `max_award_share` limits any one DRep to that share of the DReps' pot. The excess is not
   handed to the others.
 
@@ -633,14 +684,13 @@ those who use a service pay for it, and it grows or shrinks with the use of gove
 The ranking counts an ADA from the treasury for more than an ADA from a fee
 (`ranking.treasury_weight`, *Ranking by net benefit*).
 
-Why an ADA from a fee counts as one: every action costs its voters effort. The model puts
-one considered vote at 50 ADA of effort (`assumptions.vote_cost_ada`), and about 170 DReps
-vote on each action, so one action costs its voters about 8,500 ADA. A fee up to about that
-much is a price for that effort. The proposals it puts off were worth less to their
-proposers than the fee, so less than the effort they would have cost voters: losing them is
-no loss. A much larger fee would also put off proposals worth more than they cost voters,
-a loss the score cannot see, and its ADA would then deserve a premium too. Effort itself is
-not in the score, for any design.
+Counting fee income at face value is a judgement. A proposer can be unwilling to pay for
+an action that would benefit many others. The score places no value on forgone proposals
+or on the voting effort saved. The report and site show the expected number deterred
+per year and the average harm per missing action that would use up any positive score.
+The calculation divides the score by expected annual actions forgone, assuming the
+historical rate of actions and the configured deterrence. It cannot establish the actual
+social cost. A fee needs a ledger change even if its score is high.
 
 ### Published proposals
 
@@ -706,20 +756,30 @@ that still ranks below that DRep).
 The size is read from the chain, not chosen, and the gain changes gradually with it. Two limits:
 one owner may have several accounts, and a large account may hold ADA that belongs to many.
 
-**An insider splitting.** For each of the 20 largest DReps and three smaller ones: what it
-adds by splitting into 2, 5, 10 or 20 equal DReps with its delegators and pledge
-following. The largest gain is reported. Whole or split, it votes on everything with a
-rationale, like the outsider. Otherwise a DRep a vote short of the minimum today would seem
-unable to gain, and the test would change with one DRep's votes. Delegators may not follow, so for rules that do not
-read pledge this is an upper bound. Stake pool operators did split pools in response to a cap,
-so it is not a theoretical one. Rules that read pledge count only what can be traced today. A
-DRep that owns more and declares it would gain more by splitting, so for them the test may
-understate the gain. How much more depends on what DReps own and who declares it, which nothing
-on chain shows.
+**An insider splitting.** Try every incumbent, ordered by voting power, at 2, 5, 10
+and 20 equal identities. Each votes on everything with a rationale both whole and split.
+Others keep their observed activity. Power, traced pledge and delegators follow in equal
+parts. This assumes cooperation, no loss of stake to extra deposits and the ability to
+sustain that effort across identities. The comparison describes hypothetical positions
+in the snapshot. It says nothing about the intentions of individual DReps.
 
-`split_gain` is the larger of the two. Rules linear in voting power give nothing to split for.
-Equal splits reward an outsider's fake DReps. Caps, concave rules and "skip the largest"
-reward an insider's split, which is the less obvious half of the problem.
+**Who gains.** The score uses `split_gain`, the larger of the outsider's extra share and
+the largest extra group share found across incumbents. Group receipts include the
+operator award and the payouts to **all** following delegators. The separate
+`operator_extra` uses only the award and yield on traced self-stake. Both compare
+fractions of total payouts in each strategy, so when a rule underspends the denominator
+may also change. The cash diagnostics instead maximize the difference in ADA per round
+before dividing by a common reference, today's unmodified payout. Their maximizing
+positions can differ. A zero reference has no defined cash share.
+
+**Other strategies.** The unranked 75-way comparison illustrates sensitivity to the
+number of identities. Where account counts do not affect pay, another check moves
+only traced self-stake to a second identity after its deposit and leaves outside stake
+on the original identity. The one-identity comparison sheds all outside delegation
+instead. Each compares operator receipts with the same whole position at full effort.
+Their maxima need not coincide. Shedding delegation may be infeasible. Neither result
+isolates a pure identity premium. These tests leave out unequal splits, additional
+untraced wealth and responses by other people.
 
 ## Tier B: the model (`model.py`)
 
@@ -765,9 +825,16 @@ delegators.
 | Balance swings | How much each total has moved in steps of ten epochs, and the turnover of DRep power shares |
 | DRep arrivals and retirements | Counts and sizes; a DRep that only lost its last delegator has not retired, since the model empties those by itself |
 
-A fit uses at most the last 80 epochs (`window_epochs`) and nothing before epoch 561: until
-then too few votes had been counted to forecast any, and DReps were registering in a rush for
-the hard fork that made them count.
+The recent dynamics window begins after the later of epoch 561 and the cutoff minus
+`window_epochs` (80). This avoids the registration rush. The empirical replay pools
+have their own 80-epoch limit. Voting features use earlier closed actions back to epoch
+540. For voting decay we deliberately retain all available origins from 540, with
+targets closed by the cutoff at lags of 20 and 40 epochs. The extra history helps
+estimate infrequent losses among large DReps, at the risk of mixing earlier and later
+behaviour. The calibration records the earliest and latest origin and target count by
+lag. Restricting this fit to the recent window at epoch 673 changes the rate parameter
+from 0.00486 to 0.00309. Both versions met the average limits in the R22 review.
+This is a substantive modelling choice that the history check alone cannot settle.
 
 Four of these choices are about how to carry the past forward, and each was made by what
 forecast best from many past dates:
@@ -785,17 +852,17 @@ forecast best from many past dates:
 `theta` is not taken from individual movers' choices, though those are close to it (0.6 to 0.9
 over the dates tried) and are kept as a diagnostic. Real inflows are lumpier than a size rule
 (the five most-chosen DReps take 40–60% of moving accounts), so a rule fitted to choices alone
-lets concentration drift, while two thirds of the power has stayed with 20 to 28 DReps.
+lets concentration drift, while over 67% of the power has stayed with 20 to 28 DReps.
 
 ### Validation gate
 
 The whole procedure above is repeated as if it were an earlier date, eight times
 (`test_starts`), four epochs apart, the last one 40 epochs before the newest data. Each time it
-sees only what was known then, starts from the state of that day, and is run 40 times without
+reconstructs the population and runs 40 paths without
 rewards over the next 40 epochs (`test_epochs`). The *typical error* of a measure is the
 average size of its miss over the eight dates, so misses in opposite directions do not cancel.
 The check passes when it is within the tolerance in `config.yaml` on every measure: the DReps
-holding two thirds, the effective number of DReps, the ADA with DReps and with always-abstain,
+holding over 67%, the effective number of DReps, the ADA with DReps and with always-abstain,
 the number of DReps, share turnover, turnout, ballots per action, and the share of supported
 actions that are ratified. Beside it stands the typical error of *no change*, which takes every
 measure to stay as it was. `rss-gov calibrate` prints the table; every later command warns if
@@ -803,7 +870,7 @@ the check failed.
 
 Until R21 the check had one start date. A single date can pass by luck, or fail on one event:
 the model then in use passed with data to epoch 666, failed with data to 673, and on the newer
-data failed from all 31 dates tried. The tolerances are the same as then.
+data failed from all 31 dates tried. The tolerances are unchanged. Using averages changes what a pass means.
 
 What this test does and does not show:
 
@@ -815,14 +882,39 @@ What this test does and does not show:
   newest forecast by itself.
 - Most of these quantities move little in 40 epochs, so assuming no change is hard to beat. The
   model is of use where it does as well as that, because it also says what moves.
-- Where what happened lies outside 95% of the model's runs, the model is too sure of itself.
-  The ± beside a design covers luck within the model, not what the model gets wrong.
-- The tolerances, and the choices listed above, were made with this history in view. The next
-  data pull is the first fully out-of-sample check: rerun `rss-gov calibrate` and see whether it
-  still passes.
-- The account table exists only for today, so the re-delegation rate uses information from
-  after each start date. For earlier epochs each DRep's observed total is split into accounts
-  the way it is split today.
+- The bands use pointwise quantiles of 40 paths. Their tails are imprecise. Intervals
+  beside a design quantify simulation noise under fixed assumptions.
+- The eight windows at epoch 673 cover only 68 distinct epochs. Model choices used this
+  history. A later rolling check still overlaps it. The calibration saves signed errors,
+  the most recent three dates' mean absolute error and the worst miss. Extra diagnostics
+  compare participation and the second-half count holding over 67% of power with the
+  measures used for scoring. Observations omit any stranded balances. Simulated ballot
+  counts can include registered voters without power, whose contribution is shown
+  separately. These diagnostics have no new pass threshold.
+- The account table exists only for today. Earlier DRep totals are divided using today's
+  account mix. The fraction of weighted ADA with a later delegation date measures
+  exposure to future information. It does not measure the resulting bias.
+- The fitting streams start at 0, as do the original design runs. Historical checks now
+  start at 2000, separate from both. The previous confirmation streams 1000–1099 have
+  already been examined. Use previously unused streams for any new confirmation.
+
+### Prospective forecast
+
+At epoch 673 we froze 40 unpaid paths (seeds 3000–3039) through epoch 746, with the
+input snapshot, source, fitted parameters, tolerances and definitions. The first
+40-epoch checkpoint ends at 713. Earlier prefixes are diagnostics. Each new observation
+is compared to the original paths without refitting. This is a single forecast and
+cannot by itself establish a typical error across dates.
+
+The [R23 archive and scoring instructions](https://github.com/Cerkoryn/RSS-Gov/tree/55dae37663bae8ae9189050bfab1f94818c29da6/forecasts/epoch-673-r23)
+identify the saved paths and the scorer that leaves action measures ungraded when
+no actions close. The SHA-256 digest of the original `freeze.json` is
+`ec9ca5f6722de82628429da07830d6bf5523855e2cefed1bff344e1b8f597ea7`.
+GitHub [recorded the public push](https://github.com/Cerkoryn/RSS-Gov/actions/runs/48922415539)
+on 12 December 2026 at 02:59:08 UTC. Verify the archive and use the source in `../unpaid-forecast-673-r23/source`.
+Score each prefix against the frozen no-change baseline and preserve its observation
+manifest. The 40- and 73-epoch checks overlap. A miss at 713 calls for diagnosis
+and a warning on affected conclusions while preserving the original paths to 746.
 
 ### What is assumed: four response channels
 
@@ -831,7 +923,7 @@ on. With every channel at zero, paying changes nothing (the tests check this).
 
 | Channel | What it does | Trade-off it drives |
 |---|---|---|
-| `drep_response` | A DRep's log-odds of voting rise by `response × log(1 + reward for one more vote / vote cost)`, and its odds of stopping for good fall by as much. The same strength scales rationale publishing and new registrations. | Participation |
+| `drep_response` | A DRep's log-odds of voting rise by `response × log(1 + average award per vote at full activity / vote cost)`, and its stopping probability falls by the inverse odds multiplier. The same strength scales rationale publishing and new registrations. | Participation |
 | `delegator_response` | A mover's log-weight for a DRep rises by `response` per point of annual yield; accounts earning less than a typical paying DRep offers become more likely to move. Yield falls as delegation arrives. | Mobilising idle ADA; where it goes |
 | `reinvest_response` | A DRep's pull on movers is multiplied by `(1 + award / upkeep)^response`: awards pay for reach. Under a power-proportional rule this adds about `response` to the exponent with which movers already favour large DReps. | Concentration under proportional pay |
 | `pledge_response` | Under a rule that ties rewards or voting power to pledge, a DRep closes this share of its missing pledge over the programme. Under a pledge soft cap, only the pledge that would count for rewards is missing (no more than any cap on counted power allows), and a DRep adds each part only while the extra award it brings is at least `pledge_min_return` a year on that ADA. Under a pledge hard cap a DRep adds it to keep its voting power, whatever it earns. Either way its pledge grows to at most `pledge_wealth_multiple` times its holdings (the ADA in its linked accounts, or `untraced_wealth_share` of its voting power if more), a bound on what it could buy, and the ADA it adds joins its voting power. Under a soft cap it takes added pledge back at the same pace once it earns less than that return. | Skin in the game |
@@ -866,8 +958,7 @@ pool did, where nothing is measured. There the model does not extend the estimat
 a yield `y` above `yield_seen_pp` (3) is felt as `3 × (1 + log(y / 3))`, which leaves the
 measured range without a jump or a kink and keeps growing, ever more slowly. The 3 comes
 from the pools; the shape beyond it is a judgement. A straight line would make a DRep
-offering 50 points over a million times as likely to be chosen. The scenarios take theirs from the choice, by a rule fixed before the
-estimate was first seen: `high` at the estimate, `central` at half and `low` at a quarter
+offering 50 points over a million times as likely to be chosen. The scenarios retain the epoch 666 choice estimate as their anchor. The rule used then set `high` at the estimate, `central` at half and `low` at a quarter
 (had it been 2 or more, the earlier 0.5, 1 and 2 would have stood). The model uses one
 strength for choosing and for leaving; pool delegators leave a pool that pays less more
 readily than their choices alone suggest, so for leaving the strength is likely low.
@@ -877,7 +968,8 @@ account's rate of moving at most `hazard_cap` (10) times, and the rate of DRep
 registrations at most `entry_cap` (8) times. The runs do not vary them; earlier rounds
 that did are in `LESSONS-HISTORY.md`.
 
-Six stress tests are run for every design, and reported but not ranked. Each is the `central`
+Eight stress tests are run for every design. The no-outreach case gets a separate
+ranking for comparison. All eight sit outside the default score. Each is the `central`
 reactions with one thing changed. Two are about how delegators behave, which decides more than
 anything else how much the designs that pay delegators gain, so they get more runs than the
 rest (`more_seeds`, 20 against 10):
@@ -892,7 +984,14 @@ rest (`more_seeds`, 20 against 10):
   1), above every value fitted at the dates of the model check. It changes governance without
   rewards as well, so paying nothing is simulated under it and the design compared with that.
 
-The other four are about who shows up and what they own. `central_poor` and `central_rich`
+Two more remove one assumed effect of pay at a time, each on ten seeds.
+`central_no_retention` leaves the voting and entry responses in place but removes the
+direct multiplier on stopping. `central_no_reach` removes only the extra attraction
+bought with awards. Movers still favour active DReps. The paired score changes in the
+report compare each with the same ten central seeds. These checks answer a different
+question from running each channel alone.
+
+The remaining four are about who shows up and what they own. `central_poor` and `central_rich`
 change only what DReps can afford to add as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,
 seven times). `central_whale` adds a *wealthy newcomer* with `whale_ada` (100M ADA) of
 its own. Each epoch it weighs self-delegating none of it or 25 amounts from 1/4096 of it
@@ -910,7 +1009,7 @@ much of the voting power. `central_whale_split` is the same newcomer at its wors
 DRep's that must buy ADA. And it may run up to `whale_identities` (20) DReps: every six epochs it weighs splitting its ADA equally
 over 1, 2, 3, 5, 8, 13 or 20 of them, each paying the cost of voting. DReps it stops using
 keep their delegators. Its DReps count as one in the concentration measures (DReps
-holding two thirds, effective number). The report shows its share of what is paid
+holding over 67%, effective number). The report shows its share of what is paid
 (`whale_take`), the ADA it self-delegates, how many DReps it uses, and the share of all
 voting power its DReps hold, its own ADA and what others delegate to them (`whale_power`).
 Where pledge must be held a while before it counts, the newcomer looks ahead: it values
@@ -926,7 +1025,7 @@ few DReps to wait out. Without a wait, how long it stays changes nothing.
 Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
 collusion, changes in vote *direction* or quality, and price effects.
 
-A DRep reacts to what one more vote is worth at its current size. It does not campaign
+A DRep reacts to the average award per vote at full activity at its current size. It does not campaign
 for delegation to reach a threshold. Rules that pay only above a size (`threshold_k`,
 top-m) are therefore judged without the climb they are meant to cause, beyond what movers
 already give DReps that vote more. Nor does it add pledge to reach a minimum pledge: DReps add
@@ -961,7 +1060,8 @@ design it yields reads as one sentence. Earlier rounds searched; `LESSONS-HISTOR
 keeps what the search found.
 
 **Stored runs.** A design's runs are kept under a key: a hash of everything they depend on
-(the calibration, the scenarios and assumptions, the programme, the seeds, and the rule's
+(the calibration, the scenarios and assumptions, the programme, the scoring scenario
+that determines the seed schedule and short horizon, the seeds, and the rule's
 settings, but not its name; how a fee puts proposals off counts only for designs with a
 fee). `rss-gov run` simulates only designs that have no runs under
 their current key and drops designs no longer listed. A proposal costs only its own runs,
@@ -992,8 +1092,8 @@ Only one design can be tried at a time, so designs are put in order by one score
   an ADA from a fee needs no such premium is explained under *Paying from a proposer fee*.
   Counting every ADA for more, whoever pays, would be the same as lowering every value
   above, so it is not a separate setting.
-- The share of the pay one actor could take by posing as many DReps (`split_gain`) is
-  counted as lost on top of the cost, `sybil_loss` ADA per ADA taken.
+- The largest extra group share found in the tested splits (`split_gain`) is
+  counted as lost on top of the cost, `sybil_loss` ADA per ADA redirected.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
 - Every design is run over the programme, 73 epochs (a year), and read over that
@@ -1002,15 +1102,14 @@ Only one design can be tried at a time, so designs are put in order by one score
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
-- *Big loss if weak*: a design that with the `low` reactions loses more than a
-  stated share of its yearly cost (`ranking.floor`, 50%) is marked. With weak reactions nearly
-  every paid design is a net cost, so the mark says how much of the money is wasted if
-  reactions turn out weak, not whether it pays off. It counts every ADA as one, whoever pays.
-  The mark does not change the rank. Until R19 it did: designs that lost more came after all
-  the others. But `low` is itself an assumption, a harsh one (its reaction to yield is a
-  quarter of what stake-pool delegators show when choosing a pool), and a cut-off put designs
-  that lost slightly more than half far below ones that lost slightly less. `high` is shown as
-  the upside.
+- *Big loss if weak* uses a separate margin on every weak seed. Add 50% of that seed's
+  cost (`ranking.floor.cost_share`) to the paired net benefit in plain ADA, including the
+  splitting penalty. Treasury and fee ADA count equally here, while the displayed weak
+  score uses the treasury weight. Use the mean margin ± 1.96 standard errors, preserving
+  covariance between cost and gains. A wholly negative interval gets a warning, a
+  wholly positive one clears it, and one touching zero is uncertain. Sliders update the
+  interval. None of the three states changes the order. Forty weak runs are a screen.
+
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
   beside the score: what an interim review would see. The two can put designs in
@@ -1018,8 +1117,7 @@ Only one design can be tried at a time, so designs are put in order by one score
 
 What a gain is worth is a judgement, not a measurement. The starting values give each
 axis's plausible range the same worth as the whole cost range, 25M ADA a year: 1M ADA a
-year for one point of participation, 1.25M for one more DRep among those holding two
-thirds of the power, 4.5M for one point of delegated ADA backed by pledge. That makes no
+year for one point of participation, 1.25M for one more DRep among those holding over 67% of the power, 4.5M for one point of delegated ADA backed by pledge. That makes no
 axis count for more than another to begin with. It is not a claim about what Cardano
 should pay, and the results page lets anyone set their own values and see the order change.
 
@@ -1040,9 +1138,7 @@ comes from the spread across seeds. Four checks show how firm the order is:
 
 - *Tied for first*: a design that falls short of the first by no more than the luck of
   both their runs, their two intervals combined (the square root of the sum of their squares).
-  Which of the two is better is then not known. Comparing the two seed by seed would give a
-  somewhat narrower interval; the wider one is used because the first of hundreds of designs
-  ranked on the same seeds is there partly by luck. New seeds can reorder the leaders.
+  Which of the two is better is then not known. This heuristic is neither a paired test of the gap nor a correction for selecting among hundreds. New seeds can reorder the leaders.
 - *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
   falls short of the best design for that scenario; the largest of those. A design with little regret is a safe
   choice whichever reaction turns out to be right
@@ -1066,7 +1162,7 @@ programme would have to measure to confirm them.
 
 Anyone can propose a rule, on the "Propose a rule" page or as a YAML file. The page starts
 from the building blocks and offers every other setting below them; while the rule is
-built it is written out as a sentence, and the exact static checks are shown at once (the
+built it is written out as a sentence, and the snapshot checks are available on demand (the
 page computes them in the browser with the same formulas as `static.py`, and a test keeps
 the two equal). A proposal sets no budget: like every rule, it runs at every budget, or at
 every fee if a fee pays it. It can set its own pledge leverage L, so any idea tied to pledge
@@ -1104,21 +1200,17 @@ different status there:
 | Cost | Known exactly, including the number and size of payments. |
 | Sybil resistance | Not directly. Watch for new DReps near the minimum voting power with identical votes, and for large DReps' delegation splitting across new DReps. |
 
-- **Pre-register.** Before launch, record the rule, the model's predicted change on each
-  axis under each scenario (`results/summary.parquet`), and the analysis.
-  Afterwards, the scenario closest to the outcome replaces the guess.
-- **Randomise.** Before/after comparison of turnout is weak: turnout varied by 9 points
-  between actions over the last 80 epochs, so detecting a 5-point change needs about 49
-  actions per period. A year-long programme sees about 84, but the comparison still mixes
-  the reward with everything else that changed that year. Randomising *who is eligible
-  first* is far stronger. A DRep's vote rate changed by 0.16 (standard deviation) between
-  the last two 36-epoch windows, so two cohorts of about 170 DReps detect a 5-point
-  change in vote rate with 80% power, and 45 per cohort detect 10 points.
-- **Stagger.** Pay cohort A from the start and cohort B from the midpoint. Everyone is
-  paid eventually, and the first half is a clean comparison.
-- **Measure what the model predicts.** Vote rate per DRep, rationale rate, new
-  registrations, re-delegation toward paid DReps, ADA leaving always-abstain, and
-  declared pledge.
+- **Pre-register** the eligible population, primary effect of being offered eligibility,
+  time window, safety outcomes and stopping rules. The three bundled scenarios cannot
+  separately identify each response.
+- **Randomise** a staggered offer within strata of baseline activity, power and pledge.
+  Give each cohort a fixed pot. Mobile delegators and displaced ranks can affect both
+  cohorts, so simulate spillovers, nonreceipt, attrition and common action shocks before
+  sizing the study. Eligibility alone does not guarantee payment.
+- **Measure** who receives rewards, repeated voting, stopping and returns, changes in
+  delegation, prior and newly acquired pledge, concentration by credible ownership
+  groups, administrative costs and a sample of rationale quality. Participation includes
+  explicit abstentions. It cannot establish better decisions.
 
 Rules that need a hard fork cannot be tried this way. A soft version of the same rule
 (a pledge soft cap instead of a hard one) can, and it measures the response a

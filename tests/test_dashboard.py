@@ -1,0 +1,107 @@
+"""Exercise the live ranking controls and explanatory text with a small DOM stand-in."""
+
+import json
+import shutil
+import subprocess
+
+import pytest
+
+from rss_gov import website
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_warning_capture_seed_counts_and_fee_break_even_follow_live_controls():
+    script = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+class Element {
+  constructor(tag = 'div') {
+    this.tag = tag; this.children = []; this.events = {}; this.dataset = {};
+    this.style = { setProperty() {} }; this.clientWidth = 800; this._text = '';
+  }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  get textContent() { return this._text + this.children.map(c => c.textContent).join(' '); }
+  appendChild(c) { this.children.push(c); return c; }
+  setAttribute(k, v) { this[k] = v; }
+  addEventListener(k, f) { this.events[k] = f; }
+}
+const nodes = new Map();
+const document = {
+  querySelector(q) { if (!nodes.has(q)) nodes.set(q, new Element()); return nodes.get(q); },
+  querySelectorAll() { return []; }, createElement: t => new Element(t),
+  createElementNS: (_, t) => new Element(t),
+  createTextNode: t => { const e = new Element(); e.textContent = t; return e; },
+};
+const cov = [0,0,0,0,0,0,0,0,0,0];
+const m = [[0.52,0,0,100],[2,0,0,100],[3,0,0,100]];
+const names = ['participation','tau67','backing','annual_cost_ada','split_gain'];
+const s = { name: 'test', rule: 'test', kind: 'idea', idea: 'Test', scheme: {}, fee: 10,
+  budget: 0, facts: { top10_award_share: 0.56, paid_dreps: 2, max_award: 4,
+    self_move_extra:0.44238, self_move_rank:37, self_move_base_share:0.206328,
+    self_move_split_share:0.648709, self_shed_extra:0.442406, operator_extra:0.10461,
+    newcomer_capture: 0.8, newcomer_extra: 0.54, incumbent_extra: 0, power_kept: 1 },
+  results: {}, few: {10: {central: m[1]}}, inputs: [], refs: [], marks: {}, forgone: 2 };
+for (const [i, sc] of ['low','central','high'].entries()) s.results[sc] = { d: [...m[i], 0.54], c: [0,0,0,0,0] };
+s.results.central.c[3] = 24.6;
+s.results.central_whale = { take: 0.6, d: [...m[1], 0.54] };
+s.results.central_whale_split = { take: 0.71, d: [...m[1], 0.54] };
+s.few[20] = {central: m[1]};
+const RSS = { designs: [s], axes: names.map(name => ({name, short: name, family: name,
+  exact: name === 'split_gain', factor: 1, threshold: 0.01,
+  digits: 1, unit: '', better: 'higher'})),
+  ranking: { treasury: 1.2, gains: names.slice(0,3), value: [100,1,1], sybil_loss: 1,
+    shake: 0.5, rule: {score: 1, floor: 0, share: 0.5}, floor: {cost_share: 0.5},
+    score_scenario: 'central', designs: {test: {m, c:[cov,cov,cov], s:0.54, t:1,
+      outreach:{m:[m[1],m[2],[1,0,0,0]],c:[cov,cov,[0.01,...cov.slice(1)]],n:10}}} },
+  baseline: {participation: 0.2, tau67: 20, backing: 0.01},
+  form: {defaults: {}, fields: []},
+  meta: {epochs_per_year:73, epochs:73, short_epochs:36, check_seeds:10, fee_halving:10,
+    outsider:100, scenarios:['low','central','high'], scenario_seeds:{low:40,central:100,high:40},
+    channels: [], budgets:[100], fees:[10], L:[1], stress:[
+      {name:'central_whale',base:'central',whale:true,seeds:10},
+      {name:'central_whale_split',base:'central',whale:true,seeds:20}]},
+};
+const ctx = vm.createContext({document, window:{RSS}, addEventListener() {},
+  Checks:{sentence(){return 'Rule';},notes(){return [];}}, console, assert});
+for (const name of ['common.js','ranking.js','dashboard.js']) {
+  let src = fs.readFileSync(WEB + '/' + name,'utf8');
+  if (name === 'common.js') src = src.split('\nsetupTheme();')[0];
+  if (name === 'dashboard.js') src = src.split('\nhero();')[0];
+  vm.runInContext(src, ctx);
+}
+vm.runInContext(`
+state.tab = 'glossary'; rankSide(); state.selected = 'test'; renderAll();
+assert.equal(ranked().by.test.floorState, 'below');
+assert($('#rank-list').textContent.includes('Newcomer stress: 71%'));
+assert($('#rank-list').textContent.includes('DRep top ten: 56%'));
+assert($('#rank-list').textContent.includes('Extra split: 54%'));
+assert($('#weak-summary').textContent.includes('1 below'));
+assert($('#detail').textContent.includes('40 weak, 100 medium, 40 strong'));
+assert($('#detail').textContent.includes('2.0 expected actions a year'));
+assert($('#detail').textContent.includes('Harm of 8 ADA per forgone action'));
+assert($('#detail').textContent.includes('100 ± 25 ADA'));
+assert($('#detail').textContent.includes('44.2 pp'));
+assert($('#detail').textContent.includes('20.6% → 64.9%'));
+assert.equal(ranked().outreach.test.by[2],100);
+assert.equal(ranked().outreach.test.half[2],19.6);
+const sliders = $('#rank-side').children.filter(c => c.className === 'rank-slider');
+const gain = sliders[0].children.find(c => c.tag === 'input');
+gain.value = 1; gain.events.input();
+assert.equal(ranked().outreach.test.by[2],200);
+assert.equal(ranked().outreach.test.half[2],39.2);
+assert.equal(ranked().by.test.floorState, 'overlap');
+assert($('#detail').textContent.includes('Weak-loss uncertain'));
+assert($('#weak-summary').textContent.includes('1 overlapping'));
+assert($('#detail').textContent.includes('Harm of 108 ADA per forgone action'));
+gain.value = 2; gain.events.input();
+assert.equal(ranked().by.test.floorState, 'above');
+const before = ranked().by.test.floorMargin;
+const treasury = sliders[4].children.find(c => c.tag === 'input');
+treasury.value = 2; treasury.events.input();
+assert($('#detail').textContent.includes('100 ± 25 ADA'));
+assert.equal(ranked().by.test.floorMargin, before);
+assert($('#detail').textContent.includes('Above weak-loss line'));
+`, ctx);
+"""
+    script = f"const WEB = {json.dumps(str(website.WEB))};\n" + script
+    result = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

@@ -45,7 +45,7 @@ def cmd_data(args):
         f"always-abstain {last.abstain / 1e9:.2f}B; no-confidence {last.no_confidence / 1e9:.2f}B"
     )
     _say(
-        f"DReps holding 2/3 of DRep power: {int(last.tau67)}; effective number {last.effective_n:.1f}"
+        f"DReps holding over 67% of DRep power: {int(last.tau67)}; effective number {last.effective_n:.1f}"
     )
     if data.delegators is None:
         _say("no account table: run `rss-gov data pull` without --no-delegators")

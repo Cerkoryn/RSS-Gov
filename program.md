@@ -80,3 +80,11 @@ pull request or an issue, with the argument; a person decides.
   happen to favour. A small lead is not a finding; do not tune settings to climb the list.
 - When a result shows a new trend, or confirms or contradicts one in `LESSONS.md`, update
   that file.
+
+
+## Challenging the method
+
+Use the same [method review fields](.github/ISSUE_TEMPLATE/method.yml) as other
+contributors. State the claim and epoch, a counterexample, affected stakeholders,
+the predicted direction of change and a check that could disprove the explanation.
+A methodological challenge belongs outside the simulated reward-rule list.

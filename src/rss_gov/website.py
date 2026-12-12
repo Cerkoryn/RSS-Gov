@@ -46,16 +46,16 @@ DISPLAY = dict(
         "Participation", "How much delegated ADA casts a vote", "change in points", " pts", 1
     ),
     tau67=(
-        "Decentralisation", "How many DReps it takes to hold 2/3 of the voting power",
+        "Decentralisation", "How many DReps it takes to hold over 67% of the voting power",
         "change in DReps", "", 1,
     ),
     backing=(
         "Skin in the game", "How much of the ADA delegated to DReps is their own pledge",
         "change in points", " pts", 2,
     ),
-    annual_cost_ada=("Cost", "ADA paid out each year, from a budget or from fees", "M ADA a year", "M", 1),
+    annual_cost_ada=("Cost", "Simulated spending including delivery, in ADA a year", "M ADA a year", "M", 3),
     split_gain=(
-        "Sybil risk", "How much of the pay one actor gains by posing as many DReps",
+        "Sybil risk", "Largest extra group share in the tested splits",
         "% of the pay", "%", 0,
     ),
 )  # fmt: skip
@@ -68,9 +68,12 @@ CHANNELS = dict(
 FACTS = [
     "paid_dreps", "max_award", "top10_award_share", "newcomer_capture",
     "newcomer_extra", "newcomer_identities", "incumbent_extra", "incumbent_rank", "incumbent_parts", "power_kept",
-    "paid_delegators", "fee_share",
+    "paid_delegators", "fee_share", "operator_extra", "operator_rank", "operator_parts",
+    "self_move_extra", "self_move_rank", "self_move_base_share", "self_move_split_share",
+    "self_shed_extra", "incumbent_cash_gain_ada", "operator_cash_gain_ada",
+    "reference_spend_ada", "split75_extra", "annual_budget_ceiling_ada", "annual_snapshot_cost_ada",
 ]  # fmt: skip
-EXACT = ("annual_cost_ada", "split_gain")
+EXACT = ("split_gain",)
 CHECKS = dict(
     report.LABELS,
     dreps="DReps with voting power",
@@ -82,7 +85,7 @@ CHECKS = dict(
 
 
 def _plain(value):
-    """Numpy and pandas values as JSON types, six significant digits, NaN as null."""
+    """Keep ten significant digits for reranking in ADA, and write NaN as null."""
     if isinstance(value, dict):
         return {str(k): _plain(v) for k, v in value.items()}
     if isinstance(value, (list, tuple, np.ndarray, pd.Series, pd.Index)):
@@ -92,7 +95,7 @@ def _plain(value):
     if isinstance(value, (int, np.integer)):
         return int(value)
     if isinstance(value, (float, np.floating)):
-        return float(f"{value:.6g}") if np.isfinite(value) else None
+        return float(f"{value:.10g}") if np.isfinite(value) else None
     return value
 
 
@@ -148,6 +151,7 @@ def build(study):
     ranked = study.ranking_scenarios
     runs, summary = experiment.stored(study)
     net = scoring.designs(study, runs)
+    outreach = scoring.outreach_inputs(study, runs)
     tests = report.stress(study)
     few = {
         n: experiment.few_seeds(runs, n)
@@ -171,9 +175,9 @@ def build(study):
         results = {}
         for scenario in summary.loc[d.name].index:
             row = summary.loc[(d.name, scenario)]
-            r = dict(d=_short(row[f"{a}_diff"] for a in names))
+            r = dict(d=_short((row[f"{a}_diff"] for a in names), 6))
             if scenario in ranked:
-                r["c"] = _short(row[f"{a}_diff_ci"] for a in names)
+                r["c"] = _short((row[f"{a}_diff_ci"] for a in names), 6)
             if scenario in whales:
                 r["take"] = _short([row["whale_take"]], 3)[0]
             results[scenario] = r
@@ -186,6 +190,7 @@ def build(study):
             base=d.base,
             budget=s.budget_ada,
             fee=s.fee_ada,
+            forgone=report.forgone(study, s),
             fork=feasible["requires_hard_fork"],
             inputs=feasible["inputs"],  # its notes: Checks.notes in the browser
             pledge=s.reads_pledge,
@@ -226,19 +231,23 @@ def build(study):
     upper = np.triu_indices(len(scoring.COLUMNS))
 
     def spread(design):
-        return [_short(cov[upper]) for cov in design["cov"]]
+        return [cov[upper] for cov in design["cov"]]
 
     def inputs(n):
         d = whole[n]
         row = dict(m=d["mean"].tolist(), c=spread(d), s=d["split"], t=d["treasury"])
         if n in short:
             row.update(p=short[n]["mean"][0].tolist(), pc=spread(short[n]))
+        if n in outreach:
+            pair = outreach[n]
+            row["outreach"] = dict(m=pair["mean"], c=spread(pair), n=pair["n"])
         return row
 
     site = config.get("site") or {}
     return _plain(
         dict(
             meta=dict(
+                method_version=config.get("method_version"),
                 tip_epoch=study.data.tip_epoch,
                 epochs=study.epochs,
                 short_epochs=study.short_epochs,
@@ -254,6 +263,7 @@ def build(study):
                 L=config["designs"]["L"],
                 listed=len(listed),
                 scenarios=ranked,
+                scenario_seeds={name: study.seeds(name) for name in study.scenarios},
                 channels=[
                     dict(name=k, label=CHANNELS.get(k, k))
                     for k in study.scenarios

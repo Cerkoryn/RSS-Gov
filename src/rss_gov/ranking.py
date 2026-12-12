@@ -10,9 +10,10 @@ worth its cost at those values.
 Designs are ranked over the programme, a year: pledge, delegation and registrations take
 time to move, and a programme worth trying is one worth keeping. The score is the net
 benefit with the central reactions, not an average over reactions: an average is mostly
-what the strongest reactions give. A design that with the weakest reactions loses more than a
-stated share of its cost (`floor`), counted in plain ADA whoever pays, is marked; the mark does
-not move it in the order. The strongest reactions show the upside. Beside
+what the strongest reactions give. With the weakest reactions, the paired interval of net
+benefit plus a stated share of cost (`floor`), counted in plain ADA whoever pays, gives three
+warning states: below the loss line, overlapping it, or above it. The warning does
+not move a design in the order. The strongest reactions show the upside. Beside
 the score stands the net benefit over the first six months of the same runs
 (`short_epochs`, `short`), what an interim review would see.
 
@@ -30,6 +31,7 @@ from rss_gov.experiment import BASELINE, SHORT
 GAINS = ("participation", "tau67", "backing")
 COLUMNS = (*GAINS, "annual_cost_ada")
 SHAKE = 0.5  # the robustness check moves every value by up to this share, either way
+OUTREACH_SCENARIOS = ("central", "central_no_reach")
 
 
 def rule(config, scenarios):
@@ -79,6 +81,71 @@ def inputs(runs, scenarios, split, treasury=None):
     return out
 
 
+def outreach_inputs(study, runs):
+    """Compare paid outreach on/off using the same complete seeds and unpaid pairs.
+
+    Like ``inputs``, each design has ``mean`` and covariance of the means, ``cov``.
+    Their three rows are central, central_no_reach, and off minus on. The last
+    covariance comes from within-seed changes, retaining correlation across cases.
+    ``n`` is the common number of shared seeds; a single seed has no estimable
+    interval. Missing or duplicate pairs raise rather than ranking different samples.
+    Nonfinite outcomes remove that seed for everyone (short synthetic runs may have
+    no actions). All stored designs, including proposals, enter the comparison.
+    """
+    if runs.empty or not set(OUTREACH_SCENARIOS).issubset(set(runs.scenario)):
+        return {}
+    cols = list(COLUMNS)
+    selected = runs[runs.scenario.isin(OUTREACH_SCENARIOS)]
+    keys = ["scheme", "scenario", "seed"]
+    if selected.duplicated(keys).any():
+        raise ValueError("Paid-outreach comparison has duplicate scheme/scenario/seed rows")
+    table = selected.set_index(keys)[cols].astype(float).sort_index()
+    if BASELINE not in table.index.get_level_values("scheme"):
+        return {}
+    baseline = table.loc[BASELINE]
+    if not set(OUTREACH_SCENARIOS).issubset(baseline.index.get_level_values("scenario")):
+        raise ValueError("Paid-outreach comparison is missing an unpaid scenario")
+    seeds = baseline.loc[OUTREACH_SCENARIOS[0]].index.intersection(
+        baseline.loc[OUTREACH_SCENARIOS[1]].index
+    )
+    if seeds.empty:
+        return {}
+    names = table.index.unique(level="scheme").difference([BASELINE])
+    required = pd.MultiIndex.from_product([OUTREACH_SCENARIOS, seeds])
+    for name in names:
+        if len(required.difference(table.loc[name].index)):
+            raise ValueError(f"Paid-outreach comparison is missing shared seed pairs for {name}")
+        for scenario in OUTREACH_SCENARIOS:
+            if not table.loc[name, scenario].index.equals(baseline.loc[scenario].index):
+                raise ValueError(f"Paid-outreach comparison has unmatched unpaid seeds for {name}")
+    # Missing outcomes differ from missing stored pairs: omit these seeds uniformly.
+    matched = table[table.index.get_level_values("seed").isin(seeds)]
+    valid = pd.Series(np.isfinite(matched).all(axis=1), index=matched.index).groupby("seed").all()
+    seeds = seeds.intersection(valid.index[valid])
+    if seeds.empty:
+        return {}
+    facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme")
+    out = {}
+    for name in names:
+        own = table.loc[name]
+        n = len(seeds)
+        on, off = (
+            (own.loc[s].loc[seeds] - baseline.loc[s].loc[seeds]).to_numpy()
+            for s in OUTREACH_SCENARIOS
+        )
+        samples = [on, off, off - on]
+        out[name] = dict(
+            mean=np.array([x.mean(axis=0) for x in samples]),
+            cov=np.array(
+                [np.cov(x, rowvar=False) / n if n > 1 else np.full((4, 4), np.nan) for x in samples]
+            ),
+            split=float(facts.loc[name, "split_gain"]),
+            treasury=float(1 - facts.loc[name, "fee_share"]),
+            n=n,
+        )
+    return out
+
+
 def cost_weight(design, treasury):
     """ADA of cost one ADA paid out counts as: `treasury` for the treasury's share, one for a fee's."""
     return 1 + (treasury - 1) * design.get("treasury", 1.0)
@@ -97,9 +164,19 @@ def score(design, value, sybil_loss, k=1.0, treasury=1.0):
     return design["mean"] @ g, np.array(half)
 
 
-def passes(by_scenario, cost, rule):
-    """Inside the floor: with the weakest reactions it loses at most `share` of its cost."""
-    return by_scenario[..., rule["floor"]] >= -rule["share"] * cost[..., rule["floor"]]
+def floor_margin(design, value, sybil_loss, rule):
+    """Plain-ADA distance to the weak-loss line and its paired 95% half-interval.
+
+    Add the allowed share of cost on each seed before taking the interval, retaining
+    covariance between gains and cost. Treasury weighting never changes this warning.
+    """
+    g = _weights(design, value, sybil_loss)
+    g[-1] += rule["share"]
+    scenario = rule["floor"]
+    margin = float(design["mean"][scenario] @ g)
+    half = 1.96 * float(np.sqrt(max(g @ design["cov"][scenario] @ g, 0)))
+    state = "below" if margin + half < 0 else "above" if margin - half > 0 else "overlap"
+    return margin, half, state
 
 
 def table(
@@ -109,7 +186,9 @@ def table(
     nothing as a row at zero. `treasury`: what an ADA from the treasury counts as; the floor
     counts every ADA as one.
 
-    `ci`: the score's 95% half-interval. `floor`: inside the floor, a mark only. `short`, `short_ci`: the
+    `ci`: the score's 95% half-interval. `floor_state`: below, overlapping or above the weak-loss
+    line, using the paired interval of `floor_margin` ± `floor_ci`, in plain ADA.
+    `floor` retains the legacy point-estimate check. `short`, `short_ci`: the
     net benefit over the first six months with the score's reactions, where it was run
     (`short` holds its inputs).
     `ties`: it falls short of the first by no more than the luck of both their runs (their
@@ -120,18 +199,20 @@ def table(
     """
     names = list(designs)
     rows = []
-    plain = []  # net benefit with every ADA counted as one, for the floor
+    margins = []
     for name in names:
         by, half = score(designs[name], value, sybil_loss, treasury=treasury)
         rows.append([name, *by, by[rule["score"]], half[rule["score"]]])
-        plain.append(score(designs[name], value, sybil_loss)[0])
+        margins.append(floor_margin(designs[name], value, sybil_loss, rule))
     frame = pd.DataFrame(rows, columns=["scheme", *scenarios, "score", "ci"])
     frame.loc[len(frame)] = [BASELINE, *[0.0] * len(scenarios), 0.0, 0.0]
     means = np.array([designs[n]["mean"] for n in names] + [np.zeros((len(scenarios), 4))])
     split = np.array([designs[n]["split"] for n in names] + [0.0])
     weight = np.array([cost_weight(designs[n], treasury) for n in names] + [1.0])
-    cost = means[:, :, 3]
-    frame["floor"] = passes(np.array(plain + [np.zeros(len(scenarios))]), cost, rule)
+    frame["floor_margin"], frame["floor_ci"], frame["floor_state"] = zip(
+        *(margins + [(0.0, 0.0, "above")])
+    )
+    frame["floor"] = frame.floor_margin >= 0  # legacy point estimate; use floor_state for warnings
     frame["short"] = frame["short_ci"] = np.nan
     for i, name in enumerate(names):
         if short and name in short:

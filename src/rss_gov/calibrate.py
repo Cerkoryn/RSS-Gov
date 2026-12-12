@@ -1,8 +1,10 @@
-"""Fit the unpaid model to chain history and test it on epochs it has not seen.
+"""Fit the unpaid model to chain history and diagnose historical forecast errors.
 
 Nothing here knows about reward schemes. The output is a `Params` for the behaviour of
 DReps and delegators as observed so far, plus a validation report: fitted on what was known
 at several past dates, the model must forecast what actually happened after each of them.
+These overlapping development checks reuse today's account cross-section; a frozen
+forecast scored on later observations is the prospective check.
 """
 
 import itertools
@@ -17,7 +19,8 @@ from rss_gov.dataset import ABSTAIN, NO_CONFIDENCE
 
 FIRST_VOTING_EPOCH = 540  # DRep votes started counting with the Plomin hard fork (epoch 537)
 FIRST_FIT_EPOCH = 561  # from here on votes can be forecast `forecast_lag` epochs ahead, and the
-# rush of DReps registering for that hard fork is over: nothing earlier is fitted
+# rush of DReps registering for that hard fork is over: dynamics and empirical pools start here.
+# Vote features and rare-event lapse estimation deliberately retain earlier observations.
 LAPSE_LAGS = (20, 40)  # epochs ahead over which DReps that stop voting are counted
 LAPSE_RATES = np.concatenate([[0.0], np.geomspace(0.0005, 0.03, 19)])  # tried, at 1M ADA
 LAPSE_SIZES = np.arange(0, 0.51, 0.1)  # tried: how much slower larger DReps stop
@@ -25,6 +28,8 @@ LAPSE_TOPS = (3e7, 1e8, 3e8, 1e9)  # tried: the ADA above which hardly any stops
 TREND_BLOCK = 10  # epochs: the steps in which the swings of a total are measured
 AHEAD_EPOCHS = 40  # epochs the unpaid model is run ahead to set it
 POOL_EPOCHS = 80  # how far back the empirical pools for actions and DRep entry/exit reach
+FIT_SEED_START = 0
+CHECK_SEED_START = 2000  # independent of fitting, design screening and confirmation
 
 
 # ---------------------------------------------------------------- voting behaviour
@@ -70,12 +75,37 @@ def fade(power, lag, *lapse):
     return (1 - model.lapse_rates(power, *lapse)) ** lag
 
 
+def lapse_targets(data, last, lag):
+    """All closed-action targets with an origin at/after FIRST_VOTING_EPOCH.
+
+    Retain all available origins to estimate rare decay events; the 561/80-epoch limit
+    applies to other fit components. This is the R22 estimation period, made explicit.
+    """
+    return data.closed(FIRST_VOTING_EPOCH + lag, last)
+
+
+def lapse_period(data, last):
+    rows = []
+    for lag in LAPSE_LAGS:
+        actions = lapse_targets(data, last, lag)
+        rows.append(
+            dict(
+                lag=lag,
+                actions=len(actions),
+                origin_floor=FIRST_VOTING_EPOCH,
+                earliest_origin=int(actions.close.min() - lag) if len(actions) else None,
+                latest_origin=int(actions.close.max() - lag) if len(actions) else None,
+            )
+        )
+    return dict(policy="all_available_closed_action_origins", through=last, by_lag=rows)
+
+
 def fit_lapses(data, last, half_life, strength):
     """How fast DReps stop voting, by size: the rate at which forecasts made LAPSE_LAGS epochs
     ahead must fade to match the votes cast. Net of the DReps that come back."""
     p, power, lags, voted = [], [], [], []
     for lag in LAPSE_LAGS:
-        for epoch in data.closed(FIRST_VOTING_EPOCH + lag, last).close.unique().astype(int):
+        for epoch in lapse_targets(data, last, lag).close.unique().astype(int):
             rate, _ = propensity(data, epoch - lag, epoch - lag, half_life, strength)
             before = data.closed(FIRST_VOTING_EPOCH, epoch - lag)
             age = _vote_weights(before, epoch - lag, half_life)[1]
@@ -151,6 +181,7 @@ def fit_voting(data, first, last, half_life, strength, lag):
         log_loss=float(scored.log_loss.mean()),
         turnout_bias=float((scored.predicted - scored.actual).mean()),
         actions=len(scored),
+        lapse_period=lapse_period(data, last),
     )
 
 
@@ -422,7 +453,10 @@ def fit_dynamics(data, params, start, end, seeds, rounds=10):
     for _ in range(rounds):
         params.theta = (low + high) / 2
         world = build_world(data, end, params)
-        runs = [trace(world, params, span, seed)[0] for seed in range(seeds)]
+        runs = [
+            trace(world, params, span, seed)[0]
+            for seed in range(FIT_SEED_START, FIT_SEED_START + seeds)
+        ]
         change = {
             c: np.log([r[c].iloc[-1] / now[c] for r in runs]) / span - g for c, g in growth.items()
         }
@@ -442,7 +476,7 @@ def fit_dynamics(data, params, start, end, seeds, rounds=10):
 
 
 def fit(data, start, end, conventions, seeds=12, log=print):
-    """All fitted parameters from the window (start, end]."""
+    """Fit recent dynamics on (start, end]; retain older vote features and lapse origins."""
     c = conventions
     voting = fit_voting(
         data, start, end, c["half_life"], c["prior_strength"], int(c["forecast_lag"])
@@ -477,7 +511,7 @@ def fit(data, start, end, conventions, seeds=12, log=print):
 
 SERIES = ["tau67", "effective_n", "drep_power", "abstain", "dreps", "turnover"]
 MEANS = ("tau67", "effective_n", "turnover")  # compared on average; the others at the end
-ABSOLUTE = ("turnout", "supported_ratified")  # shares: errors in points, not relative
+ABSOLUTE = ("turnout", "supported_ratified", "participation")  # errors in share points
 
 
 def happened(data, first, last):
@@ -486,12 +520,20 @@ def happened(data, first, last):
     actions = data.closed(first + 1, last)
     eligible, voted, _ = data.ballots(actions)
     power = data.power.loc[actions.close.astype(int)].values.T
+    totals = data.series().loc[actions.close.astype(int)]
+    all_delegated = totals.drep_power.values + totals.abstain.values + totals.no_confidence.values
     supported = actions[actions.support >= actions.threshold]
     return dict(
         {c: series[c].mean() if c in MEANS else series[c].iloc[-1] for c in SERIES},
-        turnout=((power * voted).sum(axis=0) / (power * eligible).sum(axis=0)).mean(),
+        turnout=((power * voted).sum(axis=0) / (power * eligible).sum(axis=0)).mean()
+        if len(actions)
+        else np.nan,
         supported_ratified=(supported.outcome == "ratified").mean(),
-        ballots=voted.sum(axis=0).mean(),
+        ballots=voted.sum(axis=0).mean() if len(actions) else np.nan,
+        participation=((power * voted).sum(axis=0) / all_delegated).mean()
+        if len(actions)
+        else np.nan,
+        tau67_second_half=series.tau67.iloc[len(series) // 2 :].mean(),
     )
 
 
@@ -499,6 +541,7 @@ def _as_happened(run):
     """The same measures of one simulated run (NaN: it had no action to measure)."""
     series, actions = run
     out = {c: series[c].mean() if c in MEANS else series[c].iloc[-1] for c in SERIES}
+    out["tau67_second_half"] = series.tau67.iloc[len(series) // 2 :].mean()
     if not len(actions):
         return out
     supported = actions[actions.binding & actions.supported]
@@ -506,24 +549,66 @@ def _as_happened(run):
         turnout=actions.turnout.mean(),
         supported_ratified=supported.ratified.mean(),
         ballots=actions.ballots.mean(),
+        participation=actions.participation.mean(),
+        zero_power_ballots=actions.zero_power_ballots.mean()
+        if "zero_power_ballots" in actions
+        else 0.0,
     )
 
 
-def validate(data, params, start, end, seeds):
+def ballot_context(data, start, end):
+    """Observed attendance and action mix, to diagnose a ballot miss before retuning."""
+    actions = data.closed(start + 1, end).copy()
+    _, voted, _ = data.ballots(actions)
+    power = data.power.loc[actions.close.astype(int)].values.T
+    actions["ballots"] = voted.sum(axis=0)
+    actions["half"] = np.where(actions.close <= start + (end - start) // 2, "first", "second")
+    result = dict(start=start, end=end)
+    for name, columns in (
+        ("by_type", ["proposal_type"]),
+        ("by_batch", ["close"]),
+        ("by_half", ["half"]),
+    ):
+        result[name] = (
+            actions.groupby(columns)
+            .ballots.agg(actions="size", ballots="mean")
+            .reset_index()
+            .to_dict("records")
+        )
+    result["by_drep_power"] = [
+        dict(size=label, eligible=int(mask.sum()), ballots=int((voted & mask).sum()))
+        for label, mask in (
+            ("0_to_1M", (power > 0) & (power < 1e6)),
+            ("1M_to_30M", (power >= 1e6) & (power < 3e7)),
+            ("30M_plus", power >= 3e7),
+        )
+    ]
+    return result
+
+
+def validate(data, params, start, end, seeds, seed_start=CHECK_SEED_START):
     """Start from the observed state at `start` and compare with what happened by `end`.
 
     Returns one row per measure, with the error of the model and of a forecast that nothing
     changes (each measure stays as it was), and the simulated bands per epoch.
     """
     world = build_world(data, start, params)
-    runs = [trace(world, params, end - start, seed) for seed in range(seeds)]
+    runs = [
+        trace(world, params, end - start, seed) for seed in range(seed_start, seed_start + seeds)
+    ]
     simulated = pd.DataFrame([_as_happened(r) for r in runs])
     observed = happened(data, start, end)
+    # Historical eligibility already excludes zero closing power; this is the model's
+    # extra ballot count, measured before any change to the stopping fit.
+    observed["zero_power_ballots"] = 0.0
     before = happened(data, 2 * start - end, start)
+    before["zero_power_ballots"] = 0.0
     before |= data.series().loc[start, ["tau67", "effective_n"]]
 
     def error(metric, value):
         gap = value - observed[metric]
+        if metric == "zero_power_ballots":
+            return float(gap)
         return float(gap if metric in ABSOLUTE else gap / observed[metric])
 
     rows = [
@@ -554,7 +639,14 @@ def _test(data, config, start):
     settings = {**config["conventions"], **config["assumptions"]}
     begin = max(FIRST_FIT_EPOCH, start - int(c["window_epochs"]))
     params, _ = fit(data, begin, start, settings, int(c["fit_seeds"]), lambda *_: None)
-    rows, bands = validate(data, params, start, start + int(c["test_epochs"]), int(c["test_seeds"]))
+    rows, bands = validate(
+        data,
+        params,
+        start,
+        start + int(c["test_epochs"]),
+        int(c["test_seeds"]),
+        int(c.get("test_seed_start", CHECK_SEED_START)),
+    )
     return rows.assign(start=start), bands
 
 
@@ -567,14 +659,21 @@ def verdict(rows, tolerances):
         out.append(
             dict(
                 metric=metric,
-                kind="absolute" if metric in ABSOLUTE else "relative",
+                kind="count"
+                if metric == "zero_power_ballots"
+                else "absolute"
+                if metric in ABSOLUTE
+                else "relative",
                 error=float(r.error.abs().mean()),
                 bias=float(r.error.mean()),
                 no_change=float(r.no_change.abs().mean()),
                 inside=int(((r.low <= r.observed) & (r.observed <= r.high)).sum()),
                 tolerance=limit,
-                passed=bool(r.error.abs().mean() <= limit),
+                passed=bool(r.error.abs().mean() <= limit) if limit is not None else None,
                 latest={k: latest[k] for k in ("observed", "simulated", "low", "high", "error")},
+                recent_three_error=float(r.tail(3).error.abs().mean()),
+                worst_start=int(r.loc[r.error.abs().idxmax(), "start"]),
+                worst_error=float(r.loc[r.error.abs().idxmax(), "error"]),
             )
         )
     return out
@@ -588,7 +687,8 @@ def run(data, config, log=print, processes=None):
     log(f"fit at epochs {', '.join(map(str, starts))}, each time forecasting {ahead_by} epochs")
     with multiprocessing.get_context("fork").Pool(processes) as pool:
         tests = pool.starmap(_test, [(data, config, start) for start in starts], chunksize=1)
-    checks = verdict(pd.concat([rows for rows, _ in tests]), c["tolerances"])
+    origins = pd.concat([rows for rows, _ in tests], ignore_index=True)
+    checks = verdict(origins, c["tolerances"])
     for r in checks:
         log(
             f"  {'ok  ' if r['passed'] else 'FAIL'} {r['metric']:<18} typical error "
@@ -596,6 +696,22 @@ def run(data, config, log=print, processes=None):
             f"{r['no_change']:.3f}), inside 95% of runs {r['inside']}/{len(starts)}, "
             f"latest {r['latest']['error']:+.3f}"
         )
+    diagnostics = verdict(
+        origins, {"participation": None, "tau67_second_half": None, "zero_power_ballots": None}
+    )
+    exposure = []
+    if data.delegators is not None:
+        g = data.delegators
+        amount = g.amount * g.weight
+        for start in starts:
+            exposure.append(
+                dict(
+                    start=start,
+                    later_delegation_ada_share=float(
+                        amount[g.delegated_epoch > start].sum() / amount.sum()
+                    ),
+                )
+            )
     begin = max(FIRST_FIT_EPOCH, tip - int(c["window_epochs"]))
     log(f"fit on epochs {begin + 1}..{tip} for forward use")
     settings = {**config["conventions"], **config["assumptions"]}
@@ -609,8 +725,14 @@ def run(data, config, log=print, processes=None):
             epochs=ahead_by,
             window=int(c["window_epochs"]),
             seeds=int(c["test_seeds"]),
+            seed_start=int(c.get("test_seed_start", CHECK_SEED_START)),
+            fit_seed_start=FIT_SEED_START,
             passed=all(r["passed"] for r in checks),
             checks=checks,
+            origins=origins.to_dict("records"),
+            diagnostics=diagnostics,
+            reconstruction_exposure=exposure,
+            ballot_context=[ballot_context(data, start, start + ahead_by) for start in starts[-2:]],
         ),
     )
     return result, tests[-1][1]

@@ -1,6 +1,7 @@
 # RSS-Gov study configuration. Everything a result depends on is in this file,
 # the data pull it points at, and the code.
 
+method_version: R23.1    # Phase 1 contribution cycle, epoch 673
 data: data/pull
 pools: data/pools     # stake-pool history for the yield-chasing estimate (`rss-gov data pools`)
 results: results
@@ -22,13 +23,14 @@ conventions:
   block_epochs: 10          # past governance actions are replayed in stretches of this length
 
 calibration:
-  window_epochs: 80         # a fit uses at most this much history
+  window_epochs: 80         # recent dynamics, not the full-history voting decay fit
   fit_seeds: 12
-  # The check: fit on what was known at each of these past dates, forecast the epochs after it.
+  # The check: reconstruct each of these past dates, forecast the epochs after it.
   test_epochs: 40           # how far ahead each forecast reaches
   test_starts: 8            # how many start dates, the last one this far before the newest data
   test_every: 4             # epochs between them
   test_seeds: 40
+  test_seed_start: 2000     # separate from fitting and design comparisons
   # Largest acceptable typical (mean absolute) error over the start dates. Relative, except
   # turnout and supported_ratified (absolute, as shares).
   tolerances:
@@ -66,7 +68,7 @@ assumptions:
 #   drep_response      DReps vote more: logit shift in vote probability per
 #                      log(1 + reward per vote / vote cost).
 #   delegator_response Delegators chase yield: log-weight per point of annual yield. Set
-#                      from stake pools (`rss-gov chasing`, METHODS.md): `high` at what pool
+#                      from the epoch 666 stake-pool sample (`rss-gov chasing`, METHODS.md): `high` at what pool
 #                      delegators show when choosing a pool, `central` half, `low` a quarter.
 #   reinvest_response  Awards buy reach: a DRep's pull on movers is multiplied by
 #                      (1 + award / upkeep) ^ this. Under a power-proportional rule this adds
@@ -89,7 +91,7 @@ assumptions:
 scenarios:
   low: {drep_response: 0.25, delegator_response: 0.14, reinvest_response: 0.1, pledge_response: 0.1,
         pledge_min_return: 0.10, pledge_wealth_multiple: 2, untraced_wealth_share: 0}
-  central: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2, pledge_response: 0.25,
+  central: &central {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2, pledge_response: 0.25,
             pledge_min_return: 0.05, pledge_wealth_multiple: 5, untraced_wealth_share: 0.001}
   high: {drep_response: 1.0, delegator_response: 0.56, reinvest_response: 0.4, pledge_response: 0.5,
          pledge_min_return: 0.02, pledge_wealth_multiple: 7, untraced_wealth_share: 0.01}
@@ -98,11 +100,14 @@ scenarios:
   reinvest_only: {reinvest_response: 0.2}
   pledge_only: {pledge_response: 0.25, pledge_min_return: 0.05, pledge_wealth_multiple: 5,
                 untraced_wealth_share: 0.001}
-  # Stress tests, at central strength unless named (not in the ranking). Two are about the
+  # Stress tests at central strength (outside the ranking). Two are about the
   # delegators, and decide more than any other how much the designs that pay delegators gain:
   # always-abstain accounts that move no sooner because DReps pay (stake-pool moves suggest
   # they would, but nobody has paid them to leave yet); and movers that favour large DReps
   # more: in proportion to their size, not by the smaller exponent that fits history.
+  # Remove one assumed effect at a time, keeping the other central reactions.
+  central_no_retention: {<<: *central, direct_retention: false}
+  central_no_reach: {<<: *central, reinvest_response: 0}
   central_abstainers_stay: {drep_response: 0.5, delegator_response: 0.28, reinvest_response: 0.2,
                             pledge_response: 0.25, pledge_min_return: 0.05,
                             pledge_wealth_multiple: 5, untraced_wealth_share: 0.001,
@@ -143,7 +148,7 @@ axes:
     meaningful: 0.01
   tau67:
     family: Decentralisation
-    label: DReps needed for 2/3 of voting power
+    label: DReps needed for over 67% of voting power
     better: higher
     meaningful: 1
   backing:
@@ -158,7 +163,7 @@ axes:
     meaningful: 500000
   split_gain:
     family: Sybil resistance
-    label: Share of the pay gained by splitting one identity
+    label: Largest extra group share in tested splits
     better: lower
     meaningful: 0.02
 
@@ -177,7 +182,7 @@ axes:
 ranking:
   value:                                     # ADA a year that `per` more of an axis is worth
     participation: {per: 0.01, ada: 1000000} #   1 point more of delegated ADA voting
-    tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold 2/3 of the power
+    tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold over 67% of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of delegated ADA backed by pledge
   sybil_loss: 1.0
   treasury_weight: 1.2     # an ADA paid from the treasury counts as 1.2 ADA of cost; an ADA

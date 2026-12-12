@@ -1,9 +1,10 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 import yaml
 
-from rss_gov import designs, proposals
+from rss_gov import designs, mechanisms, proposals
 
 CONFIG = Path(__file__).parents[1] / "config.yaml"
 VALID = dict(name="My Idea!", alpha=0.5, k_exclude=7, cap_ada=None, hypothesis="why", author="me")
@@ -144,3 +145,43 @@ def test_submissions_that_break_a_rule_between_fields_are_refused():
     with pytest.raises(ValueError, match="name must be text"):
         proposals.parse({"name": ["a", "list"]})
     proposals.parse({**base, "skip_share": 0.9, "min_paid": 10})
+
+
+@pytest.mark.parametrize(
+    "inactive",
+    [
+        dict(
+            delegator_mode="per_drep",
+            delegator_alpha=0,
+            delegator_k_exclude=70,
+            delegator_yield_cap=2,
+        ),
+        dict(pledge_hold_epochs=18),
+        dict(top_weight=0.5),
+        dict(min_paid=1),
+    ],
+)
+def test_duplicate_detection_normalizes_inactive_controls(tmp_path, inactive):
+    config = {**yaml.safe_load(CONFIG.read_text()), "results": str(tmp_path)}
+    with pytest.raises(ValueError, match="already listed as proportional"):
+        proposals.accept(config, dict(name="copy", alpha=1, **inactive))
+
+
+@pytest.mark.parametrize("field", ["equal_share", "rationale_bonus"])
+def test_fixed_pay_combinations_are_rejected_on_submission(field):
+    with pytest.raises(ValueError, match=field):
+        proposals.parse(dict(name="fixed", alpha=0, per_vote_ada=100, **{field: 0.5}))
+
+
+@pytest.mark.parametrize("rank", [dict(k_exclude=2), dict(skip_share=0.5), dict(n_pay=2)])
+def test_duplicate_detection_preserves_a_rank_floor(rank):
+    s = mechanisms.scheme(min_paid=4, **rank)
+    assert proposals.normalized(s).min_paid == 4
+    assert proposals.normalized(s) != proposals.normalized(replace(s, min_paid=0))
+
+
+def test_duplicate_detection_preserves_pledge_that_sets_eligibility():
+    # Equal pay ignores size, but minimum pledge still decides who may be paid.
+    s = mechanisms.scheme(alpha=0, min_pledge_ada=1000, pledge_hold_epochs=18)
+    normalized = proposals.normalized(s)
+    assert normalized.min_pledge_ada == 1000 and normalized.pledge_hold_epochs == 18

@@ -134,7 +134,7 @@ def every(config, results=None):
     seen, out = set(), []
     for name, rule, meta in rules(config, results):
         designs = _at_budgets(config, name, rule, **meta)
-        mark = _signature(replace(designs[0].scheme, name="", budget_ada=0.0))
+        mark = _signature(proposals.normalized(designs[0].scheme))
         if mark in seen:
             continue
         seen.add(mark)

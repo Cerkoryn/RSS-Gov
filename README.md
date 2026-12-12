@@ -1,8 +1,9 @@
 # RSS-Gov
 
 Research tool for governance reward designs on Cardano. Every way of paying
-DReps and their delegators trades something off: proportional pay feeds concentration,
-equal pay invites fake DReps, paying delegators spreads money thin, and ignoring a DRep's
+DReps and their delegators trades something off. If awards attract delegation,
+proportional pay can concentrate power.
+Equal pay invites fake DReps, paying delegators spreads money thin, and ignoring a DRep's
 pledge (the ADA it owns itself) rewards power with nothing at risk. RSS-Gov builds
 reward rules from a few plain building blocks, runs every combination beside every idea
 tried so far and every rule people propose, at every budget and on the same runs,
@@ -18,15 +19,22 @@ to both, and that the two are never confused.
 reward rule there; it is simulated on GitHub's servers at every budget and ranked with
 every other design.
 
+**Phase 1 · [Method R23.1](METHODS.md#phase-1) · Epoch 673.** Explore hypotheses
+under the same assumptions for a full contribution cycle. The default ranking uses
+100 central seeds. Compare both sets of leaders with and without paid outreach on
+ten matched seeds. Pledge-sensitive conclusions remain provisional.
+[Challenge the method](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml)
+or [verify the frozen unpaid forecast](forecasts/epoch-673-r23/README.md).
+
 ## The five axes
 
 | Family | Measure | Better |
 |---|---|---|
 | Participation | Share of all delegated ADA that casts an explicit vote | higher |
-| Decentralisation | DReps needed for two thirds of DRep voting power | higher |
+| Decentralisation | DReps needed for over 67% of DRep voting power | higher |
 | Skin in the game | Share of the ADA delegated to DReps that their own pledge backs | higher |
 | Reward sustainability | Cost a year, from a budget or from fees | lower |
-| Sybil resistance | Share of the pay gained by splitting one identity | lower |
+| Sybil resistance | Largest extra group share in the tested splits | lower |
 
 Decision quality is deliberately left out: it cannot be observed on chain. Proposal
 completion is left out too: too few actions close during one programme to compare schemes
@@ -80,7 +88,7 @@ The results site in `results/site/` has three pages:
   reactions its gains rest on, the stress tests and the check against history.
 - **How it works**: `METHODS.md`, starting with a plain-language summary.
 - **Propose a rule**: a form built from the same building blocks that writes the rule
-  out as it is built, shows its exact checks at once (computed in the browser) and
+  out as it is built, offers full splitting checks on demand (computed in the browser) and
   submits it for simulation. Every proposal is listed with its results.
 
 The site is published on GitHub Pages from the `gh-pages` branch (see "How the site is
@@ -89,9 +97,10 @@ Proposals go through GitHub issues and are simulated on GitHub's runners.
 `results/report.md` has the same results as tables. `METHODS.md` explains how each number is produced and what it does not
 show. Things to keep in mind:
 
-1. **The unpaid model is fitted and tested.** From each of eight past dates, fitted only on
-   what was known then, it has to foresee what the next 40 epochs did to concentration,
-   delegation totals, turnout and ratification. `rss-gov calibrate` prints the result. No DRep
+1. **The unpaid model is fitted and tested.** From eight reconstructed starts it forecasts
+   40 epochs and checks the average absolute errors in concentration,
+   delegation totals, turnout and ratification. Windows overlap and reuse today’s account mix.
+   A separate frozen forecast from epoch 673 is described in `METHODS.md`. No DRep
    has been paid on mainnet, so this tests the world without rewards that designs are compared
    with, not how people react to them.
 2. **The response to money is assumed.** Nobody has been paid yet. Four response channels

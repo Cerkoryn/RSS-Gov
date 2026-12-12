@@ -1,0 +1,31 @@
+name: Challenge the method
+description: Suggest a check of an assumption, calculation or interpretation
+title: "Method review — "
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: Which claim should we test?
+      description: Link the rule, result or passage and identify the data epoch if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: counterexample
+    attributes:
+      label: What example or evidence challenges it?
+    validations:
+      required: true
+  - type: textarea
+    id: stakeholders
+    attributes:
+      label: Who is affected?
+  - type: textarea
+    id: prediction
+    attributes:
+      label: Which result should change and in what direction?
+  - type: textarea
+    id: test
+    attributes:
+      label: What check could disprove your explanation?
+    validations:
+      required: true

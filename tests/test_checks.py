@@ -7,6 +7,7 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
+import numpy as np
 
 from rss_gov import mechanisms, static, website
 from tests.conftest import RULES as LISTED
@@ -114,3 +115,86 @@ def test_browser_checks_match_python(tmp_path, budget):
                 assert got is None, (scheme.name, key, got)
             else:
                 assert got == pytest.approx(float(want), rel=1e-9, abs=1e-12), (scheme.name, key)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_duplicate_normalization_matches_python(tmp_path):
+    from rss_gov import proposals
+
+    schemes = [mechanisms.scheme(name=f"r{i}", budget_ada=1e6, **r) for i, r in enumerate(RULES)]
+    schemes.extend(
+        [
+            mechanisms.scheme(
+                delegator_mode="per_drep",
+                delegator_alpha=0,
+                delegator_k_exclude=70,
+                pledge_hold_epochs=18,
+            ),
+            mechanisms.scheme(delegator_share=0.5, delegator_mode="flat", delegator_yield_cap=2),
+            mechanisms.scheme(min_paid=1),
+            mechanisms.scheme(min_paid=4, n_pay=2),
+            mechanisms.scheme(min_paid=4, k_exclude=2),
+            mechanisms.scheme(min_paid=4, skip_share=0.5),
+            mechanisms.scheme(alpha=0, min_pledge_ada=1000, pledge_hold_epochs=18),
+        ]
+    )
+    inp = tmp_path / "normalize.json"
+    inp.write_text(json.dumps([s.to_dict() for s in schemes]))
+    script = (
+        f"const C = require({json.dumps(str(website.WEB / 'checks.js'))});"
+        f'const d = JSON.parse(require("fs").readFileSync({json.dumps(str(inp))}));'
+        "console.log(JSON.stringify(d.map(C.normalized)));"
+    )
+    rows = json.loads(
+        subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout
+    )
+    assert rows == [proposals.normalized(s).to_dict() for s in schemes]
+    rnd = static.snapshot(study())
+    for scheme in schemes:
+        original = mechanisms.allocate(scheme, rnd, 100)
+        normalized = mechanisms.allocate(proposals.normalized(scheme), rnd, 100)
+        for before, after in zip(original, normalized):
+            np.testing.assert_allclose(before, after, rtol=1e-12, atol=1e-12)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_browser_fixed_pay_matches_hand_calculated_fixtures_and_rejects_invalid_rules(tmp_path):
+    from tests.test_mechanisms import make_round
+
+    scheme = mechanisms.scheme(budget_ada=1, alpha=0, per_vote_ada=100).to_dict()
+    rnd = make_round(2)
+    round_data = {
+        key: np.ones(2).tolist() if key in ("activity", "rationale") else value.tolist()
+        for key, value in vars(rnd).items()
+        if key != "actions"
+    }
+    round_data["actions"] = 1
+    inp = tmp_path / "fixed.json"
+    inp.write_text(json.dumps(dict(scheme=scheme, round=round_data)))
+    script = (
+        f"const C = require({json.dumps(str(website.WEB / 'checks.js'))});"
+        f"const d = JSON.parse(require('fs').readFileSync({json.dumps(str(inp))}));"
+        f"const source = require('fs').readFileSync({json.dumps(str(website.WEB / 'propose.js'))}, 'utf8');"
+        "const vm = require('vm');"
+        "const ctx = { D: {form: {defaults: d.scheme, fields: []}, meta: {}},"
+        "document: {querySelector: () => null}, Checks: C };"
+        "vm.createContext(ctx); vm.runInContext(source.replace(/start\\(\\);\\s*$/, ''), ctx);"
+        "const paid = [10000, 100].map(pot => Array.from(C.allocate(d.scheme, d.round, pot)[0]));"
+        "const unilateral = [10000, 90].map(pot => [0, 1].map(i => {"
+        "const activity = [0, 0.5]; activity[i] = 1;"
+        "return C.allocate(d.scheme, {...d.round, activity}, pot)[0][i]; }));"
+        "const errors = [ {equal_share: 0.5}, {equal_share: 1}, {rationale_bonus: 1},"
+        "{equal_share: 0.5, rationale_bonus: 1} ].map(change => {"
+        "const s = {...d.scheme, ...change};"
+        "const form = vm.runInContext('invalid(' + JSON.stringify(s) + ')', ctx);"
+        "return [form, ...[10000, 100, 0].map(pot => {"
+        "try { C.allocate(s, d.round, pot); return null; } catch (e) { return e.message; } })]; });"
+        "console.log(JSON.stringify({paid, unilateral, errors}));"
+    )
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
+    assert out["paid"] == [[100, 100], [50, 50]]
+    assert out["unilateral"] == [[100, 100], [60, 90]]
+    for messages, field in zip(
+        out["errors"], ["equal_share", "equal_share", "rationale_bonus", "equal_share"]
+    ):
+        assert all(message and field in message for message in messages)

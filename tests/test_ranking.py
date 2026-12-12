@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -153,6 +154,30 @@ def test_the_interval_comes_from_the_paired_seeds():
     assert half[1] == pytest.approx(1.96 * np.std(per_seed, ddof=1) / np.sqrt(30))
 
 
+def test_warning_margin_uses_paired_cost_covariance_and_three_states():
+    frame = runs()
+    d = inputs()["buys"]
+    margin, half, state = ranking.floor_margin(d, VALUE, 1.0, RULE)
+    weak = frame[frame.scenario == "low"].set_index(["scheme", "seed"])
+    diff = weak.loc["buys", list(ranking.COLUMNS)] - weak.loc["unpaid", list(ranking.COLUMNS)]
+    sample = (
+        diff[list(ranking.GAINS)].to_numpy() @ VALUE - (1 - RULE["share"]) * diff.annual_cost_ada
+    )
+    assert margin == pytest.approx(sample.mean())
+    assert half == pytest.approx(1.96 * sample.std(ddof=1) / np.sqrt(len(sample)))
+    for mean, expected in [(-3, "below"), (0, "overlap"), (3, "above")]:
+        # Perfect gain/cost correlation cancels in the margin, unlike treating cost as fixed.
+        sample = np.array([[0, 0, 0, 0], [2, 0, 0, 4]])
+        cov = np.cov(sample, rowvar=False) / len(sample)
+        design = dict(mean=np.array([[mean, 0, 0, 0]]), cov=np.array([cov]), split=0)
+        got = ranking.floor_margin(design, [1, 0, 0], 1, dict(floor=0, share=0.5))
+        assert got[:2] == pytest.approx((mean, 0))
+        assert got[2] == expected
+    # A nonzero interval spanning the line is unresolved even with a negative mean.
+    d["mean"][0] = [-1e-3, 0, 0, 0]
+    assert ranking.floor_margin(d, VALUE, 1.0, RULE)[2] == "overlap"
+
+
 def test_reactions_may_be_run_on_different_numbers_of_seeds():
     """Only the score's reactions need them all; the others keep their own, wider intervals."""
     frame = runs()
@@ -163,7 +188,12 @@ def test_reactions_may_be_run_on_different_numbers_of_seeds():
         a["mean"][0], rel=1e-9
     )
     (_, all_seeds), (_, some) = (ranking.score(d, VALUE, 1.0) for d in (a, b))
-    assert some[1] == pytest.approx(all_seeds[1]) and some[0] > all_seeds[0]
+    assert some[1] == pytest.approx(all_seeds[1])
+    subset = few[few.scenario == "low"].set_index(["scheme", "seed"])
+    diff = subset.loc["buys", list(ranking.COLUMNS)] - subset.loc["unpaid", list(ranking.COLUMNS)]
+    sample = diff.to_numpy() @ ranking._weights(b, VALUE, 1.0)
+    assert ranking.score(b, VALUE, 1.0)[0][0] == pytest.approx(sample.mean())
+    assert some[0] == pytest.approx(1.96 * sample.std(ddof=1) / np.sqrt(len(sample)))
 
 
 def test_config_values_are_ada_a_year_per_unit():
@@ -178,6 +208,86 @@ def test_config_values_are_ada_a_year_per_unit():
         }
     }
     assert ranking.values(config) == ([1e8, 2e6, 3e8], 2.0)
+
+
+@pytest.fixture
+def outreach(tmp_path):
+    """Noncontiguous seeds, unequal case sizes, different unpaid worlds and correlated costs."""
+    rows, samples = [], {}
+    for scenario in ranking.OUTREACH_SCENARIOS:
+        for seed in [2, 7, 9, 12] if scenario == "central" else [2, 7, 9]:
+            base = np.array([0.3, 20, 0.01, 0]) + seed * np.array([0.001, 1, 0, 0])
+            if scenario == "central_no_reach":
+                base += [0.1, 50, 0.2, 100]
+            for name, factor in [("unpaid", 0), ("paid", 1), ("proposal_1", 2)]:
+                effect = factor * np.array([seed * 0.001, seed / 2, 0.002, 1e5 + seed * 1000])
+                if scenario == "central_no_reach":
+                    effect += factor * np.array([seed * 0.0001, 2 - seed / 5, 0, seed * 200])
+                samples[name, scenario, seed] = effect
+                rows.append(
+                    dict(
+                        scheme=name,
+                        scenario=scenario,
+                        seed=seed,
+                        **dict(zip(ranking.COLUMNS, base + effect)),
+                    )
+                )
+    pd.DataFrame(
+        dict(scheme=["paid", "proposal_1"], split_gain=[0.2, 0.3], fee_share=[0.0, 1.0])
+    ).to_csv(tmp_path / "static.csv", index=False)
+    return SimpleNamespace(results=tmp_path), pd.DataFrame(rows), samples
+
+
+def test_outreach_uses_shared_seeds_unpaid_pairs_and_covariance_of_within_seed_changes(outreach):
+    study, frame, samples = outreach
+    designs = ranking.outreach_inputs(study, frame.sample(frac=1, random_state=3))
+    assert set(designs) == {"paid", "proposal_1"}
+    for name, design in designs.items():
+        assert design["mean"].shape == (3, 4) and design["cov"].shape == (3, 4, 4)
+        assert design["n"] == 3
+        on, off = (
+            np.array([samples[name, scenario, seed] for seed in [2, 7, 9]])
+            for scenario in ranking.OUTREACH_SCENARIOS
+        )
+        scores, half = ranking.score(design, VALUE, 1.4, treasury=1.3)
+        for i, values in enumerate([on, off, off - on]):
+            np.testing.assert_allclose(design["mean"][i], values.mean(axis=0), atol=1e-10)
+            np.testing.assert_allclose(design["cov"][i], np.cov(values, rowvar=False) / 3)
+            score = values @ ranking._weights(design, VALUE, 1.4, treasury=1.3)
+            assert scores[i] == pytest.approx(score.mean())
+            assert half[i] == pytest.approx(1.96 * score.std(ddof=1) / np.sqrt(3))
+    assert designs["paid"]["split"] == 0.2
+    assert designs["paid"]["treasury"] == 1 and designs["proposal_1"]["treasury"] == 0
+    # Combining independent case intervals would discard their shared luck.
+    design = designs["paid"]
+    _, half = ranking.score(design, VALUE, 1.4)
+    assert half[2] != pytest.approx(np.hypot(half[0], half[1]))
+
+
+def test_outreach_does_not_rank_incomplete_or_duplicate_pairs(outreach):
+    study, frame, _ = outreach
+    missing = (frame.scheme == "paid") & (frame.scenario == "central_no_reach") & (frame.seed == 7)
+    with pytest.raises(ValueError, match="missing shared seed pairs for paid"):
+        ranking.outreach_inputs(study, frame[~missing])
+    unpaid = (frame.scheme == "unpaid") & (frame.scenario == "central_no_reach") & (frame.seed == 7)
+    with pytest.raises(ValueError, match="unmatched unpaid seeds"):
+        ranking.outreach_inputs(study, frame[~unpaid])
+    with pytest.raises(ValueError, match="duplicate"):
+        ranking.outreach_inputs(study, pd.concat([frame, frame.iloc[:1]]))
+
+
+def test_outreach_handles_unavailable_scenarios_and_no_action_synthetic_outcomes(outreach):
+    study, frame, _ = outreach
+    assert ranking.outreach_inputs(study, frame[frame.scenario == "central"]) == {}
+    assert ranking.outreach_inputs(study, frame[frame.scheme != "unpaid"]) == {}
+    frame.loc[(frame.scheme == "paid") & (frame.seed == 7), "participation"] = np.nan
+    assert {d["n"] for d in ranking.outreach_inputs(study, frame).values()} == {2}
+    frame.loc[(frame.scheme == "paid") & (frame.seed == 9), "participation"] = np.nan
+    designs = ranking.outreach_inputs(study, frame)
+    assert {d["n"] for d in designs.values()} == {1}
+    assert all(np.isnan(d["cov"]).all() for d in designs.values())
+    frame.loc[(frame.scheme == "paid") & (frame.seed == 2), "participation"] = np.nan
+    assert ranking.outreach_inputs(study, frame) == {}
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
@@ -215,6 +325,9 @@ def test_browser_ranking_matches_python(tmp_path):
         assert row["by"] == pytest.approx(list(ref[SCENARIOS]), rel=1e-9)
         assert row["behind"] == pytest.approx(ref.behind, rel=1e-9)
         assert row["floor"] == bool(ref.floor)
+        assert row["floorState"] == ref.floor_state
+        assert row["floorMargin"] == pytest.approx(ref.floor_margin, abs=1e-6)
+        assert row["floorCi"] == pytest.approx(ref.floor_ci, abs=1e-6)
         assert row["ties"] == bool(ref.ties)
         assert row["short"] == pytest.approx(ref.short, rel=1e-9, abs=1e-6)
         assert row["shortCi"] == pytest.approx(ref.short_ci, rel=1e-9, abs=1e-6)

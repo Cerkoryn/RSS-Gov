@@ -32,7 +32,16 @@ const Ranking = (() => {
     return { by, half };
   }
 
-  const inside = (by, cost, rule) => by[rule.floor] >= -rule.share * cost[rule.floor];
+  // Signed plain-ADA distance to the warning line on each seed, including cost covariance.
+  function floorMargin(d, value, loss, rule) {
+    const g = weights(d, value, loss), n = g.length, s = rule.floor;
+    g[n - 1] += rule.share;
+    const margin = d.m[s].reduce((sum, x, i) => sum + x * g[i], 0);
+    let variance = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) variance += g[i] * g[j] * at(d.c[s], n, i, j);
+    const half = 1.96 * Math.sqrt(Math.max(variance, 0));
+    return { floorMargin: margin, floorCi: half, floorState: margin + half < 0 ? "below" : margin - half > 0 ? "above" : "overlap" };
+  }
 
   // the same random draws every time, so the shares do not flicker as the page redraws
   function draws(n, shake, seed = 1) {
@@ -49,7 +58,8 @@ const Ranking = (() => {
 
   // Every design ranked by net benefit in the score's scenario, paying nothing (name null) as
   // a row at zero.
-  // floor: inside the floor, a mark only. short, shortCi: net benefit over the first six months, if run.
+  // floorState: below, overlap or above the warning line at floorMargin ± floorCi (plain ADA).
+  // floor: legacy point-estimate check. short, shortCi: net benefit over the first six months, if run.
   // ties: it falls short of the first by no more than the luck of both their runs.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
@@ -60,7 +70,8 @@ const Ranking = (() => {
     const rows = names.map((name) => {
       const d = designs[name], { by, half } = score(d, value, loss, 1, d.m, d.c, treasury);
       const row = { name, by, score: by[rule.score], ci: half[rule.score], short: null, shortCi: null };
-      row.floor = inside(score(d, value, loss).by, d.m.map((r) => r[3]), rule);
+      Object.assign(row, floorMargin(d, value, loss, rule));
+      row.floor = row.floorMargin >= 0; // legacy point estimate; warnings use floorState
       if (d.p) {
         const p = score(d, value, loss, 1, [d.p], d.pc, treasury);
         row.short = p.by[0];
@@ -69,7 +80,7 @@ const Ranking = (() => {
       return row;
     });
     const S = names.length ? designs[names[0]].m.length : 3;
-    rows.push({ name: null, by: new Array(S).fill(0), score: 0, ci: 0, floor: true, short: 0, shortCi: 0 });
+    rows.push({ name: null, by: new Array(S).fill(0), score: 0, ci: 0, floor: true, floorState: "above", floorMargin: 0, floorCi: 0, short: 0, shortCi: 0 });
     const best = [...Array(S).keys()].map((s) => Math.max(...rows.map((r) => r.by[s])));
     const means = [...names.map((nm) => designs[nm].m), [...Array(S)].map(() => [0, 0, 0, 0])];
     const split = [...names.map((nm) => designs[nm].s), 0];
@@ -98,6 +109,24 @@ const Ranking = (() => {
     return rows;
   }
 
-  return { score, table, costWeight };
+  // The last row contains the within-seed difference. Its covariance includes
+  // correlation between the two simulations, even when both levels are noisy.
+  function outreach(designs, value, loss, treasury) {
+    const rows = [];
+    for (const [name, d] of Object.entries(designs)) {
+      const p = d.outreach;
+      if (!p || !p.m.flat().every(Number.isFinite)) continue;
+      const { by, half } = score(d, value, loss, 1, p.m, p.c, treasury);
+      rows.push({ name, by, n: p.n, rank: [],
+        half: half.map((h, i) => p.n > 1 && p.c[i].every(Number.isFinite) ? h : null) });
+    }
+    for (const i of [0, 1]) {
+      rows.sort((a, b) => b.by[i] - a.by[i] || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      rows.forEach((r, j) => { r.rank[i] = j + 1; });
+    }
+    return Object.fromEntries(rows.map((r) => [r.name, r]));
+  }
+
+  return { score, table, costWeight, floorMargin, outreach };
 })();
 if (typeof module !== "undefined") module.exports = Ranking;

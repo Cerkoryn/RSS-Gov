@@ -121,6 +121,8 @@ class Scenario:
     # Movers favour large DReps with this exponent instead of the fitted `theta` (None: the
     # fit). It changes governance without rewards too, so unpaid is simulated under it as well.
     size_pull: float | None = None
+    # Disable only the direct reduction in stopping for paid DReps.
+    direct_retention: bool = True
 
 
 @dataclass
@@ -486,7 +488,9 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
 
         # Some DReps stop voting for good. What raises the log-odds that a DRep votes lowers
         # the odds that it stops by as much. The newcomer is there for the pay.
-        lapses = lapse_rates(delegated[: D - whale], *params.lapse) * np.exp(-shift[: D - whale])
+        lapses = lapse_rates(delegated[: D - whale], *params.lapse)
+        if scenario.direct_retention:
+            lapses *= np.exp(-shift[: D - whale])
         lapsed[: D - whale] |= registered[: D - whale] & (r_lapse.random(D - whale) < lapses)
 
         # 5. Accounts re-delegate.
@@ -544,6 +548,8 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                     ratified=ratified,
                 )
             )
+            if trace:
+                actions[-1]["zero_power_ballots"] = int((votes & (power <= 0)).sum())
             last_active[votes] = epoch
             voted_n += votes
             rationale_n += with_rationale

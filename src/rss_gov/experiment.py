@@ -8,7 +8,7 @@ in `designs.more_seeds` or else `designs.check_seeds`. What a design's runs depe
 as its key, so `run` simulates only designs that are new or whose key changed (a new
 calibration, other settings); the rest are read back.
 
-    results/runs.parquet     per design, ranked scenario and seed: the measures the ranking
+    results/runs.parquet     per design, ranked or paired stress scenario and seed: the measures the ranking
                              reads, over the programme and over its first `short_epochs`
                              (scenario `short`, the score's reactions)
     results/summary.parquet  per design and scenario: every measure's mean and its paired
@@ -36,6 +36,7 @@ RUNS = "runs.parquet"
 SUMMARY = "summary.parquet"
 STATIC = "static.csv"
 RANKED = ["participation", "tau67", "backing", "annual_cost_ada"]  # kept per seed
+PAIRED_STRESS = ("central_no_retention", "central_no_reach")
 CHUNK = 16  # designs simulated between two writes, so a long run can resume
 _STUDY = None
 
@@ -153,14 +154,19 @@ def key(study, scheme):
     assumptions = dict(config["assumptions"])
     if not scheme.fee_ada:  # how proposers meet a fee matters only where there is one
         assumptions.pop("fee_halving_ada", None)
+    # Historical diagnostic tables and forecast seeds do not affect the starting world.
+    fitted = json.loads((study.results / "calibration.json").read_text())
     blob = json.dumps(
         [
-            (study.results / "calibration.json").read_text(),
+            {k: fitted.get(k) for k in ("tip_epoch", "data", "params")},
             config["scenarios"],
             config["ranking_scenarios"],
             assumptions,
             config["programme"],
             config["ranking"]["short_epochs"],
+            # The original cache always used central. A different scoring scenario
+            # changes both the seed schedule and the source of the short horizon.
+            *([] if config["ranking"]["score"] == "central" else [config["ranking"]["score"]]),
             config["designs"]["seeds"],
             config["designs"]["check_seeds"],
             config["designs"].get("more_seeds"),
@@ -264,8 +270,8 @@ def summarise(runs, axes=(), metrics=METRICS, baseline=BASELINE):
 
 
 def _ranked(study, runs):
-    """The per-seed rows runs.parquet keeps: the ranked scenarios, and the first months."""
-    whole = runs[runs.scenario.isin(study.ranking_scenarios)][
+    """The per-seed rows runs.parquet keeps: ranking, paired stresses, first months."""
+    whole = runs[runs.scenario.isin([*study.ranking_scenarios, *PAIRED_STRESS])][
         ["scheme", "scenario", "seed", *RANKED]
     ]
     first = runs[runs.scenario == study.config["ranking"]["score"]]

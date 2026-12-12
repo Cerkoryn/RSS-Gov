@@ -74,7 +74,11 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
         assert group.seeds.iloc[0] == seeds[scenario], (name, scenario)
     assert summary.groupby("scheme").scenario.nunique().eq(len(study.scenarios)).all()
     # per seed: the ranked reactions, and the first months of the score's runs
-    assert set(runs.scenario) == {*study.ranking_scenarios, experiment.SHORT}
+    assert set(runs.scenario) == {
+        *study.ranking_scenarios,
+        *experiment.PAIRED_STRESS,
+        experiment.SHORT,
+    }
     kept = runs.groupby(["scheme", "scenario"]).seed.nunique().unstack()
     assert all((kept[s] == study.seeds(s)).all() for s in study.ranking_scenarios)
     assert (kept[experiment.SHORT] == study.seeds("central")).all()
@@ -85,6 +89,8 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     data = website.build(study)
     assert {d["name"] for d in data["designs"]} == names
     assert set(data["ranking"]["designs"]) == names
+    assert {a["name"] for a in data["axes"] if a["exact"]} == {"split_gain"}
+    assert data["meta"]["method_version"] == study.config["method_version"]
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
     fee = [d for d in data["designs"] if d["fee"]]
@@ -203,3 +209,34 @@ def test_the_stored_runs_are_read_back_as_written(study):
     again, table = experiment.stored(study)
     pd.testing.assert_frame_equal(again, runs.reset_index(drop=True), check_dtype=False)
     assert set(table.key) == set(summary.key)
+
+
+def test_stress_switches_change_only_one_central_assumption(study):
+    for name, change in (
+        ("central_no_retention", {"direct_retention": False}),
+        ("central_no_reach", {"reinvest_response": 0}),
+    ):
+        assert study.scenarios[name] == replace(study.scenarios["central"], name=name, **change)
+        assert name not in study.ranking_scenarios
+        assert study.seeds(name) == study.config["designs"]["check_seeds"]
+
+
+def test_validation_diagnostics_are_not_forward_simulation_inputs(study):
+    scheme = study.designs()[0].scheme
+    before = experiment.key(study, scheme)
+    saved = study.results / "calibration.json"
+    fit = json.loads(saved.read_text())
+    fit["validation"]["passed"] = False
+    saved.write_text(json.dumps(fit))
+    assert experiment.key(study, scheme) == before
+    fit["params"] = {"lapse_rate": 0.1}
+    saved.write_text(json.dumps(fit))
+    assert experiment.key(study, scheme) != before
+
+
+def test_scoring_scenario_changes_short_horizon_cache_even_when_seed_counts_match(study):
+    scheme = study.designs()[0].scheme
+    study.config["designs"]["more_seeds"]["high"] = study.seeds("central")
+    before = experiment.key(study, scheme)
+    study.config["ranking"]["score"] = "high"
+    assert experiment.key(study, scheme) != before

@@ -83,6 +83,7 @@ nav.site .spacer { flex: 1; }
 .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 11px;
   border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ring); background: var(--surface); color: var(--ink-2); white-space: nowrap; text-decoration: none; }
+.meta a.badge { white-space: normal; border-radius: 14px; }
 a.badge:hover { box-shadow: inset 0 0 0 1px var(--ring-2); color: var(--ink); }
 .badge .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .badge.good { color: var(--good-text); background: var(--good-bg-2); }
@@ -405,6 +406,10 @@ button.rank-row:hover { background: var(--wash); }
 .rank-row .nm { min-width: 0; display: grid; }
 .rank-row .nm .t { font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rank-row .nm .m { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-row .capture-context { font-size: 10.5px; color: var(--ink-2); line-height: 1.5; }
+.rank-row .tag.warning-below { color: var(--bad-text); }
+.rank-row .tag.warning-overlap { border: 1px dashed var(--ink-2); }
+.warning-summary { font-variant-numeric: tabular-nums; padding-top: 8px; border-top: 1px solid var(--grid); }
 .rank-row .nm .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
 .rank-row .tag { display: inline; margin-left: 8px; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--wash); color: var(--ink-2); font-weight: 400; }
 .rank-row .sc { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); }
@@ -425,3 +430,21 @@ button.rank-row:hover { background: var(--wash); }
 .rank-row.sel { background: var(--wash); box-shadow: inset 3px 0 0 var(--ink-2); }
 input[type="search"] { font: inherit; font-size: 14px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
 @media (min-width: 1100px) and (max-width: 1800px) { body.drawer-open .lead-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* The two outreach assumptions have the same space and the same seed count. */
+#outreach-leaders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 10px; }
+.reach-lead { display: grid; gap: 4px; text-align: left; font: inherit; cursor: pointer; color: var(--ink);
+  border: 1px solid var(--grid); border-radius: var(--radius); background: var(--surface); padding: 14px 18px; }
+.reach-lead:hover { border-color: var(--c1); }
+.reach-value { font-variant-numeric: tabular-nums; font-size: 17px; }
+#outreach-expand[open] { background: var(--surface); padding: 16px; border-radius: var(--radius); }
+#outreach-expand[open] summary { margin-bottom: 12px; }
+#outreach-expand summary { gap: 12px; }
+@media (max-width: 760px) {
+  table.compare.reach tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  table.compare.reach td.num { white-space: normal; font-size: 13px; }
+}
+@media (max-width: 560px) {
+  #outreach-leaders { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .reach-lead { padding: 10px 14px; }
+}

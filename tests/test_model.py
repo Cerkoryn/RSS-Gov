@@ -484,3 +484,18 @@ def test_the_caps_on_reactions_are_assumptions(world, params):
     wide = model.run(world, params, scheme, scenario, 12, 1)["entrants"]
     tight = model.run(world, replace(params, entry_cap=1.0), scheme, scenario, 12, 1)["entrants"]
     assert tight <= wide
+
+
+def test_removing_direct_retention_preserves_the_voting_response(world, params):
+    pay = rule("equal", 200_000.0)
+    normal = model.Scenario(drep_response=1.0)
+    off = replace(normal, direct_retention=False)
+    never = replace(params, lapse_rate=0.0)
+    assert model.run(world, never, pay, normal, 12, 3) == model.run(world, never, pay, off, 12, 3)
+    assert (
+        model.run(world, never, pay, off, 12, 3)["ballots"]
+        > model.run(world, never, pay, model.Scenario(), 12, 3)["ballots"]
+    )
+    certain = replace(params, lapse_rate=1.0, lapse_size=0.0, lapse_top=np.inf)
+    assert model.run(world, certain, pay, off, 12, 3)["ballots"] == 0
+    assert model.run(world, certain, pay, normal, 12, 3)["ballots"] > 0

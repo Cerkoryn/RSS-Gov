@@ -14,7 +14,6 @@ from rss_gov import mechanisms, model
 
 NEWCOMER_SPLITS = (2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
 INCUMBENT_SPLITS = (2, 5, 10, 20)
-INCUMBENT_RANKS = tuple(range(20)) + (49, 99, 199)  # which existing DReps try splitting
 
 
 def snapshot(study):
@@ -92,33 +91,119 @@ def newcomer_split(scheme, rnd, pot, capital, deposit, delegator_min):
     return best, best_m, single
 
 
-def incumbent_split(scheme, rnd, pot):
-    """The most any existing DRep gains by splitting into equal parts, as a share of the pay.
+def _receipts(scheme, rnd, pot, rows):
+    """Group and operator cash, and the common total used for their shares.
 
-    It votes on everything with a rationale, whole or split, like the outsider: otherwise a
-    DRep that happens to be below the minimum vote rate today would seem unable to gain. Its
-    delegators and pledge are assumed to follow in equal parts. That takes
-    cooperation a real DRep may not get, so for rules that do not read pledge this is an upper
-    bound. Rules that do count only traced pledge, so for them it may be too low.
-    Returns (extra share, power rank of the DRep, number of parts).
+    Only traced pledge is treated as the operator's own delegation. Other delegators'
+    payouts belong to the group, not to the operator.
     """
-    order = np.argsort(-rnd.power, kind="stable")
-    best = (0.0, None, 1)
+    award, yields = mechanisms.allocate(scheme, rnd, pot)
+    group = award + yields * rnd.power
+    operator = award + yields * np.minimum(rnd.pledge, rnd.power)
+    return np.array([group[rows].sum(), operator[rows].sum()]), max(group.sum(), 1e-9)
 
-    def take(i, m):
-        power, delegators, pledge = rnd.power[i] / m, rnd.delegators[i] / m, rnd.pledge[i] / m
-        parts = _with(rnd, i, power, 1.0, 1.0, delegators, pledge, m)
-        return _take(scheme, parts, pot, slice(len(rnd.power) - 1, None))
 
-    for rank in INCUMBENT_RANKS:
-        if rank >= len(order):
-            break
-        whole = take(order[rank], 1)
-        for m in INCUMBENT_SPLITS:
-            extra = take(order[rank], m) - whole
-            if extra > best[0]:
-                best = (extra, rank + 1, m)
-    return best
+def _diagnostic_defaults():
+    fields = ("incumbent", "operator", "self_move", "self_shed", "split75")
+    out = {f"{k}_extra": 0.0 for k in fields}
+    for k in fields:
+        out[f"{k}_rank"], out[f"{k}_parts"] = None, 1
+    out.update(
+        incumbent_cash_gain_ada=0.0,
+        operator_cash_gain_ada=0.0,
+        self_move_cash_gain_ada=0.0,
+        self_shed_cash_gain_ada=0.0,
+        self_move_base_share=0.0,
+        self_move_split_share=0.0,
+    )
+
+    return out
+
+
+def incumbent_diagnostics(scheme, rnd, pot, deposit=500.0):
+    """Largest extra shares found, with every incumbent tried at equal full activity.
+
+    The primary group test uses 2, 5, 10 and 20 equal parts. The separate 75-part,
+    traced-self move and delegation-shedding cases are sensitivities, not penalties.
+    Cash gains compare receipts before taking a share: for an underspending rule,
+    the whole and split allocations need not spend the same amount.
+    """
+    out = _diagnostic_defaults()
+
+    def cash_gain(delta):
+        return float(delta) if delta > max(pot, 1.0) * 1e-12 else 0.0
+
+    def record(key, extra, rank, m):
+        if extra > out[f"{key}_extra"] + 1e-12:
+            out[f"{key}_extra"] = float(extra)
+            out[f"{key}_rank"], out[f"{key}_parts"] = rank + 1, m
+            return True
+        return False
+
+    for rank, i in enumerate(np.argsort(-rnd.power, kind="stable")):
+        power, own, accts = rnd.power[i], rnd.pledge[i], rnd.delegators[i]
+
+        def parts(m):
+            return _with(rnd, i, power / m, 1.0, 1.0, accts / m, own / m, m)
+
+        whole = parts(1)
+        base, total = _receipts(scheme, whole, pot, slice(-1, None))
+        for m in (*INCUMBENT_SPLITS, 75):
+            cash, spend = _receipts(scheme, parts(m), pot, slice(-m, None))
+            delta = cash / spend - base / total
+            if m == 75:
+                record("split75", delta[0], rank, m)
+                continue
+            for j, key in enumerate(("incumbent", "operator")):
+                record(key, delta[j], rank, m)
+                out[f"{key}_cash_gain_ada"] = max(
+                    out[f"{key}_cash_gain_ada"], cash_gain(cash[j] - base[j])
+                )
+        # With outside delegators staying put, only the traced own ADA moves. Account
+        # counts are not inferred, so this test is unavailable to rules reading them.
+        if (
+            own > deposit
+            and power > own
+            and not scheme.min_delegators
+            and scheme.basis != "delegators"
+        ):
+            both = _with(whole, None, own - deposit, 1.0, 1.0, 1.0, own - deposit, 1)
+            both.power[-2], both.pledge[-2] = power - own, 0.0
+            cash, spend = _receipts(scheme, both, pot, slice(-2, None))
+            if record("self_move", cash[1] / spend - base[1] / total, rank, 2):
+                out["self_move_base_share"] = float(base[1] / total)
+                out["self_move_split_share"] = float(cash[1] / spend)
+            out["self_move_cash_gain_ada"] = max(
+                out["self_move_cash_gain_ada"], cash_gain(cash[1] - base[1])
+            )
+            shed = _with(rnd, i, own, 1.0, 1.0, 1.0, own, 1)
+            cash, spend = _receipts(scheme, shed, pot, slice(-1, None))
+            record("self_shed", cash[1] / spend - base[1] / total, rank, 1)
+            out["self_shed_cash_gain_ada"] = max(
+                out["self_shed_cash_gain_ada"], cash_gain(cash[1] - base[1])
+            )
+    return out
+
+
+def incumbent_split(scheme, rnd, pot):
+    """Group extra share, one-based power rank and parts; every incumbent is tried.
+
+    The actor votes on everything with a rationale on both sides. Delegators and traced
+    pledge follow equally. This is group exposure under cooperation, not personal income.
+    """
+    out = incumbent_diagnostics(scheme, rnd, pot)
+    return out["incumbent_extra"], out["incumbent_rank"], out["incumbent_parts"]
+
+
+def _split_key(scheme):
+    """Reuse across budgets only where allocations scale with the pot.
+
+    Keep fee, fixed-vote and pledge-sized pots separate. Yield caps are kept separate
+    conservatively as well. No snapshot-dependent cache survives an analyse call.
+    """
+    if scheme.fee_ada or scheme.per_vote_ada or scheme.pledge_rate or scheme.delegator_yield_cap:
+        return replace(scheme, name="")
+    return replace(scheme, name="", budget_ada=1e6)
 
 
 def largest_account(world):
@@ -174,11 +259,19 @@ def analyse(study, schemes):
     c = _constants(study)
     on_drep = w.acct_target >= 0
     unit = w.acct_ada[on_drep] / np.maximum(w.acct_count[on_drep], 1)
-    rows = []
+    rows, split_cache = [], {}
     for scheme in schemes:
         feasibility = scheme.feasibility()
         power = mechanisms.voting_power(scheme, today.power, today.pledge)
         row = dict(
+            **_diagnostic_defaults(),
+            reference_spend_ada=0.0,
+            annual_budget_ceiling_ada=0.0,
+            annual_snapshot_cost_ada=0.0,
+            **{
+                f"{k}_cash_gain_share": None
+                for k in ("incumbent", "operator", "self_move", "self_shed")
+            },
             scheme=scheme.name,
             budget_ada=scheme.budget_ada,
             fee_ada=scheme.fee_ada,
@@ -187,7 +280,6 @@ def analyse(study, schemes):
             paid_dreps=0,
             split_gain=0.0,
             newcomer_extra=0.0,
-            incumbent_extra=0.0,
             fee_share=0.0,
         )
         if scheme.paid:
@@ -197,10 +289,23 @@ def analyse(study, schemes):
             pot = scheme.income(c["epochs"], rnd.actions)
             award, yields = mechanisms.allocate(scheme, rnd, pot)
             paid = award[award > 0]
-            best, identities, single = newcomer_split(
-                scheme, rnd, pot, c["outsider"], c["deposit"], c["delegator_min"]
+            key = _split_key(scheme)
+            if key not in split_cache:
+                key_pot = key.income(c["epochs"], rnd.actions)
+                outsider = newcomer_split(
+                    key, rnd, key_pot, c["outsider"], c["deposit"], c["delegator_min"]
+                )
+                diagnostics = incumbent_diagnostics(key, rnd, key_pot, c["deposit"])
+                split_cache[key] = outsider, diagnostics, key_pot
+            (best, identities, single), diagnostics, key_pot = split_cache[key]
+            row.update(
+                {
+                    k: v * pot / key_pot if k.endswith("_cash_gain_ada") else v
+                    for k, v in diagnostics.items()
+                }
             )
-            extra, rank, parts = incumbent_split(scheme, rnd, pot)
+            extra = row["incumbent_extra"]
+            rank, parts = row["incumbent_rank"], row["incumbent_parts"]
             paid_to = yields[w.acct_target[on_drep]] * unit > 0
             row.update(
                 paid_dreps=int(len(paid)),
@@ -214,8 +319,18 @@ def analyse(study, schemes):
                 incumbent_parts=parts,
                 split_gain=max(best - single, extra),
                 fee_share=float(scheme.fee_ada * rnd.actions / pot),
+                reference_spend_ada=float((award + yields * rnd.power).sum()),
+                annual_budget_ceiling_ada=float(pot * model.EPOCHS_PER_YEAR),
+                annual_snapshot_cost_ada=float(
+                    (award + yields * rnd.power).sum() * model.EPOCHS_PER_YEAR
+                ),
                 paid_delegators=float(w.acct_count[on_drep][paid_to].sum()),
             )
+        for key in ("incumbent", "operator", "self_move", "self_shed"):
+            if row["reference_spend_ada"] > 0:
+                row[f"{key}_cash_gain_share"] = (
+                    row[f"{key}_cash_gain_ada"] / row["reference_spend_ada"]
+                )
         row["notes"] = " ".join(feasibility["notes"])
         rows.append(row)
     return pd.DataFrame(rows)

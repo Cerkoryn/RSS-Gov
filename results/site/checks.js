@@ -5,10 +5,17 @@
 const Checks = (() => {
   const NEWCOMER_SPLITS = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
   const INCUMBENT_SPLITS = [2, 5, 10, 20];
-  const INCUMBENT_RANKS = [...Array(20).keys(), 49, 99, 199];
   const sum = (a) => { let t = 0; for (const v of a) t += v; return t; };
   // largest voting power first; equal powers keep their order, as numpy's stable argsort
   const byPower = (power) => [...power.keys()].sort((i, j) => power[j] - power[i] || i - j);
+
+  function fixedPayError(s) {
+    if (!s.per_vote_ada) return null;
+    if (s.alpha !== 0 || s.delegator_share) return "Fixed pay per vote is the same for every DRep: set how pay grows with voting power to 0 and pay nothing to delegators.";
+    if (s.equal_share) return "Fixed pay per vote needs equal_share set to 0: it cannot use a separate equal pot.";
+    if (s.rationale_bonus) return "Fixed pay per vote needs rationale_bonus set to 0: it cannot use a rationale bonus.";
+    return null;
+  }
 
   function eligible(s, r) {
     const n = r.power.length, ok = new Array(n);
@@ -114,6 +121,8 @@ const Checks = (() => {
 
   // One round's pot: [DRep awards, delegator yield per ADA delegated].
   function allocate(s, r, pot) {
+    const bad = fixedPayError(s);
+    if (bad) throw new Error(bad);
     const n = r.power.length;
     const zero = [new Float64Array(n), new Float64Array(n)];
     pot = spendable(s, r, pot);
@@ -212,23 +221,65 @@ const Checks = (() => {
     return [best, bestM, single];
   }
 
-  function incumbentSplit(s, r, pot) {
-    const order = byPower(r.power);
-    const n = r.power.length - 1;
-    const part = (i, m) => {
-      const parts = withCopies(r, i, { power: r.power[i] / m, activity: 1, rationale: 1, delegators: r.delegators[i] / m, pledge: r.pledge[i] / m }, m);
-      return take(s, parts, pot, range(n, n + m));
+  // Group receipts include every following delegator; operator receipts include only
+  // awards and yield on traced self-stake. Their total-pay denominator is identical.
+  function receipts(s, r, pot, m) {
+    const [a, y] = allocate(s, r, pot), n = r.power.length;
+    let group = 0, operator = 0, total = 0;
+    for (let i = 0; i < n; i++) {
+      const g = a[i] + y[i] * r.power[i];
+      total += g;
+      if (i >= n - m) { group += g; operator += a[i] + y[i] * Math.min(r.pledge[i], r.power[i]); }
+    }
+    return [[group, operator], Math.max(total, 1e-9)];
+  }
+
+  function diagnosticDefaults() {
+    const out = {};
+    for (const k of ["incumbent", "operator", "self_move", "self_shed", "split75"]) {
+      out[k + "_extra"] = 0; out[k + "_rank"] = null; out[k + "_parts"] = 1;
+    }
+    for (const k of ["incumbent", "operator", "self_move", "self_shed"]) out[k + "_cash_gain_ada"] = 0;
+    out.self_move_base_share = 0; out.self_move_split_share = 0;
+    return out;
+  }
+
+  function incumbentDiagnostics(s, r, pot, deposit) {
+    const out = diagnosticDefaults();
+    const cashGain = (x) => x > Math.max(pot, 1) * 1e-12 ? x : 0;
+    const record = (key, x, rank, m) => {
+      if (x <= out[key + "_extra"] + 1e-12) return false;
+      out[key + "_extra"] = x; out[key + "_rank"] = rank + 1; out[key + "_parts"] = m;
+      return true;
     };
-    let best = [0, null, 1];
-    for (const rank of INCUMBENT_RANKS) {
-      if (rank >= order.length) break;
-      const whole = part(order[rank], 1);
-      for (const m of INCUMBENT_SPLITS) {
-        const extra = part(order[rank], m) - whole;
-        if (extra > best[0]) best = [extra, rank + 1, m];
+    const order = byPower(r.power);
+    for (let rank = 0; rank < order.length; rank++) {
+      const i = order[rank], power = r.power[i], own = r.pledge[i], accts = r.delegators[i];
+      const parts = (m) => withCopies(r, i, { power: power / m, activity: 1, rationale: 1, delegators: accts / m, pledge: own / m }, m);
+      const whole = parts(1), [base, total] = receipts(s, whole, pot, 1);
+      for (const m of [...INCUMBENT_SPLITS, 75]) {
+        const [cash, spend] = receipts(s, parts(m), pot, m);
+        if (m === 75) { record("split75", cash[0] / spend - base[0] / total, rank, m); continue; }
+        ["incumbent", "operator"].forEach((key, j) => {
+          record(key, cash[j] / spend - base[j] / total, rank, m);
+          out[key + "_cash_gain_ada"] = Math.max(out[key + "_cash_gain_ada"], cashGain(cash[j] - base[j]));
+        });
+      }
+      if (own > deposit && power > own && !s.min_delegators && s.basis !== "delegators") {
+        const both = withCopies(whole, null, { power: own - deposit, activity: 1, rationale: 1, delegators: 1, pledge: own - deposit }, 1);
+        both.power[both.power.length - 2] = power - own; both.pledge[both.pledge.length - 2] = 0;
+        const [cash, spend] = receipts(s, both, pot, 2);
+        if (record("self_move", cash[1] / spend - base[1] / total, rank, 2)) {
+          out.self_move_base_share = base[1] / total; out.self_move_split_share = cash[1] / spend;
+        }
+        out.self_move_cash_gain_ada = Math.max(out.self_move_cash_gain_ada, cashGain(cash[1] - base[1]));
+        const shed = withCopies(r, i, { power: own, activity: 1, rationale: 1, delegators: 1, pledge: own }, 1);
+        const [shedCash, shedSpend] = receipts(s, shed, pot, 1);
+        record("self_shed", shedCash[1] / shedSpend - base[1] / total, rank, 1);
+        out.self_shed_cash_gain_ada = Math.max(out.self_shed_cash_gain_ada, cashGain(shedCash[1] - base[1]));
       }
     }
-    return best;
+    return out;
   }
 
   // Delegating accounts that would be paid anything at all.
@@ -238,6 +289,19 @@ const Checks = (() => {
       for (let j = 0; j < rows; j++, k++) if (yields[d] * accounts.unit[k] > 0) paid += accounts.palette[accounts.count[k]];
     });
     return paid;
+  }
+
+  function normalized(s) {
+    const out = { ...s, name: "", budget_ada: 0, fee_ada: !!s.fee_ada };
+    if (!s.delegator_share) Object.assign(out, { delegator_mode: "passthrough", delegator_alpha: 1, delegator_k_exclude: 0, delegator_yield_cap: 0 });
+    else if (s.delegator_mode !== "per_drep") out.delegator_alpha = 1;
+    if (s.delegator_mode === "flat") out.delegator_yield_cap = 0;
+    if (!s.pledge_leverage) out.hard_cap = false;
+    if (!(s.pledge_leverage || s.min_pledge_ada || s.pledge_rate)) out.pledge_hold_epochs = 0;
+    if (!s.n_pay) out.roll_down = false;
+    if (!(s.k_exclude || s.skip_share)) out.top_weight = 0;
+    if (!(s.k_exclude || s.skip_share || s.n_pay)) out.min_paid = 0;
+    return out;
   }
 
   const isPaid = (s) => s.budget_ada > 0 || s.fee_ada > 0; // Scheme.paid
@@ -262,30 +326,40 @@ const Checks = (() => {
   // Today's pace of closing actions, less those a fee puts off (model.proposals_made).
   const actions = (s, t) => t.actions * 0.5 ** ((s.fee_ada || 0) / t.fee_halving);
 
-  function analyse(s, t, accounts) {
+  function analyse(s, t, accounts, options = {}) {
     const r = { ...t, actions: actions(s, t) };
     const power = s.hard_cap ? r.power.map((v, i) => Math.min(v, s.pledge_leverage * r.pledge[i])) : r.power;
     const row = {
+      ...diagnosticDefaults(),
+      reference_spend_ada: 0, annual_budget_ceiling_ada: 0, annual_snapshot_cost_ada: 0,
+      incumbent_cash_gain_share: null, operator_cash_gain_share: null, self_move_cash_gain_share: null, self_shed_cash_gain_share: null,
       paid_dreps: 0, max_award: null, top10_award_share: null, power_kept: sum(power) / sum(r.power),
       newcomer_capture: 0, newcomer_extra: 0, newcomer_identities: null, incumbent_extra: 0, incumbent_rank: null,
-      incumbent_parts: null, split_gain: 0, paid_delegators: null, fee_share: 0,
+      split_gain: 0, paid_delegators: null, fee_share: 0,
     };
     if (!isPaid(s)) return row;
     // Scheme.income: a fee per action is counted at that pace.
     const pot = s.budget_ada / t.epochs + (s.fee_ada || 0) * r.actions;
     const [award, yields] = allocate(s, r, pot);
     const paid = [...award].filter((v) => v > 0);
-    const [best, identities, single] = newcomerSplit(s, r, pot, t);
-    const [extra, rank, parts] = incumbentSplit(s, r, pot);
+    const split = options.splits !== false;
+    const [best, identities, single] = split ? newcomerSplit(s, r, pot, t) : [0, null, 0];
+    const diagnostics = split ? incumbentDiagnostics(s, r, pot, t.deposit) : {};
+    Object.assign(row, diagnostics);
+    const extra = diagnostics.incumbent_extra || 0;
     Object.assign(row, {
       paid_dreps: paid.length,
       max_award: paid.length ? Math.max(...paid) : 0,
       top10_award_share: sum([...award].sort((a, b) => b - a).slice(0, 10)) / Math.max(sum(award), 1e-9),
       newcomer_capture: best, newcomer_identities: identities, newcomer_extra: best - single,
-      incumbent_extra: extra, incumbent_rank: rank, incumbent_parts: parts,
-      split_gain: Math.max(best - single, extra),
+      incumbent_extra: extra,
+      split_gain: Math.max(best - single, extra), splits_computed: split,
+      reference_spend_ada: sum(award.map((v, i) => v + yields[i] * r.power[i])),
+      annual_budget_ceiling_ada: pot * ROUNDS_PER_YEAR,
+      annual_snapshot_cost_ada: sum(award.map((v, i) => v + yields[i] * r.power[i])) * ROUNDS_PER_YEAR,
       fee_share: (s.fee_ada || 0) * r.actions / pot,
     });
+    if (split && row.reference_spend_ada > 0) for (const k of ["incumbent", "operator", "self_move", "self_shed"]) row[k + "_cash_gain_share"] = row[k + "_cash_gain_ada"] / row.reference_spend_ada;
     if (s.delegator_share > 0 && accounts) row.paid_delegators = paidDelegators(yields, accounts);
     else if (!(s.delegator_share > 0)) row.paid_delegators = 0;
     return row;
@@ -358,6 +432,14 @@ const Checks = (() => {
     return out.join(" ");
   }
 
-  return { weights, allocate, analyse, notes, sentence, actions };
+  return { weights, allocate, analyse, notes, sentence, actions, normalized, fixedPayError };
 })();
 if (typeof module !== "undefined") module.exports = Checks;
+
+// The proposal page starts this same file as a worker for requested exhaustive checks.
+if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+  self.onmessage = ({ data }) => {
+    try { self.postMessage({ id: data.id, checks: Checks.analyse(data.scheme, data.today, data.accounts) }); }
+    catch (error) { self.postMessage({ id: data.id, error: error.message }); }
+  };
+}

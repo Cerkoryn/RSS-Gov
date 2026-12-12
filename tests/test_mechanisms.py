@@ -243,6 +243,40 @@ def test_pay_per_vote_is_a_rate_until_the_pot_runs_out():
         m.Scheme(budget_ada=1, alpha=1, per_vote_ada=2.0)
 
 
+@pytest.mark.parametrize("pot, each", [(10_000, 100), (100, 50)])
+def test_fixed_pay_matches_the_one_action_promise(pot, each):
+    r = m.replace(make_round(2), activity=np.ones(2), rationale=np.ones(2))
+    s = m.Scheme(budget_ada=1, alpha=0, per_vote_ada=100)
+    award, yields = m.allocate(s, r, pot)
+    assert award == pytest.approx([each, each])
+    assert not yields.any()
+    assert m.vote_value(s, r, pot) == pytest.approx([each, each])
+
+
+@pytest.mark.parametrize("pot, values", [(10_000, [100, 100]), (90, [60, 90])])
+def test_fixed_pay_unilateral_incentives_obey_the_same_ceiling(pot, values):
+    r = m.replace(make_round(2), activity=np.array([0, 0.5]))
+    s = m.Scheme(budget_ada=1, alpha=0, per_vote_ada=100)
+    assert m.vote_value(s, r, pot) == pytest.approx(values)
+    for i, want in enumerate(values):
+        changed = m.replace(r, activity=np.where(np.arange(2) == i, 1, r.activity))
+        assert m.allocate(s, changed, pot)[0][i] == pytest.approx(want)
+
+
+@pytest.mark.parametrize(
+    "options, message",
+    [
+        (dict(equal_share=0.5), "equal_share"),
+        (dict(equal_share=1), "equal_share"),
+        (dict(rationale_bonus=1), "rationale_bonus"),
+        (dict(equal_share=0.5, rationale_bonus=1), "equal_share"),
+    ],
+)
+def test_fixed_pay_refuses_separate_equal_pots_and_rationale_bonuses(options, message):
+    with pytest.raises(ValueError, match=message):
+        m.Scheme(alpha=0, per_vote_ada=100, **options)
+
+
 def test_award_cap_is_not_passed_on_to_others():
     award, _ = m.allocate(m.Scheme(budget_ada=1, alpha=1, max_award_share=0.3), make_round(), 100)
     weights = np.array([100, 25, 20, 0, 0.5])

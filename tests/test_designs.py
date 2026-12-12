@@ -84,6 +84,14 @@ def test_a_proposal_repeating_a_rule_is_left_out(tmp_path):
         proposals.accept(config, dict(name="again", alpha=0.5))
 
 
+def test_a_stored_proposal_with_an_inactive_floor_is_left_out(tmp_path):
+    config = {**CONFIG, "results": str(tmp_path)}
+    proposals.submit(tmp_path, mechanisms.scheme(name="copy", alpha=1, min_paid=1), {}, "test")
+    assert [d.name for d in designs.every(config, tmp_path)] == [
+        d.name for d in designs.every(config)
+    ]
+
+
 def test_sentence():
     s = designs.every(CONFIG)
     by = {d.name: d.scheme for d in s}
