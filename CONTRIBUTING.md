@@ -41,7 +41,12 @@ published, open a proposal issue with the YAML.
 **With an AI agent.** Copy the [agent brief](https://cerkoryn.github.io/RSS-Gov/propose.html#agent)
 or start with [program.md](program.md). For a frontier claim, compare all designs
 and unpaid governance under the same assumptions. Include trade-offs on the three
-other measures and check the intervals. Record supported lessons in a pull request.
+other measures and check the intervals.
+
+**Challenge a lesson.** Use the [lesson review brief](https://cerkoryn.github.io/RSS-Gov/propose.html#lessons)
+to test an existing claim without submitting a rule. Follow the [counterexample
+checks](program.md#challenge-a-lesson). Propose a correction or removal in a pull
+request with the lesson ID and evidence.
 
 **What makes a useful proposal.** Say what it should improve and what it is willing to
 give up: every design gives something up. A proposal that fails is a result too: it

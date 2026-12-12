@@ -212,7 +212,6 @@ function footer() {
   const f = $("footer.site .inner");
   if (!f || !D.meta) return;
   h("span", {}, f, `Chain data to epoch ${D.meta.tip_epoch}`);
-  if (D.meta.built) h("span", {}, f, `Built ${date(D.meta.built, false)}`);
   for (const [href, label] of [["index.html", "Results"], ["methods.html", "How it works"], ["propose.html", "Contribute"]]) h("a", { href }, f, label);
   if (D.meta.repository) h("a", { href: D.meta.repository }, f, "Source code");
 }

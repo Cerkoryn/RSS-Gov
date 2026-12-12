@@ -137,7 +137,7 @@ function frontier() {
   const note = $("#interpretation");
   note.replaceChildren();
   h("strong", {}, note, `${edge.length} on the frontier across ${num(points.length - 1, 0)} designs plus unpaid. `);
-  note.append("These options are unbeaten on the two selected measures. Small gaps can reflect simulation noise.");
+  note.append("Small differences may reflect simulation noise.");
   const same = $("#coincident");
   same.onchange = () => choose(points[Number(same.value)]);
   function choose(p) {
@@ -227,6 +227,6 @@ function inspectPoint(s, index, count) {
     }
   }
   h("p", { className: "small" }, host, s
-    ? "Changes vs unpaid in percentage points (pp) or DReps. ± shows 95% simulation uncertainty. Sybil risk measures extra pay from splitting."
-    : "Changes here are zero by definition. The unpaid model still includes voting and delegation.");
+    ? "Change from unpaid · pp = percentage points · ± = 95% simulation interval."
+    : "The baseline includes voting and delegation without rewards.");
 }

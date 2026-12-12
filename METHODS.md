@@ -1,33 +1,30 @@
 # How RSS-Gov works
 
-What could Cardano gain by paying delegated representatives (DReps) and the people
-who delegate to them? We compare each reward design with a simulated year of unpaid
-governance. Phase 1 is a search for ideas worth testing further.
+We compare Cardano reward designs with a simulated year of unpaid governance.
+Phase 1 identifies ideas worth testing further.
 
 ## In short
 
-A **rule** says who qualifies and how to divide the rewards. A **design** pairs
-that rule with a yearly treasury budget or a fee kept from each governance proposal.
-Each rule runs at every applicable funding level. Only explicit votes qualify.
-Yes, No and Abstain count equally. The model cannot tell whether a vote was wise.
+A **rule** says who gets paid and how much. A **design** pairs a rule with a
+treasury budget or a fee per proposal. We test every applicable funding level.
+Only explicit votes qualify. Yes, No and Abstain count equally. The model
+cannot assess vote quality.
 
-**What we know.** Cardano’s history shows how often unpaid DReps vote, when
-they stop and how delegation moves. We fit the unpaid model to that history and
-[check it against eight past periods](#validation-gate). We can also apply a proposed
-formula to the starting snapshot to see who would get paid.
+**What we know.** Cardano’s history shows when delegated representatives (DReps)
+vote or stop voting and how delegation moves. We [check the unpaid model against
+eight past periods](#validation-gate).
 
-**What we assume.** The history contains no DRep rewards. We test weak, medium
-and strong [responses to pay](#what-is-assumed-four-response-channels). DReps might
-vote more, use rewards to advertise or increase their own stake. Delegators might
-move to earn more. Fees might deter proposals. If advertising draws people to DReps
-who already earn the most, a rule can increase voting and concentrate power at
-the same time.
+**What we assume.** DReps might vote more, advertise or pledge more ADA.
+Delegators might switch for higher rewards. Fees might deter proposals.
+We test [weak, medium and strong responses](#what-is-assumed-four-response-channels).
+If ads draw delegators to the best-paid DReps, participation and concentration
+can rise together.
 
-**How to read a result.** Each paid run shares random events with an unpaid run.
-We average the differences. A rise from 20% to 23% is **+3 percentage points** (pp).
-The 95% interval describes variation from random simulation draws. It cannot tell
-you how likely people are to react as assumed. Check whether a gain survives a
-weaker response and what it costs on the other measures.
+**How to read a result.** We compare paid and unpaid runs with the same random
+events and average the differences. A rise from 20% to 23% is **+3 percentage
+points** (pp). The 95% interval reflects simulation noise. It cannot tell us how
+people will respond. Check whether a gain survives a weaker response and what
+it costs on the other measures.
 
 ### The five measures at a glance
 
@@ -65,28 +62,18 @@ submissions. Both use the current method, filters and scenario. A new point can
 extend the frontier without displacing another. This comparison isolates changes
 in the set of submissions and does not reconstruct past model versions.
 
-**Net benefit** answers a different question. How much are the three gains worth
-after paying the costs and allowing for splitting? The [ranking formula](#ranking-by-net-benefit-rankingpy)
-uses medium reactions and adjustable values in ADA. Changing the values reorders
-the designs without changing any simulation. The ranking always includes all
-designs, even when filters hide rows.
-
-[Challenge the method](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml)
-to question an assumption or calculation. A method review opens a discussion.
-A [reward proposal](https://cerkoryn.github.io/RSS-Gov/propose.html#builder) enters
-the simulation queue.
+**Net benefit** subtracts spending and a splitting penalty from the value of
+governance gains. The [ranking](#ranking-by-net-benefit-rankingpy) uses the
+medium response. Changing weights reorders designs without rerunning simulations.
+Filters hide rows but leave ranks unchanged.
 
 ## The question
 
-Every way of paying for governance participation buys something and risks something.
-Paying in proportion to voting power rewards the DReps who already hold the power. Paying
-everyone the same invites fake DReps. Paying delegators can move idle ADA but spreads
-the money thin. Ignoring a DRep's pledge rewards power exercised with nothing at risk.
-The question is therefore not "which rule is best" but: **for each rule, what does it do
-on each of these dimensions, how sure are we, and is it worth what it costs?**
+Which gains justify the costs and risks? Paying by voting power favours the largest
+DReps. Equal pay can reward fake identities. Paying delegators might bring idle ADA
+into governance but spreads rewards thinly.
 
-Nobody has been paid yet, so history cannot say how people react to money. RSS-Gov
-separates three kinds of evidence and never mixes them:
+We separate three kinds of evidence.
 
 | Tier | Question | Depends on |
 |---|---|---|

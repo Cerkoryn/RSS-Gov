@@ -91,7 +91,7 @@ The results site in `results/site/` has three pages:
   funding levels, feasibility, uncertainty and stress tests.
 - **How it works** starts with a voter guide and links to the full calculations,
   evidence and assumptions in [METHODS.md](METHODS.md).
-- **Contribute** provides an agent brief, a rule builder with browser-based split
+- **Contribute** provides agent briefs for design and lesson review, a rule builder with browser-based split
   checks, a community proposal list and a separate path for method reviews.
 
 The site is published on GitHub Pages from the `gh-pages` branch (see "How the site is
@@ -135,9 +135,9 @@ show. Things to keep in mind:
 
 ## Working with an AI agent
 
-An agent (Claude Code, Codex) can propose a rule the way a person does, or a new building
-block as a pull request. `program.md` is its brief. `AGENTS.md` has the rules for changing
-the code.
+An agent can propose a rule, add a building block, or [challenge a lesson](program.md#challenge-a-lesson).
+Test counterexamples and revise or remove claims the evidence disproves. See
+[program.md](program.md) for the brief and [AGENTS.md](AGENTS.md) for repository rules.
 
 ## Contributing
 

@@ -123,7 +123,7 @@ function outreach() {
   const overlap = rows.length < 10 ? "" : common
     ? `The two top 10 lists share ${common} ${common === 1 ? "design" : "designs"}. `
     : "No design appears in both top 10 lists. ";
-  $("#outreach-note").textContent = `${overlap}We compare the same ${rows[0].n} simulation runs in both cases. The main ranking assumes promotion works and uses ${seedCount(NET.score_scenario)} runs. ± shows a 95% interval for simulation noise.`;
+  $("#outreach-note").textContent = `${overlap}Both cases use ${rows[0].n} matched runs. The main ranking uses ${seedCount(NET.score_scenario)}. ± shows a 95% simulation interval.`;
   if ($("#outreach-expand").open) outreachTable();
 }
 function outreachTable() {
@@ -324,28 +324,17 @@ function hero() {
   stat("epoch", "Epoch " + m.tip_epoch, "methods.html#data");
   wave();
   addEventListener("themechange", wave);
-  const misses = D.checks.filter((c) => Math.abs(c.latest.error) > c.tolerance);
-  const verdict = m.validation_passed ? "Unpaid model within average limits" : "Unpaid model outside average limits";
-  const recent = misses.map((c) => {
-    const e = c.latest.error;
-    const size = c.kind === "relative" ? pct(Math.abs(e), 2) : num(Math.abs(e) * 100, 2) + " percentage points";
-    const label = c.metric.toLowerCase().replace("drep", "DRep");
-    return `${label} ${size} ${e > 0 ? "high" : "low"}`;
-  });
-  const v = h("a", { className: "badge " + (m.validation_passed ? (misses.length ? "" : "good") : "bad"), href: "#deeper" }, $("#validation-status"),
-    verdict + (recent.length ? " · latest " + recent.join(", ") : ""));
-  v.addEventListener("click", () => { $("#diagnostics").open = true; setTab("model"); });
   if (!m.validation_passed) {
     h("div", { className: "warn" }, $("#banner"), "The model failed at least one check against history. Treat every result as provisional.");
   }
 }
 function measures() {
   const goals = {
-    participation: "How much delegated ADA do DReps represent when they vote on a governance decision?",
+    participation: "How much delegated ADA is represented by a vote?",
     tau67: "How many DReps does it take to hold over 67% of voting power (the treasury withdrawal threshold)?",
-    backing: "DReps should have their own ADA at stake so they share the economic consequences of their decisions.",
-    annual_cost_ada: "The goal is to improve governance as much as possible at the lowest cost.",
-    split_gain: "Nobody should be able to earn more rewards just by pretending to be several DReps."
+    backing: "DReps who stake their own ADA share the economic consequences of their decisions.",
+    annual_cost_ada: "How little can we spend for the same gains?",
+    split_gain: "Can one person earn more by posing as several DReps?"
   };
   const host = $("#measures");
   for (const a of D.axes) {
@@ -488,17 +477,13 @@ function rankList(rows) {
   const head = h("div", { className: "title-row" }, host);
   h("h3", {}, head, "Ranked by net benefit");
   info(head, [
-    "Each design's gains, at your selected weights, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
-    `Every design is run for ${MONTHS(D.meta.epochs)} months (${D.meta.epochs} epochs) on the same random runs within each reaction (${seedSchedule()}): pledge, delegation and new DReps take time to move. Hover over a design for its first ${MONTHS(D.meta.short_epochs)} months.`,
-    "Weak, medium and strong: the same under each reaction to rewards. The ranking uses the medium one; ± is its 95% interval.",
-    `The weak-loss line is a loss of ${pct(NET.floor.cost_share)} of yearly cost, in plain ADA. “Large loss with a weak response”: the entire paired 95% Monte Carlo interval is below the line; “Weak-loss uncertain”: the interval overlaps it; “Above weak-loss line”: the entire interval is above it. Warnings do not change rank. Hover for the margin, including gain/cost covariance.`,
-    "“Tied for first” means too close to resolve on these runs: the gap falls within both designs’ combined intervals. This heuristic does not correct for selecting among many designs, and intervals cover simulation noise, not uncertainty about the model.",
-    "Beside the score: DRep top ten is the day-one share of DRep awards going to the ten best paid. Newcomer stress is the largest share of all pay taken by one actor over the year in the tested medium scenarios. Extra split is the largest extra share gained by splitting today. These answer different questions; gross capture and recipient concentration are outside the score.",
-    "The numbers are ranks among all designs; the filters above only hide rows.",
-  ]);
+    "The medium response sets the ranking. ± shows a 95% simulation interval. Small gaps can disappear on another run.",
+    `A large loss means losing more than ${pct(NET.floor.cost_share)} of annual cost under a weak response, before treasury weighting. If the interval crosses that threshold, the loss is uncertain. Warnings do not change rank.`,
+    "“Tied for first” means the gap falls within the combined uncertainty of the two scores. This estimate does not account for selecting the best of many designs.",
+  ], "How to read the ranking");
   const v = state.rank;
   const all = rows, list = page(all, v, state.focusRow);
-  $("#rank-count").textContent = shown(v, list.length, all.length).replace(/designs?$/, "rows") + ", paying nothing among them";
+  $("#rank-count").textContent = shown(v, list.length, all.length).replace(/designs?$/, "rows") + " including unpaid";
   pager($("#rank-pager"), all.length, v, () => rankList(rankRows()), $("#ranking"));
   if (all.length <= 1) { h("p", { className: "empty" }, host, "No design matches the filters above."); return; }
   const by = ranked().by;
@@ -518,8 +503,8 @@ function rankList(rows) {
     t.appendChild(document.createTextNode(s ? title(s) : "Paying nothing"));
     if (s) {
       const sub = h("span", { className: "m" }, nm, pays(s));
-      if (s.fork) h("span", { className: "tag" }, sub, "Needs another hard fork");
-      h("span", { className: "tag warning-" + r.floorState, title: warningText(r) }, sub, WARNING[r.floorState]);
+      if (s.fork) h("span", { className: "tag" }, sub, "Hard fork required");
+      if (r.floorState !== "above") h("span", { className: "tag warning-" + r.floorState, title: warningText(r) }, sub, WARNING[r.floorState]);
       if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: "Too close to resolve on these runs; combined-interval heuristic, without selection correction" }, sub, "Tied for first");
       h("span", { className: "capture-context", title: "Day-one DRep award concentration; largest annual wealthy-newcomer gross capture in the tested medium scenarios; extra share gained by splitting today. Only extra splitting enters the score." }, nm, captureText(s));
     }
@@ -534,14 +519,11 @@ function rankList(rows) {
     if (s) {
       const w = r.worthFrom;
       b.title = [
-        `${title(s)}, ${pays(s)}: ${signed(r.score)} ADA a year over ${MONTHS(D.meta.epochs)} months (95% ${signed(r.score - r.ci)} to ${signed(r.score + r.ci)}).`,
-        r.short === null ? null : `Over the first ${MONTHS(D.meta.short_epochs)} months, medium reactions: ${signed(r.short)} ADA a year (±${ada(r.shortCi)}).`,
-        warningText(r),
-        captureText(s),
-        `Falls at most ${ada(r.behind)} ADA a year behind the best design under any one reaction.`,
-        w === Infinity ? "Its gains would not cover its cost at any weight." : `Worth its cost once every weight is ${num(w, 2)}× the one set.`,
-        `First in ${pct(r.first)} of draws when every value moves by up to ${pct(NET.shake)}.`,
-      ].filter((q) => q !== null).join("\n");
+        `95% interval · ${signed(r.score - r.ci)} to ${signed(r.score + r.ci)} ADA a year`,
+        `Largest gap to the leader across responses · ${ada(r.behind)} ADA a year`,
+        w === Infinity ? "No break-even weight" : `Break-even value of gains · ${num(w, 2)}× current weights`,
+        `Ranks first in ${pct(r.first)} of trials varying gain values and the Sybil penalty by up to ${pct(NET.shake)}`,
+      ].join("\n");
       b.addEventListener("click", () => openDesign(s.name));
     }
   }
@@ -888,14 +870,13 @@ function detail() {
   h("p", { className: "desc" }, host, words(s));
   const r = ranked().by[s.name];
   h("p", { className: "small", style: "margin:8px 0 0" }, host,
-    `Ranks ${r.rank} of ${DES.length} by net benefit over ${MONTHS(D.meta.epochs)} months, at the weights in the ranking: ${signed(r.score)} ADA a year (±${ada(r.ci)}) with medium reactions${r.ties && r.rank > 1 ? ", tied for first: the gap is within the luck of the runs" : ""}` +
-    ".");
+    `Rank ${r.rank} · Net benefit ${signed(r.score)} ±${ada(r.ci)} ADA a year at medium response${r.ties && r.rank > 1 ? " · Within simulation uncertainty of first place" : ""}`);
   const warning = h("details", { className: "more loss-check" }, host);
   h("summary", {}, warning, WARNING[r.floorState]);
   h("p", { className: "small" }, warning, warningText(r));
 
   // what it changes
-  section(host, "What it changes", "Compared with paying nothing, medium reactions; the range is weak · medium · strong.");
+  section(host, "What it changes", "Medium response compared with unpaid governance.");
   const eff = h("ul", { className: "effects" }, host);
   for (const a of D.axes) {
     const t = tone(s, a.name);
@@ -961,7 +942,7 @@ function detail() {
     h("div", { className: "what" }, box, what);
     if (say) h("div", { className: "say" }, box, say);
   };
-  if (s.fork) item(false, "Needs another hard fork", "This rule changes the ledger beyond the direct deposits assumed in every simulation.");
+  if (s.fork) item(false, "Hard fork required", "This rule changes the ledger beyond the direct deposits assumed in every simulation.");
   item(null, s.fee ? "Paid by proposers" : "Paid from the treasury", s.fee
     ? `Part of each governance action's deposit is kept, so those who propose pay, each time they propose. This fee puts off about ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of proposals: no proposer has paid a fee yet, so the model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number made.`
     : `A budget voted from the treasury, the same whatever governance does. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA in the ranking.`);
@@ -978,7 +959,7 @@ function detail() {
   for (const n of Checks.notes(full(s))) item(null, "Note", n);
 
   // net benefit
-  section(host, "Net benefit, ADA a year", "Gains worth, at the weights in the ranking, minus cost and what splitting could take.");
+  section(host, "Annual net benefit in ADA");
   const netRows = D.meta.scenarios.map((sc, i) => ({ cells: [SCEN[sc], signed(r.by[i]) + (sc === NET.score_scenario ? ` ±${ada(r.ci)}` : "")] }));
   if (r.short !== null) netRows.push({ cells: [`First ${MONTHS(D.meta.short_epochs)} months, medium`, `${signed(r.short)} ±${ada(r.shortCi)}`] });
   smallTable(host, ["", "Net benefit"], netRows);
@@ -986,7 +967,7 @@ function detail() {
   // the same rule at every budget
   const same = DES.filter((q) => q.rule === s.rule).sort((p, q) => (p.fee - q.fee) || (p.budget - q.budget));
   if (same.length > 1) {
-    section(host, "The same rule at every budget", "Click one to open it.");
+    section(host, s.fee ? "Fee comparison" : "Budget comparison");
     smallTable(host, ["Pays", "Net benefit", "Rank"], same.map((q) => {
       const x = ranked().by[q.name];
       return { name: q.name === s.name ? null : q.name, self: q.name === s.name, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
@@ -1000,7 +981,7 @@ function detail() {
   const base = s.base && near(s.base);
   const built = DES.filter((q) => q.base === s.rule && q.budget === s.budget && q.fee === s.fee);
   if (base || built.length) {
-    section(host, base ? "Changes one thing in" : "Ideas that change one thing in it", "Net benefit and rank; click one to open it.");
+    section(host, "Related designs");
     smallTable(host, ["Design", "Net benefit", "Rank"], [base, ...built].filter(Boolean).map((q) => {
       const x = ranked().by[q.name];
       return { name: q.name, cells: [`${title(q)}, ${paysShort(q)}`, signed(x.score), String(x.rank)] };
@@ -1008,10 +989,10 @@ function detail() {
   }
 
   // one reaction at a time, and the stress tests
-  section(host, "One reaction at a time", `Net benefit with only one reaction to rewards switched on, at medium strength (the same ${num(D.meta.check_seeds, 0)} runs for each, so the last row differs a little from the ranking). A design whose gains come from one reaction is only as sure as that reaction.`);
+  section(host, "One reaction at a time", `Each response is tested at medium strength over ${num(D.meta.check_seeds, 0)} matched runs. The main ranking uses ${seedCount(NET.score_scenario)} runs.`);
   smallTable(host, ["Reaction", "Net benefit"], [...rest.parts.map((p) => ({ cells: [p.c.label, signed(netIn(s, p.c.name))] })), { self: true, cells: ["All four together", signed(netIn(s, "central"))] }]);
   if (D.meta.stress.length) {
-    section(host, "Stress tests", "One thing about the world changed: net benefit, the change from the same runs without it, and a newcomer's share of all that is paid. A newcomer's own pledge counts as skin in the game like any DRep's, so a design can gain from one that takes most of the pay. With so few runs, small changes can be luck. The default ranking uses the central assumptions. Other assumptions can change which designs lead.");
+    section(host, "Stress tests", "Each test changes one assumption and compares the same runs. A newcomer’s pledge can improve the score even if they collect most of the rewards. Small changes may reflect simulation noise.");
     smallTable(host, ["Test", "Runs", "Net benefit", "Change", "Newcomer takes"], D.meta.stress.map((t) => {
       const q = netIn(s, t.name), b = netIn(s, t.base, t.seeds), res = s.results[t.name];
       return { cells: [`${t.label} (${SCEN_SHORT[t.base].toLowerCase()} reactions)`, num(t.seeds, 0), signed(q), signed(q - b), t.whale && res ? pct(res.take) : ""] };
@@ -1169,15 +1150,16 @@ function validation() {
   const off = (c, e) => c.kind === "relative" ? pct(e, 1) : `${num(e * 100, 2)} points`;
   const signed = (c, e) => (e > 0 ? "+" : "−") + off(c, Math.abs(e));
   const misses = D.checks.filter((c) => Math.abs(c.latest.error) > c.tolerance);
-  $("#valid-note").textContent = `Starting from ${v.starts.length} past dates, the model forecast the next ${v.epochs} epochs. ` +
-    (v.passed ? "Its typical error is within the limit on every measure. " : "Its typical error is over the limit on at least one measure. ") +
-    `The charts show the newest forecast, epochs ${newest + 1}–${newest + v.epochs}` +
-    (misses.length ? `, which by itself is over the limit on: ${misses.map((c) => `${c.metric} (${signed(c, c.latest.error)})`).join(", ")}. ` : ". ") +
-    "No DRep has been paid on mainnet yet, so this tests the model without rewards; how people react to pay is assumed.";
+  $("#valid-note").textContent = `We tested unpaid governance over ${v.starts.length} historical periods. ` +
+    (v.passed ? "Average errors stayed within limits." : "Some average errors exceeded their limits.") +
+    (misses.length ? " The latest forecast missed some targets." : "") +
+    " Responses to rewards remain assumptions.";
+  $("#valid-details").textContent = `Latest forecast · epochs ${newest + 1}–${newest + v.epochs}. ` +
+    (misses.length ? `Errors above the limits · ${misses.map(c => `${c.metric} (${signed(c, c.latest.error)})`).join(", ")}.` : "All errors were within limits.");
   const aligned = (v.diagnostics || []).find((c) => c.metric === "tau67_second_half");
   const participation = (v.diagnostics || []).find((c) => c.metric === "participation");
   if (aligned && participation) {
-    $("#valid-note").textContent += ` Two extra checks match the ranking. In the latest window, participation missed by ${signed(participation, participation.latest.error)}. In the second half, the model expected ${num(aligned.latest.simulated, 1)} DReps to hold over 67% of power and observed ${num(aligned.latest.observed, 1)}. Neither check changes the verdict.`;
+    $("#valid-details").textContent += ` The participation error was ${signed(participation, participation.latest.error)}. In the second half, the model expected ${num(aligned.latest.simulated, 1)} DReps to hold over 67% of power and observed ${num(aligned.latest.observed, 1)}. These two checks do not affect the pass criteria.`;
   }
   validInfo = [
     "Before trusting the model with rewards, it is tested without them.",
@@ -1251,15 +1233,15 @@ function validation() {
 function glossary() {
   const m = D.meta;
   const terms = [
-    ["Paying nothing", `Governance as it would run over the next ${MONTHS(m.epochs)} months with no rewards, simulated from chain history. Every number on this page is a change from it.`],
-    ["Design", `A rule and a budget. Every rule is simulated at ${m.budgets.map((x) => ada(x)).join(", ")} ADA a year; a rule paid by a proposer fee runs at ${m.fees.map((x) => num(x, 0)).join(", ")} ADA per action instead.`],
-    ["Grid, ideas and proposals", "The grid is every combination of a few building blocks: how the money is split, skipping the largest DReps, paying only the next ones, and a share for delegators. Ideas are one rule for each idea tried so far, kept whether it led anywhere or not; many change one thing in a grid rule. Proposals come from anyone on the Propose page. All are simulated the same way."],
-    ["Net benefit", "What a design's gains are worth, minus its cost and the extra pay a splitting group could receive, in ADA a year. What a gain is worth is a judgement: the sliders set it."],
-    ["Who pays", `A budget is paid from the treasury, by everyone; a proposer fee by those who propose, each time they propose. In the ranking each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost, because treasury money could have paid for something else. Each fee ADA counts as one. Proposal value is outside the score: deterred proposals may have public benefits greater than their proposer’s willingness to pay. The Treasury money slider changes the cost weight only.`],
-    ["Reaction to rewards", "How strongly DReps and delegators change what they do when paid is not known yet. Every design is simulated with a weak, a medium and a strong reaction, and with each of the four reactions alone. A result that only shows up with a strong reaction is a hope, not a finding."],
-    ["Stress test", "Medium reactions with one thing changed: delegators who abstain and stay put, delegators who favour large DReps more, a wealthy newcomer chasing the pay, DReps able to pledge more or less, no direct effect of pay on stopping, or no award-funded promotion. The ADA a newcomer pledges counts as skin in the game like any DRep's: its value rides on how the newcomer votes."],
-    ["Sybil attack", "One person posing as many independent DReps to collect more rewards. Rules that favour small DReps, or cap large ones, invite it."],
-    ["± and intervals", `Each design uses ${seedSchedule()} runs; the medium reactions set its score. Diagnostic tests use ${[...new Set([m.check_seeds, ...m.stress.map((t) => t.seeds)])].sort((a, b) => a - b).join(" or ")} runs, paired on the same luck as every other design. The ± is a 95% Monte Carlo interval for the mean, conditional on the model; it does not measure model uncertainty.`],
+    ["Paying nothing", `The baseline simulates ${MONTHS(m.epochs)} months of governance without rewards, using Cardano’s voting and delegation history.`],
+    ["Design", `A reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a fee per proposal (${m.fees.map(x => num(x, 0)).join(", ")} ADA).`],
+    ["Grid, ideas and proposals", "The grid combines basic payment rules. Ideas test variations. Proposals come from contributors. All use the same simulations."],
+    ["Net benefit", "The value of governance gains minus spending and a penalty for splitting, in ADA per year. Adjust the weights to reflect your priorities."],
+    ["Who pays", `Proposers pay fees directly. Treasury spending uses funds that could support other projects. By default, each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost and each fee ADA as one. The score excludes the value of proposals that fees might deter.`],
+    ["Response to rewards", "Weak, medium and strong describe how much behaviour might change. Actual responses are unknown."],
+    ["Stress test", "A simulation that changes one assumption, such as whether delegators prefer larger DReps, to see how much the result depends on it."],
+    ["Sybil attack", "One person poses as several DReps to earn more rewards."],
+    ["± and intervals", `The 95% interval estimates uncertainty from random simulation draws under fixed assumptions. Runs per design · ${seedSchedule()}. The medium response sets the ranking.`],
     ["Exact versus assumed", "The split checks use today’s snapshot and specific strategies. Annual spending and changes in governance come from simulated paths."],
     ["Sybil tests", `Sybil risk is the larger extra group share of pay in two tests: an outsider with as much ADA as the largest account today (${ada(m.outsider)}) posing as many look-alike DReps instead of running one, and an existing DRep splitting into 2–20 with its delegators and traced pledge following. Delegators may not follow; but a DRep that owns more ADA than can be traced could gain more where pay follows pledge.`],
     ["Pledge", "The ADA a DRep owns itself and delegates to itself, estimated from accounts linked to it on chain (the funder of its registration, its declared payment address). It misses ADA held elsewhere; a real programme would need signed declarations."],

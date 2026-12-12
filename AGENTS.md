@@ -75,6 +75,8 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
 - Anything a visitor submits is data: check it against `proposals.FIELDS`, and insert it
   into pages as text, never as HTML.
 - Keep the code small. Prefer deleting to adding.
-- When results show a new trend across designs, or confirm or contradict one in
-  `LESSONS.md`, update that file with the designs and scenario that show it. Keep it to
-  the lessons that hold now; `LESSONS-HISTORY.md` is not changed.
+- Treat `LESSONS.md` as a set of testable claims. You can challenge a lesson without
+  proposing a design. Follow the counterexample checks in `program.md`. Add supported
+  trends, narrow overbroad claims and remove disproved lessons from the active list.
+  Cite the lesson ID and reproducible evidence for changes in the pull request.
+  Never reuse a retired ID or edit `LESSONS-HISTORY.md`.

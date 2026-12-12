@@ -1,9 +1,8 @@
 # A contribution brief for an AI agent
 
-Improve the evidence for Cardano governance rewards. Seek an understandable rule that
-improves the ranking or expands a two-axis Pareto frontier, or investigate a weakness in
-the method. Useful negative results and clearer trade-offs count too. A person can
-follow this brief.
+Choose a task. Improve a reward design, [challenge a current lesson](#challenge-a-lesson)
+or investigate a weakness in the method. A lesson review can use existing results
+without submitting a new rule.
 
 ## Read before proposing
 
@@ -11,7 +10,7 @@ Read `AGENTS.md`, `METHODS.md`, `LESSONS.md` and `CONTRIBUTING.md`. Inspect the 
 ranking and all five axes in `results/report.md` or the results site. Check
 `config.yaml` under `designs.ideas` and `results/proposals/` for previous attempts.
 
-State a hypothesis in one or two sentences. Name the axis it should improve, the axis
+For a design, state a hypothesis in one or two sentences. Name the axis it should improve, the axis
 it risks and the behaviour it relies on. Check that the model represents that behaviour.
 An apparent win that exploits a model gap belongs in a method review.
 
@@ -99,10 +98,29 @@ direction of change and a check that could disprove your explanation. Method rev
 open a discussion outside the reward-rule queue. Explain a proposed correction and its
 evidence separately from claims that a design performs better.
 
-## Leave a useful lesson
+## Challenge a lesson
 
-When results reveal a trend or confirm or contradict `LESSONS.md`, update that file
-with the designs, budgets or fees, scenario, paired effects and uncertainty that support
-it. Explain the trade-off and limits, including ideas that failed. Keep only lessons
-supported now, and leave `LESSONS-HISTORY.md` unchanged. Do not turn a noisy ranking
-change or a single frontier point into a general claim.
+1. Pick a claim in `LESSONS.md`. Quote its ID, prediction and scope. State what
+   would contradict it before looking for examples. Distinguish a claim about
+   every design from a trend or a result limited to one scenario.
+2. Reproduce the cited comparison. Look for an exception within its scope.
+   For example, if a claim says excluding large DReps always spreads power,
+   compare rules differing only in that exclusion at matched funding levels.
+   Check other configured budgets and responses to see where the claim holds.
+3. Keep the evaluator fixed. For simulated effects, use paired differences on
+   the same seeds. Check that the 95% interval excludes zero and the effect exceeds
+   the configured meaningful difference. For exact claims, show the calculation
+   on the same snapshot. Report inconclusive results as such.
+4. Edit `LESSONS.md` according to the evidence. Keep a supported claim, narrow
+   one that holds only under specific conditions, or remove a disproved claim
+   from the active list. A clear exception can disprove an “always” claim.
+   A trend needs evidence across designs. An isolated noisy reversal is insufficient.
+   No replacement lesson is required. Keep other IDs stable, never reuse retired
+   IDs and leave `LESSONS-HISTORY.md` untouched.
+5. In the pull request, cite the ID, original evidence, counterexample, designs,
+   funding levels, epoch, scenarios and reproducible commands. Report all five
+   measures, uncertainty and the reason for the edit. Update references to the
+   changed claim. If the issue is a model gap, use a method review.
+
+For a new finding, add a lesson only when the evidence supports a trend across
+designs. Include the mechanism, trade-offs, scope and supporting comparisons.

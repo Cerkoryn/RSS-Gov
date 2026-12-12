@@ -16,9 +16,10 @@ Every lesson of earlier rounds, with how it was found, is in `LESSONS-HISTORY.md
   and that is larger than the axis's `meaningful` difference in `config.yaml`.
 - **Why**: the mechanism in the model behind it (`METHODS.md`). A lesson that rests on an
   assumed reaction says so.
-- **Keep it current.** Rewrite a lesson when the evidence changes; delete one that no
-  longer holds and say so in the next one that replaces it. Lessons are numbered C1, C2,
-  … and a number is not reused. `LESSONS-HISTORY.md` is not changed.
+- **Keep it current.** [Test a lesson against counterexamples](program.md#challenge-a-lesson).
+  Narrow claims that hold only in some cases. Remove disproved lessons even if there
+  is no replacement. Cite the ID and evidence in the pull request. Keep the remaining
+  IDs stable and never reuse a retired ID. Leave `LESSONS-HISTORY.md` unchanged.
 
 ## The runs
 

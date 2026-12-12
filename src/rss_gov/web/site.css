@@ -51,7 +51,6 @@ nav.site a.page { display: inline-flex; align-items: center; color: var(--ink-2)
 nav.site a.page:hover, nav.site a[aria-current].page { color: var(--c1); }
 nav.site a[aria-current].page { border-color: currentColor; font-weight: 630; }
 nav.site .spacer { flex: 1; }
-nav.site a.primary { margin-left: 12px; padding: 9px 16px; gap: 12px; border-radius: 8px; }
 .icon-btn { width: 36px; height: 36px; display: inline-grid; place-items: center; background: none; border: 0; border-radius: 8px; cursor: pointer; color: var(--ink-2); padding: 0; }
 .icon-btn:hover { background: var(--wash); }
 .icon-btn svg { width: 20px; height: 20px; }
@@ -60,11 +59,9 @@ nav.site a.primary { margin-left: 12px; padding: 9px 16px; gap: 12px; border-rad
   nav.site .inner { flex-wrap: wrap; padding-top: 10px; gap: 3px; }
   nav.site .brand { margin-right: 0; font-size: 18px; gap: 5px; }
   .logo { width: 29px; height: 29px; }
-  nav.site a.primary { padding: 7px 11px; margin-left: 4px; gap: 6px; font-size: 13px; }
   .nav-pages { order: 1; width: 100%; gap: 24px; }
   nav.site a.page { height: 42px; font-size: 13px; }
 }
-@media (max-width: 370px) { #source { display: none; } }
 
 /* ---------- hero ---------- */
 .hero { padding: 40px 0 12px; }
@@ -72,10 +69,6 @@ nav.site a.primary { margin-left: 12px; padding: 9px 16px; gap: 12px; border-rad
 .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 11px;
   border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ring); background: var(--surface); color: var(--ink-2); white-space: nowrap; text-decoration: none; }
-.meta a.badge { white-space: normal; border-radius: 14px; }
-a.badge:hover { box-shadow: inset 0 0 0 1px var(--ring-2); color: var(--ink); }
-.badge .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.badge.good { color: var(--good-text); background: var(--good-bg-2); }
 .badge.bad { color: var(--bad-text); background: var(--bad-bg-2); }
 
 /* ---------- sections ---------- */
@@ -531,8 +524,9 @@ select { cursor: pointer; }
 .phases li::before { counter-increment: phases; content: "PHASE 0" counter(phases); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 650; }
 .phases li[aria-current]::before { color: var(--c1); content: "PHASE 01  ·  CURRENT"; }
 .phases h3 { color: var(--ink); margin-block: 8px; }
-#agent-brief { font-size: 14px; line-height: 1.65; background: var(--page); padding: 14px; resize: vertical; }
-#agent label { display: block; margin: 18px 0 6px; font-weight: 600; font-size: 13px; }
+#lessons { margin-block: 12px; scroll-margin-top: 80px; }
+#lessons button { padding: 6px 10px; font-weight: 550; }
+#agent-brief { display: block; font-size: 14px; line-height: 1.65; background: var(--page); padding: 14px; resize: vertical; }
 #agent .actions, #method-actions { margin-bottom: 12px; }
 #agent-docs { font-size: 14px; margin-left: 8px; }
 #agent, #method-review .card { padding: 26px; }
@@ -584,6 +578,9 @@ select { cursor: pointer; }
   #guide-btn { grid-column: 1/-1; font-size: 12px; }
   .plot-key { gap: 6px 13px; font-size: 11.5px; padding: 0; }
   #filters > * { max-width: 100%; }
+  #lessons { width: 100%; grid-auto-columns: minmax(0, 1fr); }
+  #lessons button { font-size: 12px; padding-inline: 3px; }
+  #agent-docs { margin-left: 0; }
   #inspector, #agent, #method-review .card { padding: 16px; }
   #snapshot dt { gap: 5px; }
   .phases { grid-template-columns: 1fr; }

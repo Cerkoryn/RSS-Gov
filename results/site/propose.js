@@ -17,9 +17,25 @@ const isDefault = (f) => {
 // Contribution links follow the repository configured for this copy of the site.
 function contributions() {
   const brief = $("#agent-brief");
+  const status = $("#brief-status");
+  const tasks = {
+    agent: "Propose a reward rule that could improve net benefit or extend a two-axis Pareto frontier. Compare all designs and unpaid governance under the same assumptions. Report all five measures, paired intervals and trade-offs. Avoid tuning to noise. Add supported lessons, narrow overbroad claims or remove disproved ones. Flag model gaps for method review.",
+    lessons: "Try to disprove a lesson in LESSONS.md. Cite its ID and scope. Reproduce the evidence and search for counterexamples under the same assumptions. Check paired 95% intervals and meaningful differences, or verify exact calculations. Narrow an overbroad claim or remove a disproved lesson. Document all five measures and reproducible steps in the pull request. Leave inconclusive claims and LESSONS-HISTORY.md unchanged."
+  };
+  function selectTask(task) {
+    for (const b of $("#lessons").children) b.setAttribute("aria-pressed", b.value === task);
+    brief.value = `Work in ${REPO || "the RSS-Gov repository"}\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n${tasks[task]}`;
+    status.textContent = "";
+  }
+  for (const b of $("#lessons").children) b.addEventListener("click", () => {
+    selectTask(b.value);
+    history.replaceState(null, "", "#" + b.value);
+  });
+  selectTask(location.hash === "#lessons" ? "lessons" : "agent");
+  addEventListener("hashchange", () => {
+    if (location.hash === "#lessons" || location.hash === "#agent") selectTask(location.hash.slice(1));
+  });
   if (REPO) {
-    brief.value = brief.value.replace("the RSS-Gov repository", REPO)
-      .replace("Read AGENTS.md and program.md", `Read AGENTS.md and ${REPO}/blob/main/program.md`);
     const docs = (host, links) => {
       host.textContent = "";
       for (const [label, path] of links) {
@@ -27,22 +43,20 @@ function contributions() {
         h("a", { href: `${REPO}/${path}`, target: "_blank", rel: "noopener" }, host, label);
       }
     };
-    docs($("#agent-docs"), [["Agent instructions", "blob/main/program.md"], ["Repository", ""]]);
+    docs($("#agent-docs"), [["Agent instructions", "blob/main/program.md"], ["Current lessons", "blob/main/LESSONS.md"], ["Repository", ""]]);
     docs($("#building-docs"), [["program.md", "blob/main/program.md"], ["CONTRIBUTING.md", "blob/main/CONTRIBUTING.md"]]);
-    docs($("#lesson-docs"), [["Read current lessons", "blob/main/LESSONS.md"]]);
     h("a", { className: "button primary", href: `${REPO}/issues/new?template=method.yml`, target: "_blank", rel: "noopener" }, $("#method-actions"), "Open a method review");
   } else {
     $("#agent-docs").textContent = "Read program.md in your RSS-Gov checkout. This copy has no repository configured.";
   }
   $("#copy-brief").addEventListener("click", async () => {
-    const status = $("#brief-status");
     try {
       await navigator.clipboard.writeText(brief.value);
-      status.textContent = "Brief copied. Paste it into your AI agent.";
+      status.textContent = "Brief copied.";
     } catch (_) {
       brief.focus();
       brief.select();
-      status.textContent = "Copying is blocked here. The brief is selected so you can copy it manually.";
+      status.textContent = "Copy the selected text manually.";
     }
   });
 }
@@ -180,7 +194,7 @@ function changed() {
   const p = payload();
   shownAt(p.fee_ada);
   $("#plain").textContent = Checks.sentence(previewed(p), D.meta.period);
-  $("#budget-note").textContent = p.fee_ada ? "It runs at every fee; shown at:" : "It runs at every budget; shown at:";
+  $("#budget-note").textContent = p.fee_ada ? "Preview fee" : "Preview budget";
   $("#yaml").textContent = yaml(p);
   clearTimeout(previewTimer);
   previewSerial++;
@@ -279,25 +293,25 @@ function renderChecks(r) {
     h("p", { className: "status err" }, host, r.error);
     return;
   }
-  if (!r.pilot_testable) h("span", { className: "badge" }, badges, "Needs another hard fork");
+  if (!r.pilot_testable) h("span", { className: "badge" }, badges, "Hard fork required");
   if (r.same_as) h("span", { className: "badge bad" }, badges, "Already listed as " + r.same_as);
   const c = r.checks;
   const kpis = h("div", { className: "kpis" }, host);
   const kpi = (label, value) => { const k = h("div", { className: "kpi" }, kpis); h("div", { className: "k" }, k, label); h("div", { className: "v" }, k, value); };
   kpi("DReps paid today", num(c.paid_dreps, 0));
   kpi(c.fee_share ? "Expected annual fee funding" : "Annual funding ceiling", ada(c.annual_budget_ceiling_ada) + " ADA");
-  kpi("Today's spend at a yearly pace", ada(c.annual_snapshot_cost_ada) + " ADA");
+  kpi("Annualised payouts", ada(c.annual_snapshot_cost_ada) + " ADA");
   kpi("Largest award per epoch", c.max_award === null ? "–" : ada(c.max_award) + " ADA");
   const points = (q) => num(q * 100, 1) + " pp";
   kpi("Group split exposure", c.splits_computed ? points(c.split_gain) : "Not computed");
-  h("p", { className: "small" }, host, "Today's spend applies the snapshot allocation for a year. Simulated yearly expense depends on changing participation, delegation and actions.");
+  h("p", { className: "small" }, host, "Simulated costs can change as voting and delegation change.");
   if (!c.splits_computed) {
     const run = h("button", { type: "button", className: "ghost" }, host, "Run all split checks");
     run.addEventListener("click", () => runSplits(r, run));
-    h("p", { className: "small" }, host, "Checks every incumbent at 2, 5, 10 and 20 equal identities, with full voting on both sides. The full search runs when requested.");
-  } else h("p", { className: "small" }, host, `The largest group gain in these tests is ${num(c.split_gain * 100, 1)} percentage points of total pay. The ranking prices this exposure assuming full voting and equal cooperation from delegators.`);
+    h("p", { className: "small" }, host, "Test whether splitting into multiple DReps increases rewards.");
+  } else h("p", { className: "small" }, host, `The largest group gain was ${num(c.split_gain * 100, 1)} percentage points of total pay, assuming full voting and cooperating delegators.`);
   const more = h("details", { className: "more" }, host);
-  h("summary", {}, more, "More exact checks");
+  h("summary", {}, more, "Payout and split details");
   const dl = h("dl", { className: "facts" }, more);
   const row = (k, v) => { h("dt", {}, dl, k); h("dd", {}, dl, v); };
   if (c.top10_award_share !== null) row("Share of DReps' pay that goes to the 10 best paid", pct(c.top10_award_share));
@@ -341,7 +355,7 @@ function actions() {
       if (bad) { e.preventDefault(); say(bad, "err"); return; }
       const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
       b.href = `${REPO}/issues/new?${q}`;
-      say("Press “Create” on GitHub to send it. The workflow checks and simulates the rule, then publishes its results automatically. Proposals over the daily limit wait for a maintainer.", "ok");
+      say("Select “Create” on GitHub to submit your rule for simulation and publication.", "ok");
     });
   }
   const dl = h("button", { className: "ghost", type: "button" }, host, "Download");
@@ -369,7 +383,7 @@ function say(message, kind = "") {
 function renderList(rows) {
   const host = $("#list");
   host.textContent = "";
-  if (!rows.length) { h("p", { className: "empty" }, host, "No proposals yet. Be the first."); return; }
+  if (!rows.length) { h("p", { className: "empty" }, host, "No published proposals yet."); return; }
   const table = h("table", {}, host);
   const head = h("tr", {}, h("thead", {}, table));
   for (const c of ["Proposal", "State"]) h("th", {}, head, c);
@@ -394,9 +408,8 @@ function renderList(rows) {
 function showList() {
   renderList(D.proposals || []);
   if (REPO) {
-    const note = h("p", { className: "small", style: "margin:12px 0 0" }, $("#list"), "Proposals still being simulated, or waiting because of the daily limit, are ");
-    h("a", { href: `${REPO}/issues?q=${encodeURIComponent("is:issue is:open label:proposal")}`, target: "_blank", rel: "noopener" }, note, "open on GitHub");
-    note.appendChild(document.createTextNode("."));
+    const note = h("p", { className: "small", style: "margin:12px 0 0" }, $("#list"));
+    h("a", { href: `${REPO}/issues?q=${encodeURIComponent("is:issue is:open label:proposal")}`, target: "_blank", rel: "noopener" }, note, "View pending proposals on GitHub");
   }
 }
 
@@ -405,19 +418,7 @@ function start() {
   buildForm();
   $("#budget").addEventListener("change", changed);
   presets();
-  const seeds = D.meta.scenario_seeds || {};
-  const label = { low: "weak", central: "medium", high: "strong" };
-  $("#runs").textContent = (D.meta.scenarios || ["low", "central", "high"])
-    .map((k) => `${num(seeds[k] ?? D.meta.seeds, 0)} ${label[k] || k}`).join(", ");
-  const diagnostic = Object.entries(seeds).filter(([k]) => !["low", "central", "high"].includes(k)).map(([, n]) => n);
-  $("#diagnostic-runs").textContent = diagnostic.length ? [...new Set(diagnostic)].sort((a, b) => a - b).join(" or ") : num(D.meta.check_seeds, 0);
-  const mode = $("#mode");
-  const badge = (text, cls = "") => h("span", { className: "badge " + cls }, mode, text);
-  if (REPO) {
-    badge("Submissions open through GitHub", "good");
-  } else {
-    badge("Offline copy — download your proposal");
-  }
+  if (!REPO) say("Offline copy. Download your proposal to submit it later.", "ok");
   actions();
   changed();
   showList();

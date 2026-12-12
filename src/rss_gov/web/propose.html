@@ -11,52 +11,50 @@
 <!--NAV-->
 <main>
   <header class="hero">
-    <div class="eyebrow">Phase 1 · Open research</div>
     <h1>Contribute</h1>
-    <p class="lead">Try a better reward rule, investigate a trade-off, or challenge the assumptions. Useful lessons count even when a design does not win.</p>
+    <p class="lead">Propose a reward rule, test a lesson or challenge the research method.</p>
     <div class="actions">
-      <a class="button primary" href="#agent">Work with an AI agent</a>
-      <a class="button ghost" href="#builder">Build a rule by hand</a>
+      <a class="button primary" href="#agent">Use an AI agent</a>
+      <a class="button ghost" href="#builder">Build a rule</a>
       <a class="button ghost" href="#method-review">Challenge the method</a>
     </div>
   </header>
 
   <section class="card" id="agent" aria-labelledby="agent-title">
-
-    <h2 id="agent-title">Give your AI agent a brief</h2>
-    <p>Copy this into an agent that can work with a GitHub repository. It can propose a rule, add a building block, or investigate an assumption.</p>
-    <label for="agent-brief">Your agent brief</label>
-    <textarea id="agent-brief" class="wide" rows="5" readonly>Work in the RSS-Gov repository. Read AGENTS.md and program.md, then METHODS.md and LESSONS.md. Propose a clear hypothesis to improve the ranking or expand a two-axis Pareto frontier. Compare against every design and unpaid governance in the same scenario, inspect all five axes and uncertainty, and avoid tuning to simulation noise. Follow program.md, report trade-offs and record supported lessons. Challenge suspected model gaps through a method review.</textarea>
+    <h2 id="agent-title">Give your AI agent a task</h2>
+    <div id="lessons" class="seg" role="group" aria-label="Agent task">
+      <button type="button" value="agent">Improve a design</button>
+      <button type="button" value="lessons">Challenge a lesson</button>
+    </div>
+    <textarea id="agent-brief" aria-label="Instructions for your AI agent" class="wide" rows="6" readonly></textarea>
     <div class="actions"><button class="button primary" id="copy-brief" type="button">Copy agent brief</button><span id="agent-docs"></span></div>
-
     <p class="status" id="brief-status" role="status"></p>
   </section>
 
   <section class="block" id="builder" aria-labelledby="builder-title">
     <div class="section-head"><h2 id="builder-title">Build a rule by hand</h2></div>
-    <p>Choose a starting rule and change its settings. The checks use today's snapshot. Submitting on GitHub starts a simulation at every budget or fee on the same terms as every other design.</p>
-    <div class="meta" id="mode"></div>
+    <p>Preview payouts using the current snapshot. Submit on GitHub to simulate the rule at every budget or fee.</p>
   <div class="form-grid">
     <section class="card" style="margin:0">
       <div class="form-step">
         <span class="n">1</span>
-        <div class="title-row"><h2>Start from any rule</h2><button class="info" type="button" aria-label="About starting points" data-info="Pick the closest rule, then change what you like.||Every design pays only for votes: Yes, No and Abstain alike."></button></div>
+        <div class="title-row"><h2>Choose a starting rule</h2><button class="info" type="button" aria-label="About starting points" data-info="Only explicit votes qualify. Yes, No and Abstain count equally."></button></div>
       </div>
       <select id="preset" class="wide" aria-label="Start from"></select>
 
       <div class="form-step">
         <span class="n">2</span>
-        <div class="title-row"><h2>Set the rule</h2><button class="info" type="button" aria-label="About the rule" data-info="The building blocks are the ones the grid combines: how the money is split, a minimum vote rate, skipping the largest DReps, paying only the next ones, and a share for delegators. The other groups are optional refinements; open one to change it.||The sentence on the right says the rule in plain words as you go. There is no budget to set: every rule runs at every budget, or at every fee if a fee pays it."></button></div>
+        <div class="title-row"><h2>Set the rule</h2><button class="info" type="button" aria-label="About the rule" data-info="Choose who qualifies and how to split rewards. Your proposal updates as you change settings."></button></div>
       </div>
       <form id="fields" onsubmit="return false"></form>
 
       <div class="form-step">
         <span class="n">3</span>
-        <div class="title-row"><h2>Explain the idea</h2><button class="info" type="button" aria-label="Why explain" data-info="Every design gives something up. Saying what you expect makes the result useful even if it fails.||Submitted on GitHub, the idea stays on your issue and the site links to it. The site names the design after its rule and you by your GitHub name; the name and handle here are for a file you download."></button></div>
+        <div class="title-row"><h2>Explain the idea</h2><button class="info" type="button" aria-label="Why explain" data-info="Explain the trade-off you expect. The site links to your GitHub issue and credits your GitHub account."></button></div>
       </div>
       <div class="text"><label for="m-name">Short name</label><input id="m-name" maxlength="60" placeholder="e.g. capped_with_delegator_floor"></div>
       <div class="text"><label for="m-hypothesis">What should it improve, and what does it give up?</label><textarea id="m-hypothesis" maxlength="2000" placeholder="e.g. A delegator floor should make splitting a large DRep costly, keeping the participation a cap buys without the Sybil risk."></textarea></div>
-      <div class="text"><label for="m-author">Your name or handle <span class="muted" style="font-weight:400">(optional; on GitHub your GitHub name is shown instead)</span></label><input id="m-author" maxlength="80"></div>
+      <div class="text"><label for="m-author">Your name or handle <span class="muted" style="font-weight:400">(optional, for downloads)</span></label><input id="m-author" maxlength="80"></div>
     </section>
 
     <aside class="sticky">
@@ -69,7 +67,7 @@
         <div class="actions" id="actions"></div>
         <div class="status" id="status"></div>
         <details class="more" style="margin-top:14px">
-          <summary>The proposal as a file (YAML)</summary>
+          <summary>Proposal file (YAML)</summary>
           <pre class="yaml" id="yaml"></pre>
         </details>
       </section>
@@ -80,7 +78,7 @@
 
   <section class="block" aria-labelledby="list-title">
     <div class="section-head">
-      <div class="title-row"><h2 id="list-title">Community proposals</h2><button class="info" type="button" aria-label="About this list" data-info="Every proposal is ranked on the results page with every other design, at every budget."></button></div>
+      <h2 id="list-title">Community proposals</h2>
     </div>
     <div class="card"><div class="tablewrap" id="list"></div></div>
   </section>
@@ -90,27 +88,19 @@
       <h2 id="how-title">What happens next</h2>
     </div>
     <div class="steps">
-      <div><h3>Instant checks</h3>The rule is applied to today's real DReps, right here in your browser to show who would be paid and how much. Request the full split search to see the largest extra share found in the tested cases. These are formula checks, not predictions of behavior.</div>
-      <div><h3>Simulation</h3>Your proposal opens as an issue on GitHub. GitHub's servers then run it at every budget, with <span id="runs">the configured scenario seed counts</span> runs, and <span id="diagnostic-runs">the configured diagnostic seed counts</span> under each single reaction and stress test, exactly like every other design, and add the result to this site. The site shows the rule, its numbers and your GitHub name, and links to your issue for the idea behind it. Automatic runs allow three proposals per person and twenty in total over 24 hours. Further proposals wait for a maintainer.</div>
-      <div><h3>Ranking</h3>After a successful simulation, the workflow publishes the results automatically. Your design is ranked with every other design by net benefit and listed here and on the results page with its numbers, whether it leads or not.</div>
-      <div><h3>New building blocks</h3>If the form cannot express your idea, open an issue describing the rule and the on-chain data it needs. Propose the new building block in a pull request. Follow <span id="building-docs"><code>program.md</code> and <code>CONTRIBUTING.md</code> in your checkout</span>.</div>
+      <div><h3>Preview</h3>Check who gets paid today and how much a group could gain by posing as several DReps.</div>
+      <div><h3>Submit</h3>Create the GitHub issue. Automatic runs allow three proposals per person and twenty overall in 24 hours. Others wait for review.</div>
+      <div><h3>Compare</h3>After simulation, the site publishes your rule, results and GitHub name alongside the other designs.</div>
+      <div><h3>Need a new setting?</h3>Open an issue describing the rule and the on-chain data it needs. See <span id="building-docs"><code>program.md</code> and <code>CONTRIBUTING.md</code></span>.</div>
     </div>
   </section>
   <section class="block" id="method-review" aria-labelledby="method-title">
     <div class="section-head"><h2 id="method-title">Challenge the method</h2></div>
     <div class="card">
-      <p>Question an assumption, calculation or interpretation. Identify the claim and data epoch, give a counterexample, say who is affected and what should change, and suggest a check that could disprove your explanation.</p>
-      <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">Read how it works</a></div>
-      <p class="small">A method review opens a discussion without entering the reward proposal queue.</p>
+      <p>Which assumption or calculation looks wrong? Give a counterexample and suggest a test. A review opens a discussion without submitting a reward rule.</p>
+      <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">How it works</a></div>
     </div>
   </section>
-
-  <section class="block" id="lessons" aria-labelledby="lessons-title">
-    <div class="section-head"><h2 id="lessons-title">Build on what we have learned</h2></div>
-    <p>Read the current lessons before trying an idea. Report all five axes and the uncertainty, including losses. A result that confirms a trade-off or rules out an idea can help the next contributor.</p>
-    <p id="lesson-docs">The current lessons are in <code>LESSONS.md</code> in your checkout. Record supported findings there with the designs and scenario that show them.</p>
-  </section>
-
 </main>
 <footer class="site"><div class="inner"></div></footer>
 <script src="data.js"></script>
