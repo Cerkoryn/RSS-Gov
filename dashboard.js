@@ -59,7 +59,7 @@ function words(s) {
 const signed = (v) => (v > 0.5 ? "+" : v < -0.5 ? "−" : "") + ada(Math.abs(v));
 const LOW = -3, HIGH = 3;
 const weight = (p) => (p <= LOW ? 0 : 2 ** p);
-const weightText = (p) => (p <= LOW ? "left out" : Math.abs(p) < 0.01 ? "starting weight" : `${num(weight(p), weight(p) < 1 ? 2 : 1)}× weight`);
+const weightText = (p) => (p <= LOW ? "left out" : `${num(weight(p), 2)}×`);
 const netValue = () => NET.value.map((v, i) => v * weight(state.rank.pos[i]));
 const netLoss = () => NET.sybil_loss * weight(state.rank.pos[3]);
 // ADA of cost one ADA paid out counts as: the treasury's share at the slider, a fee's as one
@@ -186,8 +186,8 @@ function visible() {
 }
 // Long lists show one page at a time. v = { page, per, sig }: a new order or a new set of
 // rows goes back to page 1; `focus` names a design whose page to show instead.
-function page(list, v, focus) {
-  const sig = list.map((s) => s.name).join("|");
+function page(list, v, focus, order = list) {
+  const sig = order.map((s) => s.name).join("|");
   if (sig !== v.sig) { v.sig = sig; v.page = 0; }
   const i = focus ? list.findIndex((s) => s.name === focus) : -1;
   if (i >= 0 && v.per) v.page = Math.floor(i / v.per);
@@ -405,8 +405,12 @@ function controls() {
   sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
   scoreLegend();
   const reaction = $("#scenario");
-  for (const s of D.meta.scenarios) h("option", { value: s }, reaction, SCEN_SHORT[s] || s);
-  reaction.value = state.scenario;
+  for (const s of D.meta.scenarios) {
+    const label = SCEN_SHORT[s] || s;
+    h("option", { value: s }, reaction, label);
+    const button = h("button", { type: "button", value: s }, $("#measure-response"), label);
+    button.addEventListener("click", () => { state.scenario = s; renderAll(); });
+  }
   reaction.onchange = () => { state.scenario = reaction.value; renderAll(); };
   $("#clear").onclick = () => {
     state.find = find.value = "";
@@ -426,31 +430,35 @@ function syncControls() {
   const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.best)
     + Object.values(state.kinds).filter(x => !x).length;
   $("#filter-n").textContent = active || "";
-  $("#reaction").hidden = state.view === "rank";
+  $("#reaction").hidden = state.view !== "frontier";
+  $("#scenario").value = state.scenario;
+  for (const b of $("#measure-response").children) b.setAttribute("aria-pressed", b.value === state.scenario);
   $("#view-frontier").hidden = $("#front-note").hidden = state.view !== "frontier";
   $("#view-rank").hidden = state.view !== "rank";
   $("#view-measures").hidden = state.view !== "measures";
 }
 
 // ---------- the ranking ----------
+function weakSummary() {
+  const designs = ranked().rows.filter(r => r.name !== null);
+  const count = key => designs.filter(r => r.floorState === key).length;
+  return `Weak response across all designs · ${count("below")} with large losses · ${count("overlap")} uncertain · ${count("above")} above the loss threshold.`;
+}
 function rankSide() {
   const side = $("#rank-side");
   side.textContent = "";
   const row = h("div", { className: "title-row" }, side);
   h("h3", {}, row, "Your priorities");
-  info(row, [
-    "Net benefit is what a design's gains are worth, minus what it costs, in ADA a year. The sliders let you choose how much each gain is worth.",
-    `At the starting weights, 1 point of participation is worth ${ada(NET.value[0] / 100)} ADA a year, 1 more DRep holding over 67% of the power ${ada(NET.value[1])}, and 1 point of pledge backing ${ada(NET.value[2] / 100)}. A third of the way right doubles a measure's weight and all the way makes it 8 times as much; left does the reverse, and all the way left leaves it out.`,
-    "Sybil risk counts the extra pay a splitting group could receive as lost, on top of cost. The group includes the DRep and any delegators that follow; the operator’s own gain is shown separately in the details.",
-    `Treasury money: each ADA paid from the treasury counts as ${num(NET.treasury, 2)} ADA of cost to begin with, and each ADA from a proposer fee as one. Money from the treasury could have paid for something else. A fee is a price paid by those who choose to propose, and the fees here are about what an action costs its voters in effort. ${num(NET.treasury, 2)} is the premium Norway's official cost-benefit guidance puts on public money.`,
-  ]);
-  h("p", { className: "small", style: "margin:2px 0 12px" }, side, "Slide right to count a measure for more, left for less. The ranking follows.");
+  info(row, () => [
+    `At 1×, a percentage point of participation is worth ${ada(NET.value[0] / 100)} ADA a year, an extra DRep at the 67% threshold ${ada(NET.value[1])} ADA and a point of pledge backing ${ada(NET.value[2] / 100)} ADA.`,
+    "Sybil risk penalises extra rewards a group could earn by splitting into several identities.",
+    "Treasury money sets how much each ADA from the treasury costs relative to one ADA from proposer fees. This affects the ranking but leaves the weak-response loss test unchanged.",
+    weakSummary(),
+  ], "How ranking weights work");
+  h("p", { className: "small" }, side, "Move right to give a measure more weight.");
   NET.gains.forEach((a, i) => weightSlider(side, AX[a].family, i));
   weightSlider(side, "Sybil risk", 3);
-  h("p", { className: "small" }, side, "The penalty counts extra group receipts under tested splits with full voting and cooperation. The likelihood of splitting, personal profit and social harm are separate questions.");
   treasurySlider(side);
-  h("p", { id: "weak-summary", className: "small warning-summary", "aria-live": "polite" }, side);
-  h("p", { className: "small" }, side, "Weak-loss warnings use a paired 95% Monte Carlo interval in plain ADA. An interval crossing the loss line is uncertain. They update with the gain and Sybil sliders; treasury weighting does not change them.");
   const reset = h("button", { className: "ghost small-btn", type: "button" }, side, "Reset weights");
   reset.addEventListener("click", () => { state.rank.pos = [0, 0, 0, 0]; state.rank.treasury = NET.treasury; rankSide(); renderAll(); });
 }
@@ -458,13 +466,10 @@ function rankSide() {
 function treasurySlider(side) {
   const box = h("label", { className: "rank-slider" }, side);
   h("span", { className: "what" }, box, "Treasury money");
-  const say = (v) => `1 ADA counts as ${num(v, 2)}`;
+  const say = (v) => `${num(v, 2)}× fees`;
   const out = h("output", {}, box, say(state.rank.treasury));
   const input = h("input", { type: "range", min: 0.5, max: 2.5, step: 0.05, value: state.rank.treasury }, box);
   input.addEventListener("input", () => { state.rank.treasury = +input.value; out.textContent = say(+input.value); renderAll(); });
-  const ends = h("span", { className: "ends", "aria-hidden": "true" }, box);
-  h("span", {}, ends, "← cheaper than fees");
-  h("span", {}, ends, "dearer than fees →");
 }
 function weightSlider(side, label, i) {
   const box = h("label", { className: "rank-slider" }, side);
@@ -472,9 +477,6 @@ function weightSlider(side, label, i) {
   const out = h("output", {}, box, weightText(state.rank.pos[i]));
   const input = h("input", { type: "range", min: LOW, max: HIGH, step: 0.25, value: state.rank.pos[i] }, box);
   input.addEventListener("input", () => { state.rank.pos[i] = +input.value; out.textContent = weightText(+input.value); renderAll(); });
-  const ends = h("span", { className: "ends", "aria-hidden": "true" }, box);
-  h("span", {}, ends, "← less important");
-  h("span", {}, ends, "more important →");
 }
 function rankRows() {
   const keep = new Set(visible().map((s) => s.name));
@@ -624,10 +626,10 @@ function rankChart(rows) {
 }
 
 // ---------- each measure: the same designs, as a chart or a table ----------
-function sortValue(s, key) {
+function sortValue(s, key, scenario) {
   if (key === "name") return title(s).toLowerCase();
   if (key === "net") return ranked().by[s.name].rank;
-  const q = val(s, key);
+  const q = val(s, key, scenario);
   return q === null ? null : AX[key].better === "higher" ? -q : q;
 }
 function annualCost(s, sc) {
@@ -642,20 +644,27 @@ const measureValue = (s, a, sc) => a.name === "annual_cost_ada" ? annualCost(s, 
 function measureView() {
   const v = state.cmp, chart = state.measureAs === "chart";
   const byName = (p, q) => title(p).localeCompare(title(q));
-  const all = [...visible()].sort((p, q) => {
-    const a = sortValue(p, v.sort), b = sortValue(q, v.sort);
+  // Sorting by a simulated measure can put different designs on the same page.
+  // Use the same page number and cover every response's rows on its scales.
+  const designs = visible();
+  const scenarios = AX[v.sort] && !AX[v.sort].exact ? D.meta.scenarios : [state.scenario];
+  const orders = scenarios.map(sc => [...designs].sort((p, q) => {
+    const a = sortValue(p, v.sort, sc), b = sortValue(q, v.sort, sc);
     if (a === null || b === null) return (a === null) - (b === null) || byName(p, q);
     return (a < b ? -1 : a > b ? 1 : 0) * v.dir || byName(p, q);
-  });
-  const list = page(all, v, state.focusRow);
+  }));
+  const all = orders[scenarios.indexOf(state.scenario)];
+  const list = page(all, v, state.focusRow, orders[0]);
   $("#measure-count").textContent = shown(v, list.length, all.length);
   pager($("#measure-pager"), all.length, v, measureView, $("#ranking"));
   const host = $(chart ? "#measure-chart" : "#measure-table");
   for (const id of ["#measure-chart", "#measure-table"]) { $(id).textContent = ""; $(id).hidden = $(id) !== host; }
   $("#score-legend").hidden = !chart;
   if (!all.length) { h("p", { className: "empty" }, host, "No design matches the filters above."); return; }
-  if (chart) scorecard(host, list);
-  else measureTable(host, list);
+  if (!chart) return measureTable(host, list);
+  const start = v.page * v.per;
+  const scaleRows = new Set(orders.flatMap(rows => rows.slice(start, start + list.length)));
+  scorecard(host, list, scaleRows);
 }
 function measureTable(host, list) {
   const v = state.cmp;
@@ -724,18 +733,17 @@ function hbar(x0, x1, y, hgt, r = 4) {
   return `M${x0},${top} H${end} Q${x1},${top} ${x1},${top + r} V${bot - r} Q${x1},${bot} ${end},${bot} H${x0} Z`;
 }
 function domainFor(a, list) {
-  const i = IX[a.name], vals = [0];
+  const i = IX[a.name];
+  let lo = 0, hi = 0;
   for (const s of list) {
-    const q = s.results[state.scenario];
-    if (!q) continue;
-    const value = val(s, a.name);
-    vals.push(value);
-    if (a.exact) continue;
-    if (q.c && q.c[i]) vals.push(value - q.c[i], value + q.c[i]);
-    for (const sc of D.meta.scenarios) { const w = val(s, a.name, sc); if (w !== null) vals.push(w); }
+    for (const sc of D.meta.scenarios) {
+      const value = val(s, a.name, sc);
+      if (value == null) continue;
+      const ci = a.exact ? 0 : s.results[sc]?.c?.[i] ?? 0;
+      lo = Math.min(lo, (value - ci) * a.factor);
+      hi = Math.max(hi, (value + ci) * a.factor);
+    }
   }
-  const scaled = vals.map((w) => w * a.factor);
-  let lo = Math.min(...scaled), hi = Math.max(...scaled);
   // at least ten meaningful changes wide, so a change too small to matter never fills a panel
   const short = 10 * a.threshold - (hi - lo);
   if (short > 0) {
@@ -755,9 +763,10 @@ function twoLines(str, n, tail) {
   let cut = str.lastIndexOf(" ", n);
   if (cut < n / 2) cut = n;
   const rest = str.slice(cut).trim(), room = n - tail.length - 3;
+  if (room < 2) return [str.slice(0, n - 1).trimEnd() + "…", "", tail];
   return [str.slice(0, cut), (rest.length > room ? rest.slice(0, room - 1).trimEnd() + "…" : rest) + " · ", tail];
 }
-function scorecard(host, list) {
+function scorecard(host, list, scaleRows) {
   const W = host.clientWidth, wide = W >= 940, by = ranked().by;
   const rowH = 40, top = 46, bottom = 30, gap = 28, lx = 34;
   const labelW = wide ? Math.min(290, W * 0.25) : Math.min(200, W * 0.5);
@@ -772,7 +781,7 @@ function scorecard(host, list) {
       if (!wide) svg.style.marginBottom = "18px";
     }
     const x0 = wide ? labelW + i * (pw + gap) : labelW + 4, labels = !wide || i === 0;
-    const dom = domainFor(a, list), x = scale(dom.lo, dom.hi, x0, x0 + pw);
+    const dom = domainFor(a, scaleRows), x = scale(dom.lo, dom.hi, x0, x0 + pw);
     const g = el("g", {}, svg);
     text(g, x0, 14, a.short, { class: "ink", "font-weight": 650, "font-size": 13 });
     text(g, x0, 30, `${a.change} · ${a.better === "higher" ? "↑" : "↓"} better`, { style: "font-size:10.5px" });
@@ -1265,8 +1274,6 @@ function glossary() {
 function renderAll() {
   syncControls();
   outreach();
-  const warnings = ranked().rows.filter((r) => r.name !== null);
-  $("#weak-summary").textContent = ["below", "overlap", "above"].map((key) => `${warnings.filter((r) => r.floorState === key).length} ${key === "below" ? "below" : key === "overlap" ? "overlapping" : "above"} the weak-loss line`).join(" · ");
   if (state.selected) detail();
   if (state.view === "rank") {
     const rows = rankRows();
