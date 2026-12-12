@@ -1,90 +1,108 @@
-# Proposing a rule or a building block: a brief for an AI agent
+# A contribution brief for an AI agent
 
-You are adding to a ranked list of reward rules for Cardano governance. Every design is a
-rule and a budget, every rule runs at every budget, and every design gets the same runs.
-The evaluator is fixed. Your job is to add ideas that someone could understand from one
-sentence and run on mainnet, and to say what each one trades off. A person can follow
-this brief too.
+Improve the evidence for Cardano governance rewards. Seek an understandable rule that
+improves the ranking or expands a two-axis Pareto frontier, or investigate a weakness in
+the method. Useful negative results and clearer trade-offs count too. A person can
+follow this brief.
 
-## First, read
+## Read before proposing
 
-1. `LESSONS.md`: what holds so far, and the designs that show it.
-2. `METHODS.md`, *The building blocks*: the grid of blocks, the ideas already listed and
-   every setting the rules can use.
-3. `results/report.md`, or the results site: the ranking, and each design's effect on
-   every axis with each reaction alone.
-4. `config.yaml` under `designs.ideas`, and `results/proposals/`: what has been tried.
+Read `AGENTS.md`, `METHODS.md`, `LESSONS.md` and `CONTRIBUTING.md`. Inspect the current
+ranking and all five axes in `results/report.md` or the results site. Check
+`config.yaml` under `designs.ideas` and `results/proposals/` for previous attempts.
 
-Then form a hypothesis in one or two sentences, naming the axis it should move and the
-axis it risks. Example: "A cap keeps the participation gain of proportional pay but
-invites the largest DReps to split; a floor of 50 delegators per DRep should make
-splitting costly without losing participation."
+State a hypothesis in one or two sentences. Name the axis it should improve, the axis
+it risks and the behaviour it relies on. Check that the model represents that behaviour.
+An apparent win that exploits a model gap belongs in a method review.
 
-## A rule from the settings there are
+## Define the comparison
 
-If the settings can express it, propose it as a rule. No code is needed.
+Every design is a rule at one budget or fee. Every rule runs at every configured budget
+or fee, with the same scenario, seeds and programme as its competitors.
+
+For the ranking, report the net benefit under the stated values and scenario, together
+with paired differences and intervals. Do not change the evaluator to make an idea win.
+
+For a two-axis Pareto frontier, name both axes and their preferred directions. Compare
+with every design at every budget or fee, including unpaid governance, in the same
+scenario and programme. A design dominates another only when it is no worse on either
+selected axis and strictly better on at least one. A frontier design has no dominating
+competitor in that complete comparison. Beating one selected rule does not establish a
+frontier improvement. State whether the new design adds a trade-off point or dominates
+an existing frontier point.
+
+Inspect all five axes even when targeting two. Participation, decentralisation and
+pledge backing prefer higher values. Cost and split exposure prefer lower values.
+A two-axis frontier can conceal losses on the other three and need not improve net
+benefit. Report those losses and whether the result persists across the configured
+response scenarios, single-reaction diagnostics and stress tests.
+
+Use paired differences with intervals and the configured `meaningful` differences.
+A point estimate on the frontier is not proof of a reliable improvement when the
+uncertainty allows a reversal. Intervals describe simulation noise, not uncertainty in
+behavioural assumptions. Do not tune many settings to the fixed seeds, select a lucky
+scenario or give a favourite extra runs. A small lead after many tries is not a finding.
+
+## Propose a rule using existing settings
+
+If the form can express the idea, no code is needed. For example
 
 ```yaml
-name: capped_floor_50          # unique, descriptive
-hypothesis: A floor of 50 delegators makes splitting costly without losing participation.
-alpha: 1.0                     # weight = counted voting power ** alpha
-cap_ada: 20000000              # counted voting power is at most this
+name: capped_floor_50
+hypothesis: A delegator floor may reduce splitting while retaining participation.
+alpha: 1.0
+cap_ada: 20000000
 min_delegators: 50
 ```
 
-The fields are those of the Propose page (`proposals.FIELDS`); a rule sets no budget, and
-no fee (`fee_ada: true` only says a fee pays it). It does set its own pledge leverage, if it
-uses one (`pledge_leverage: 5` counts voting power up to 5 times the pledge). Run `rss-gov
-submit your.yaml`, which checks it and refuses a rule that is already listed, then `rss-gov
-run`, which simulates it at every budget (or every fee), and `rss-gov report`. Or open a
-proposal issue with the YAML, and GitHub runs it.
+Use the fields in `proposals.FIELDS`. Set no budget. `fee_ada: true` selects fee funding
+rather than a particular fee. Run `rss-gov submit your.yaml`, `rss-gov run` and
+`rss-gov report` to check and evaluate locally. Duplicate rules are refused.
 
-## A new building block
+To publish, use the site's builder and create the filled-in GitHub proposal issue.
+The proposal issue form adds the `proposal` label. `.github/workflows/proposal.yml`
+checks it, runs the simulations, commits the results and publishes the site without a
+merge approval. It comments on the issue and closes it after success. Automatic runs
+allow three proposals per author and twenty total over 24 hours. Beyond those limits,
+a proposal waits for a maintainer. A local submission alone does not publish anything.
 
-If no setting can express the idea, add one, as a pull request. It needs all of these:
+## Add a building block
 
-- **The formula** in `src/rss_gov/mechanisms.py`: a new field on `Scheme` that defaults to
-  off. It reads only what `Round` provides, pays nothing to a DRep that has not voted, and
-  states what it needs on chain in `feasibility()`. With every reaction switched off a
-  paid rule must still equal paying nothing.
-- **The words** in `designs.sentence`, so that a rule using it still reads as one
-  sentence, and the same in `web/checks.js` (`sentence`, and `weights`/`allocate` if it
-  changes who is paid). The tests keep the two equal.
-- **The form**: a field in `proposals.FIELDS`, with its range and a plain label.
-- **One idea that uses it**, under `designs.ideas` in `config.yaml`: usually one block
-  changed in a grid rule (`base`), so that what the block does on its own is plain. It
-  stays listed whether or not it does well; a dead end is a result.
-- **Tests** in `tests/test_mechanisms.py`, and `METHODS.md` updated to describe it.
-- Bump `mechanisms.RULES_VERSION` only if the change alters what an existing setting does;
-  that runs every design again.
+If existing settings cannot express the idea, first open an issue describing the rule
+and the on-chain data it needs, then propose a pull request.
 
-`AGENTS.md` has the rules every change follows.
+- Add a field to `Scheme` in `src/rss_gov/mechanisms.py`, defaulting to off. Read only
+  what `Round` provides, reward only explicit votes and state on-chain requirements in
+  `feasibility()`. Preserve the unpaid equivalence required by `AGENTS.md`.
+- Add its plain sentence in `designs.sentence` and mirror it in `web/checks.js`.
+  Mirror `weights` and `allocate` there if allocation changes.
+- Add a field in `proposals.FIELDS` with a range and plain label.
+- Add an idea under `designs.ideas` in `config.yaml`, preferably changing one block in
+  an existing rule so its effect is clear. Keep distinct dead ends listed too.
+- Add meaningful mechanism tests and update `METHODS.md` to match the code.
+- Bump `mechanisms.RULES_VERSION` only when existing settings change behaviour.
 
-## What you may not change
+Run `pytest -q`, `ruff check .` and `ruff format --check .`. Report the changes,
+verification and remaining uncertainty. Say whether deployment needs data unavailable
+on chain today or a hard fork.
 
-`model.py`, `calibrate.py`, `experiment.py`, `ranking.py`, `metrics.py`, `static.py`, the
-axes, scenarios, assumptions, ranking values or tolerances in `config.yaml`, the seeds,
-or anything under `results/` by hand. If you believe the evaluator is wrong, say so in the
-pull request or an issue, with the argument; a person decides.
+## Keep evaluation fixed
 
-## Standards
+For a design contribution, do not change `model.py`, `calibrate.py`, `experiment.py`,
+`ranking.py`, `metrics.py`, `static.py`, or the axes, scenarios, assumptions, ranking
+values, seeds or tolerances in `config.yaml`. Do not edit generated results by hand.
+Follow `AGENTS.md` for required changes that support a new block.
 
-- Do not claim an effect smaller than its interval, or smaller than the axis's
-  `meaningful` difference.
-- Report every axis a design moves, including the ones it makes worse.
-- Do not propose a design only because it ranks well. Say what behaviour it relies on, and
-  check that the model has that behaviour (`METHODS.md`, *What is assumed*). A design
-  that wins by exploiting a gap in the model is a bug report, not a result.
-- Say whether a design needs anything not on chain today, or a hard fork.
-- Every design is ranked on the same seeds, so many tries will find some that the seeds
-  happen to favour. A small lead is not a finding; do not tune settings to climb the list.
-- When a result shows a new trend, or confirms or contradicts one in `LESSONS.md`, update
-  that file.
+If the evaluator seems wrong, use the [method review fields](.github/ISSUE_TEMPLATE/method.yml).
+Identify the claim and data epoch, counterexample, affected stakeholders, predicted
+direction of change and a check that could disprove your explanation. Method reviews
+open a discussion outside the reward-rule queue. Explain a proposed correction and its
+evidence separately from claims that a design performs better.
 
+## Leave a useful lesson
 
-## Challenging the method
-
-Use the same [method review fields](.github/ISSUE_TEMPLATE/method.yml) as other
-contributors. State the claim and epoch, a counterexample, affected stakeholders,
-the predicted direction of change and a check that could disprove the explanation.
-A methodological challenge belongs outside the simulated reward-rule list.
+When results reveal a trend or confirm or contradict `LESSONS.md`, update that file
+with the designs, budgets or fees, scenario, paired effects and uncertainty that support
+it. Explain the trade-off and limits, including ideas that failed. Keep only lessons
+supported now, and leave `LESSONS-HISTORY.md` unchanged. Do not turn a noisy ranking
+change or a single frontier point into a general claim.

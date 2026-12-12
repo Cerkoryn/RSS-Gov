@@ -1,6 +1,6 @@
 """Write the results site: results/site/, a folder of static pages.
 
-    index.html     every design ranked, what each one does and what it would take
+    index.html     Pareto frontiers, five measures and the adjustable ranking
     methods.html   how it works: METHODS.md rendered, so the site never disagrees with it
     propose.html   a form for proposing a rule
     data.js        every number the pages show
@@ -31,6 +31,8 @@ PAGES = [
     "site.css",
     "common.js",
     "dashboard.js",
+    "frontier.js",
+    "inter-LICENSE.txt",
     "propose.js",
     "checks.js",
     "ranking.js",
@@ -320,7 +322,10 @@ def methods(path="METHODS.md"):
 def _put(path, text):
     """Replace a file in one step, so no reader ever sees half of it."""
     part = path.with_name(path.name + ".part")
-    part.write_text(text)
+    if isinstance(text, bytes):
+        part.write_bytes(text)
+    else:
+        part.write_text(text)
     os.replace(part, path)
 
 
@@ -355,11 +360,15 @@ def write(study, folder=None):
     # Each page asks for its scripts and styles by content hash, so a browser or a cache
     # (GitHub Pages keeps files for ten minutes) never mixes a new page with an old file.
     versions = {name: _version(text) for name, text in files.items()}
+    nav = (WEB / "nav.html").read_text()
     for name, page in pages.items():
+        current = f'href="{name}"'
+        page = page.replace("<!--NAV-->", nav.replace(current, current + ' aria-current="page"'))
         files[name] = ASSET.sub(
             lambda m: f'{m[1]}="{m[2]}?v={versions[m[2]]}"' if m[2] in versions else m[0], page
         )
     files[".nojekyll"] = ""  # GitHub Pages: serve the files as they are
     for name, text in files.items():
         _put(folder / name, text)
+    _put(folder / "inter-latin.woff2", (WEB / "inter-latin.woff2").read_bytes())
     return folder

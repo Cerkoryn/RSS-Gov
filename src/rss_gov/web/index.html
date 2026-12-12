@@ -9,23 +9,123 @@
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
-<nav class="site" aria-label="Site">
-  <div class="inner">
-    <a class="brand" href="index.html"><span class="logo" aria-hidden="true">R</span><span class="word">RSS-Gov</span></a>
-    <a class="page" href="index.html" aria-current="page">Results</a>
-    <a class="page" href="methods.html"><span class="long">How it works</span><span class="short">Method</span></a>
-    <a class="page" href="propose.html"><span class="long">Propose a rule</span><span class="short">Propose</span></a>
-    <span class="spacer"></span>
-    <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
-  </div>
-</nav>
+<!--NAV-->
 <main>
-  <header class="hero">
-    <h1>What happens if DReps are paid to vote?</h1>
-    <p class="lead">Compare reward rules with paying nothing. The model learns from unpaid governance. How people respond to rewards is still an open question.</p>
-    <div class="meta" id="meta"></div>
+  <header class="hero research">
+    <canvas id="wave" width="1500" height="560" aria-hidden="true"></canvas>
+    <a class="eyebrow phase" href="#roadmap">Phase 1 <span></span> Design exploration</a>
+    <h1>What if Cardano paid DReps?</h1>
+    <p class="lead">Explore simulations of rewards for Cardano’s delegated representatives. See how assumptions about voters and delegators change the results.</p>
+    <div id="meta"></div>
   </header>
   <div id="banner"></div>
+
+  <section id="ranking" class="explorer" aria-label="Compare reward designs">
+    <div class="toolbar">
+      <div id="view" role="group" aria-label="Comparison view">
+        <button type="button" data-v="frontier"><span data-icon="frontier"></span>Pareto frontier</button>
+        <button type="button" data-v="measures"><span data-icon="measures"></span>Each measure</button>
+        <button type="button" data-v="rank"><span data-icon="rank"></span>Net benefit</button>
+      </div>
+      <div class="control-group">
+        <label id="reaction"><span>Assumed response</span><select id="scenario" aria-label="Assumed response to pay"></select></label>
+        <button class="ghost" id="filters-btn" aria-expanded="false" aria-controls="filters" type="button"><span data-icon="filter"></span>Filters<span id="filter-n"></span></button>
+      </div>
+    </div>
+    <div class="control-group" id="filters" hidden>
+      <input type="search" id="find" placeholder="Find a design…" aria-label="Find a design">
+      <select id="budget" aria-label="Budget"></select>
+      <span class="control-group" id="kinds"></span>
+      <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best net benefit per rule</button>
+      <button class="link-btn" id="clear" type="button">Reset filters</button>
+    </div>
+    <div id="view-frontier">
+      <div class="plot">
+        <div class="axes">
+          <label>X<select id="axis-x" aria-label="Horizontal measure"></select></label>
+          <button class="icon-btn" type="button" id="swap" aria-label="Swap measures" title="Swap measures"><span data-icon="swap"></span></button>
+          <label>Y<select id="axis-y" aria-label="Vertical measure"></select></label>
+          <button type="button" class="link-btn" id="guide-btn" aria-expanded="false" aria-controls="guide"><span data-icon="help"></span>How to read</button>
+        </div>
+        <div id="guide" class="small" hidden>
+          <p>Each dot is one rule at one budget or fee. The diamond is unpaid governance. Select a dot to check what improves and what gets worse. Use the arrows to step through the frontier.</p>
+          <p>A design is on the Pareto frontier if no other option does at least as well on both measures and better on one. Filters recalculate the frontier for the visible designs plus unpaid governance. Lines connect tested points only. If dots overlap, use the list in the selected design to inspect nearby options.</p>
+          <p>Changes are measured against an unpaid simulation with the same random events. Responses to rewards are assumptions. The 95% intervals show simulation noise. Small gaps can disappear on another run. <a href="methods.html#reading-the-frontier">Read the method</a></p>
+        </div>
+        <div id="scatter"></div>
+        <div class="plot-key">
+          <span><i class="key-line"></i>Frontier <b id="edge-count"></b></span>
+          <span><i class="key-dot"></i>Other designs</span>
+          <span><i class="key-zero"></i>Unpaid</span>
+          <button class="link-btn" type="button" id="extent" hidden></button>
+        </div>
+      </div>
+      <aside id="inspector" aria-label="Design on the chart">
+        <div class="inspect-head">
+          <span id="point-status"></span>
+          <div class="control-group">
+            <button type="button" id="previous" class="icon-btn" aria-label="Previous frontier option"><span data-icon="left"></span></button>
+            <span id="position"></span>
+            <button type="button" id="next" class="icon-btn" aria-label="Next frontier option"><span data-icon="right"></span></button>
+          </div>
+        </div>
+        <div id="snapshot" aria-live="polite"></div>
+        <select id="coincident" aria-label="Designs overlapping this point" hidden></select>
+        <button class="primary" id="view-details" type="button">View design details <span data-icon="arrow"></span></button>
+      </aside>
+    </div>
+    <div id="front-note">
+      <p id="interpretation"></p>
+      <div id="progress"></div>
+    </div>
+    <div id="view-rank" hidden>
+      <p class="sub">Net benefit puts an ADA value on gains in voting, decentralisation and pledge backing, then subtracts spending and a penalty for splitting. Paying nothing scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
+      <p class="small">Ranks use medium reactions with paid outreach. Adjust the weights to explore your priorities. Filters hide rows without changing ranks.</p>
+      <div class="lead-grid">
+        <div>
+          <details class="more" id="sensitivity">
+            <summary>What if the gains were worth more or less?</summary>
+            <div id="rank-chart"></div>
+          </details>
+          <div class="table-tools"><label class="small"><input type="checkbox" id="show-capture"> Show concentration and split risks</label><span class="small count-note" id="rank-count"></span></div>
+          <div id="rank-list"></div>
+          <div class="pager" id="rank-pager"></div>
+        </div>
+        <aside class="side">
+          <details id="weights" class="coverage" open>
+            <summary>Adjust ranking weights</summary>
+            <div id="rank-side"></div>
+          </details>
+        </aside>
+      </div>
+    </div>
+    <div id="view-measures" hidden>
+      <p class="sub">Compare each design with the unpaid simulation. Select a row for the full rule. Ranks always use medium reactions and the weights under Net benefit.</p>
+      <div class="table-tools">
+        <label class="control-group"><span class="label">Sort by</span><select id="measure-sort"></select></label>
+        <span class="seg" id="measure-as" role="group" aria-label="Show as">
+          <button type="button" data-m="chart">Chart</button>
+          <button type="button" data-m="table">Table</button>
+        </span>
+        <span class="small count-note" id="measure-count"></span>
+      </div>
+      <div class="legend" id="score-legend"></div>
+      <div id="measure-chart"></div>
+      <div class="tablewrap" id="measure-table"></div>
+      <div class="pager" id="measure-pager"></div>
+    </div>
+  </section>
+
+  <section class="block" id="scoring" aria-labelledby="measures-title">
+    <div class="section-head">
+      <div class="title-row">
+        <h2 id="measures-title">The five measures</h2>
+        <button class="info" type="button" aria-label="Mainnet versus simulated values" data-info="The numbers below describe the mainnet snapshot.||Designs are compared with a simulation of the next year with no rewards (see the first three cards), not with mainnet directly. That way both sides of every comparison come from the same model."></button>
+      </div>
+      <p>These are mainnet values at the study snapshot. To isolate a rule’s effect, the simulations compare paid and unpaid governance under the same conditions. <a href="methods.html#how-the-five-measures-are-taken">How each is calculated</a></p>
+    </div>
+    <div class="measures" id="measures"></div>
+  </section>
 
   <section class="block" id="outreach" aria-labelledby="outreach-title" hidden>
     <h2 id="outreach-title">Does paid outreach change who leads?</h2>
@@ -58,74 +158,14 @@
     </details>
   </section>
 
-  <section class="block" id="ranking" aria-labelledby="ranking-title">
-    <div class="section-head title-row">
-      <h2 id="ranking-title">Default ranking with paid outreach</h2>
-      <button class="info" type="button" aria-label="About the ranking" data-info="A design is a rule and a budget. Every rule is simulated at every budget, on the same random runs, so all of them are compared on the same footing.||Net benefit is what a design's gains are worth, minus its cost and the extra pay a splitting group could receive, including accompanying delegators, in ADA a year. What a gain is worth is a judgement; set it yourself with the sliders.||The filters only hide rows: a design's rank is always among all designs. “Best budget of each rule” keeps one row per rule.||Click a design to read it in plain words, with what it would take to run and how it does under each reaction and stress test."></button>
-    </div>
-    <p class="small">The default uses medium reactions. The sliders change both comparisons. Pledge-sensitive results remain provisional because credited pledge can diverge from the balance of the owner's accounts.</p>
-    <div class="card">
-      <div class="card-head">
-        <div class="control-group">
-          <input type="search" id="find" placeholder="Find a design: pledge, delegators, skip…" aria-label="Find a design" style="min-width:16em">
-          <select id="budget" aria-label="Budget"></select>
-        </div>
-        <span class="seg" id="view" role="group" aria-label="View">
-          <button type="button" data-v="rank">Net benefit</button>
-          <button type="button" data-v="measures">Each measure</button>
-        </span>
-      </div>
-      <div class="card-head">
-        <div class="control-group">
-          <span class="control-group" id="kinds"></span>
-          <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best budget of each rule</button>
-        </div>
-      </div>
-      <div id="view-rank">
-        <div class="lead-grid">
-          <div>
-            <div id="rank-chart"></div>
-            <div class="table-tools"><span class="small count-note" id="rank-count"></span></div>
-            <div id="rank-list"></div>
-            <div class="pager" id="rank-pager"></div>
-          </div>
-          <aside class="side"><div class="coverage" id="rank-side"></div></aside>
-        </div>
-      </div>
-      <div id="view-measures" hidden>
-        <div class="table-tools">
-          <span class="control-group"><span class="label">Reaction to rewards</span><span class="seg" id="scenario" role="group" aria-label="Reaction to rewards"></span></span>
-          <label class="control-group"><span class="label">Sort by</span><select id="measure-sort"></select></label>
-          <span class="seg" id="measure-as" role="group" aria-label="Show as">
-            <button type="button" data-m="chart">Chart</button>
-            <button type="button" data-m="table">Table</button>
-          </span>
-          <span class="small count-note" id="measure-count"></span>
-        </div>
-        <div class="legend" id="score-legend"></div>
-        <div id="measure-chart"></div>
-        <div class="tablewrap" id="measure-table"></div>
-        <div class="pager" id="measure-pager"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" aria-labelledby="measures-title">
-    <div class="section-head">
-      <div class="title-row">
-        <h2 id="measures-title">How designs are scored</h2>
-        <button class="info" type="button" aria-label="Mainnet versus simulated values" data-info="The big numbers are measured on Cardano mainnet today.||Designs are compared with a simulation of the next year with no rewards (the value in each card's i), not with mainnet directly. That way both sides of every comparison come from the same model."></button>
-      </div>
-      <p>Five measures, shown here as they stand on Cardano mainnet today.</p>
-    </div>
-    <div class="measures" id="measures"></div>
-  </section>
-
   <section class="block" id="deeper" aria-labelledby="deeper-title">
     <div class="section-head">
-      <h2 id="deeper-title">Behind the numbers</h2>
+      <h2 id="deeper-title">What if people react differently?</h2>
+      <p>History tells us how people behaved without rewards. We assume DReps might vote more, use rewards for outreach or pledge more ADA. Delegators might move for a higher return. The model tests each reaction separately and together. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
+      <div id="validation-status" class="meta"></div>
     </div>
-    <div class="card">
+    <details id="diagnostics" class="more card">
+      <summary>Explore response tests, model checks and glossary</summary>
       <div class="tabs" role="tablist" id="tabs">
         <button role="tab" type="button" data-tab="assumptions">What drives each result</button>
         <button role="tab" type="button" data-tab="model">Model check</button>
@@ -148,14 +188,28 @@
           <span><svg width="16" height="8"><line x1="1" y1="4" x2="15" y2="4" stroke="var(--c1)" stroke-width="2" stroke-linecap="round"/></svg>model average</span>
           <span><svg width="16" height="10"><rect x="0" y="0" width="16" height="10" rx="2" fill="var(--c1)" opacity="0.14"/></svg>95% of model runs</span>
         </div>
-        <div id="bands" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px"></div>
+        <div id="bands" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px"></div>
         <details class="more" style="margin-top:14px"><summary>Every check, in numbers</summary><div class="tablewrap" id="checks"></div></details>
       </div>
       <div class="tabpanel" role="tabpanel" data-panel="glossary" hidden>
         <dl class="glossary" id="glossary"></dl>
         <p class="small"><a href="methods.html">The full methodology</a> · <a href="propose.html">Propose a rule of your own</a></p>
       </div>
+    </details>
+  </section>
+  <section class="block" id="roadmap" aria-labelledby="roadmap-title">
+    <div class="section-head">
+      <h2 id="roadmap-title">Research roadmap</h2>
+      <p>We’re collecting ideas now. Later stages depend on the evidence and on separate governance decisions.</p>
     </div>
+    <ol class="phases">
+      <li aria-current="step"><h3>Explore designs</h3>Simulate many ideas on the same terms. Identify trade-offs, challenge assumptions and document what fails.</li>
+      <li><h3>Stress-test a shortlist</h3>Test promising rules under a wider range of behaviours, budgets and conditions. Check which gains hold up.</li>
+      <li><h3>Consider a pilot</h3>DReps could vote on a treasury withdrawal for a limited mainnet trial. A multisig could distribute rewards so researchers could measure real responses.</li>
+      <li><h3>Review protocol changes</h3>If a pilot supports the findings, the community could consider a hard fork to make rewards part of the protocol.</li>
+    </ol>
+    <p class="small">The simulations assume direct deposits to reward accounts. A multisig pilot would need its own payout and cost estimates. <a href="methods.html#tier-c-measuring-real-reactions">How a trial could measure behaviour</a></p>
+    <div class="actions"><a class="primary" href="propose.html">Contribute an idea <span data-icon="arrow"></span></a><a class="button" href="propose.html#method-review">Challenge the method</a></div>
   </section>
 </main>
 <footer class="site"><div class="inner"></div></footer>
@@ -172,6 +226,7 @@
 <script src="common.js"></script>
 <script src="checks.js"></script>
 <script src="ranking.js"></script>
+<script src="frontier.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

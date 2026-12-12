@@ -21,6 +21,7 @@ class Element {
   set textContent(v) { this._text = String(v); this.children = []; }
   get textContent() { return this._text + this.children.map(c => c.textContent).join(' '); }
   appendChild(c) { this.children.push(c); return c; }
+  replaceChildren() { this.textContent = ''; }
   setAttribute(k, v) { this[k] = v; }
   addEventListener(k, f) { this.events[k] = f; }
 }
@@ -62,14 +63,30 @@ const RSS = { designs: [s], axes: names.map(name => ({name, short: name, family:
 };
 const ctx = vm.createContext({document, window:{RSS}, addEventListener() {},
   Checks:{sentence(){return 'Rule';},notes(){return [];}}, console, assert});
-for (const name of ['common.js','ranking.js','dashboard.js']) {
+for (const name of ['common.js','ranking.js','frontier.js','dashboard.js']) {
   let src = fs.readFileSync(WEB + '/' + name,'utf8');
   if (name === 'common.js') src = src.split('\nsetupTheme();')[0];
   if (name === 'dashboard.js') src = src.split('\nhero();')[0];
   vm.runInContext(src, ctx);
 }
 vm.runInContext(`
-state.tab = 'glossary'; rankSide(); state.selected = 'test'; renderAll();
+// The earlier frontier includes unpaid and earlier submissions. An exact tie
+// should not count as progress, even if a different design achieves it.
+const older = {name:'old', submitted:'2026-12-10T00:00:00Z'};
+const newer = {name:'new', submitted:'2026-12-11T00:00:00Z'};
+D.proposals = [newer, older];
+plot.before = newer.submitted;
+const points = [{x:0,y:0}, {x:2,y:2,design:{proposal:older}},
+  {x:2,y:2,design:{proposal:newer}}, {x:3,y:3,design:{proposal:newer}}];
+const edge = list => pareto(list, false, true);
+const beforeSubmission = progress(points, edge(points), edge);
+assert.deepEqual(beforeSubmission.map(p => p.x), [0,2]);
+assert($('#progress').textContent.includes('1 new frontier point'));
+// Use paired means, even when the short display series was rounded.
+DES[0].results.central.d[3] = 99.9;
+assert.equal(val(DES[0], 'annual_cost_ada'), 100);
+assert.equal(val(DES[0], 'participation', 'low'), 0.52);
+state.tab = 'glossary'; state.view = 'rank'; rankSide(); state.selected = 'test'; renderAll();
 assert.equal(ranked().by.test.floorState, 'below');
 assert($('#rank-list').textContent.includes('Newcomer stress: 71%'));
 assert($('#rank-list').textContent.includes('DRep top ten: 56%'));

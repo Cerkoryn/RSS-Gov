@@ -102,6 +102,12 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert data["meta"]["epochs_per_year"] == model.EPOCHS_PER_YEAR
     folder = website.write(study)
     assert (folder / "index.html").exists() and (folder / "data.js").exists()
+    for page in ("index.html", "methods.html", "propose.html"):
+        content = (folder / page).read_text()
+        assert "<!--NAV-->" not in content
+        assert f'href="{page}" aria-current="page"' in content
+    assert (folder / "inter-latin.woff2").read_bytes().startswith(b"wOF2")
+    assert 'src="frontier.js?v=' in (folder / "index.html").read_text()
     text = report.write(study).read_text()
     assert "## Ranking by net benefit" in text and "## Every idea at every budget" in text
 

@@ -82,14 +82,17 @@ building blocks, ideas and budgets, and the validation tolerances.
 
 The results site in `results/site/` has three pages:
 
-- **Results**: every design ranked by net benefit, with weights anyone can change, and
-  each design's effect on every axis. A design opens on its rule written out as a
-  sentence, what it would take to run on mainnet, the same rule at every budget, which
-  reactions its gains rest on, the stress tests and the check against history.
-- **How it works**: `METHODS.md`, starting with a plain-language summary.
-- **Propose a rule**: a form built from the same building blocks that writes the rule
-  out as it is built, offers full splitting checks on demand (computed in the browser) and
-  submits it for simulation. Every proposal is listed with its results.
+- **Results** opens on the two-measure Pareto frontier. Choose any two measures,
+  change the assumed response and inspect all five outcomes for a point. Filters
+  recalculate the frontier against the visible designs and paying nothing. Once
+  proposals arrive, compare against the frontier before a submission under the
+  same method. **Each measure** compares designs side by side. **Net benefit**
+  ranks all designs using adjustable values. Open a design for its rule, other
+  funding levels, feasibility, uncertainty and stress tests.
+- **How it works** starts with a voter guide and links to the full calculations,
+  evidence and assumptions in [METHODS.md](METHODS.md).
+- **Contribute** provides an agent brief, a rule builder with browser-based split
+  checks, a community proposal list and a separate path for method reviews.
 
 The site is published on GitHub Pages from the `gh-pages` branch (see "How the site is
 published" in `CONTRIBUTING.md`). Locally, open `results/site/index.html` from disk.

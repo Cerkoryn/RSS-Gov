@@ -3,28 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Propose a reward rule</title>
-<meta name="description" content="Propose a reward rule for Cardano governance and have it simulated and ranked on the same footing as every other design.">
+<title>Contribute to RSS-Gov</title>
+<meta name="description" content="Improve Cardano governance reward designs with an AI agent, build a rule by hand, or challenge the method.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<nav class="site" aria-label="Site">
-  <div class="inner">
-    <a class="brand" href="index.html"><span class="logo" aria-hidden="true">R</span><span class="word">RSS-Gov</span></a>
-    <a class="page" href="index.html">Results</a>
-    <a class="page" href="methods.html"><span class="long">How it works</span><span class="short">Method</span></a>
-    <a class="page" href="propose.html" aria-current="page"><span class="long">Propose a rule</span><span class="short">Propose</span></a>
-    <span class="spacer"></span>
-    <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
-  </div>
-</nav>
+<!--NAV-->
 <main>
   <header class="hero">
-    <h1>Propose a reward rule</h1>
-    <p class="lead">Build your own rule from the same building blocks. It is simulated at every budget exactly like every other design and ranked with them, whether or not it beats them.</p>
-    <div class="meta" id="mode"></div>
+    <div class="eyebrow">Phase 1 · Open research</div>
+    <h1>Contribute</h1>
+    <p class="lead">Try a better reward rule, investigate a trade-off, or challenge the assumptions. Useful lessons count even when a design does not win.</p>
+    <div class="actions">
+      <a class="button primary" href="#agent">Work with an AI agent</a>
+      <a class="button ghost" href="#builder">Build a rule by hand</a>
+      <a class="button ghost" href="#method-review">Challenge the method</a>
+    </div>
   </header>
 
+  <section class="card" id="agent" aria-labelledby="agent-title">
+
+    <h2 id="agent-title">Give your AI agent a brief</h2>
+    <p>Copy this into an agent that can work with a GitHub repository. It can propose a rule, add a building block, or investigate an assumption.</p>
+    <label for="agent-brief">Your agent brief</label>
+    <textarea id="agent-brief" class="wide" rows="5" readonly>Work in the RSS-Gov repository. Read AGENTS.md and program.md, then METHODS.md and LESSONS.md. Propose a clear hypothesis to improve the ranking or expand a two-axis Pareto frontier. Compare against every design and unpaid governance in the same scenario, inspect all five axes and uncertainty, and avoid tuning to simulation noise. Follow program.md, report trade-offs and record supported lessons. Challenge suspected model gaps through a method review.</textarea>
+    <div class="actions"><button class="button primary" id="copy-brief" type="button">Copy agent brief</button><span id="agent-docs"></span></div>
+
+    <p class="status" id="brief-status" role="status"></p>
+  </section>
+
+  <section class="block" id="builder" aria-labelledby="builder-title">
+    <div class="section-head"><h2 id="builder-title">Build a rule by hand</h2></div>
+    <p>Choose a starting rule and change its settings. The checks use today's snapshot. Submitting on GitHub starts a simulation at every budget or fee on the same terms as every other design.</p>
+    <div class="meta" id="mode"></div>
   <div class="form-grid">
     <section class="card" style="margin:0">
       <div class="form-step">
@@ -65,6 +76,8 @@
     </aside>
   </div>
 
+  </section>
+
   <section class="block" aria-labelledby="list-title">
     <div class="section-head">
       <div class="title-row"><h2 id="list-title">Community proposals</h2><button class="info" type="button" aria-label="About this list" data-info="Every proposal is ranked on the results page with every other design, at every budget."></button></div>
@@ -77,12 +90,27 @@
       <h2 id="how-title">What happens next</h2>
     </div>
     <div class="steps">
-      <div><h3>Instant checks</h3>The rule is applied to today's real DReps, right here in your browser: who would be paid and how much. Request the full split search to see the largest extra share found in the tested cases. These are formula checks, not predictions of behavior.</div>
-      <div><h3>Simulation</h3>Your proposal opens as an issue on GitHub. GitHub's servers then run it at every budget, with <span id="runs">the configured scenario seed counts</span> runs, and <span id="diagnostic-runs">the configured diagnostic seed counts</span> under each single reaction and stress test, exactly like every other design, and add the result to this site. The site shows the rule, its numbers and your GitHub name, and links to your issue for the idea behind it. Each person can submit three proposals a day.</div>
-      <div><h3>Ranking</h3>Once merged, it is ranked with every other design by net benefit and listed here and on the results page with its numbers, whether it leads or not.</div>
-      <div><h3>Beyond this form</h3>An idea the form cannot express needs a new building block: propose one in a pull request, by hand or with an AI agent (see <code>program.md</code>). A doubt about the method itself is just as welcome: see <a href="methods.html">How it works</a> and <code>CONTRIBUTING.md</code>.</div>
+      <div><h3>Instant checks</h3>The rule is applied to today's real DReps, right here in your browser to show who would be paid and how much. Request the full split search to see the largest extra share found in the tested cases. These are formula checks, not predictions of behavior.</div>
+      <div><h3>Simulation</h3>Your proposal opens as an issue on GitHub. GitHub's servers then run it at every budget, with <span id="runs">the configured scenario seed counts</span> runs, and <span id="diagnostic-runs">the configured diagnostic seed counts</span> under each single reaction and stress test, exactly like every other design, and add the result to this site. The site shows the rule, its numbers and your GitHub name, and links to your issue for the idea behind it. Automatic runs allow three proposals per person and twenty in total over 24 hours. Further proposals wait for a maintainer.</div>
+      <div><h3>Ranking</h3>After a successful simulation, the workflow publishes the results automatically. Your design is ranked with every other design by net benefit and listed here and on the results page with its numbers, whether it leads or not.</div>
+      <div><h3>New building blocks</h3>If the form cannot express your idea, open an issue describing the rule and the on-chain data it needs. Propose the new building block in a pull request. Follow <span id="building-docs"><code>program.md</code> and <code>CONTRIBUTING.md</code> in your checkout</span>.</div>
     </div>
   </section>
+  <section class="block" id="method-review" aria-labelledby="method-title">
+    <div class="section-head"><h2 id="method-title">Challenge the method</h2></div>
+    <div class="card">
+      <p>Question an assumption, calculation or interpretation. Identify the claim and data epoch, give a counterexample, say who is affected and what should change, and suggest a check that could disprove your explanation.</p>
+      <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">Read how it works</a></div>
+      <p class="small">A method review opens a discussion without entering the reward proposal queue.</p>
+    </div>
+  </section>
+
+  <section class="block" id="lessons" aria-labelledby="lessons-title">
+    <div class="section-head"><h2 id="lessons-title">Build on what we have learned</h2></div>
+    <p>Read the current lessons before trying an idea. Report all five axes and the uncertainty, including losses. A result that confirms a trade-off or rules out an idea can help the next contributor.</p>
+    <p id="lesson-docs">The current lessons are in <code>LESSONS.md</code> in your checkout. Record supported findings there with the designs and scenario that show them.</p>
+  </section>
+
 </main>
 <footer class="site"><div class="inner"></div></footer>
 <script src="data.js"></script>

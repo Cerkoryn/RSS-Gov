@@ -1,21 +1,25 @@
+import json
 import math
 from pathlib import Path
 import re
+import shutil
+import subprocess
 
 import numpy as np
+import pytest
 
 from rss_gov import designs, experiment, website
 
 
 def test_every_page_and_asset_ships_with_the_package():
-    for name in [*website.PAGES, "methods.html"]:
+    for name in [*website.PAGES, "methods.html", "nav.html", "inter-latin.woff2"]:
         assert (website.WEB / name).exists(), name
     page = (website.WEB / "methods.html").read_text()
     assert all(page.count(mark) == 1 for mark in ("<!--TOC-->", "<!--METHODS-->", "<!--EDIT-->"))
 
 
 def test_pages_load_only_local_files():
-    for name in ("index.html", "methods.html", "propose.html"):
+    for name in ("index.html", "methods.html", "propose.html", "nav.html"):
         page = (website.WEB / name).read_text()
         sources = re.findall(r'(?:src|href)="([^"#]+)"', page)
         assert sources and all("//" not in s for s in sources), (name, sources)
@@ -77,3 +81,30 @@ def test_the_top_up_diagram_quotes_the_scenarios_in_config_yaml():
     floor = [f"{s['pledge_min_return']:.0%}" for s in (low, central, high)]
     assert f"{floor[0]}, {floor[1]} or" in svg and f"{floor[2]} of the ADA added" in svg
     assert central["pledge_response"] == 0.25 and "a quarter" in svg
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_frontier_matches_pairwise_dominance_in_all_directions():
+    """Keep ties, including with unpaid. Never let missing results count as zero."""
+    points = [(0, 0), (0, 0), (1, -1), (1, -1), (2, -2), (1, -2), (-1, 1), (-2, 2)]
+    directions = [(x, y) for x in (-1, 1) for y in (-1, 1)]
+    script = f"""
+        const pareto = require({json.dumps(str(website.WEB / "frontier.js"))});
+        const points = {json.dumps(points)}.map(([x, y], id) => ({{ x, y, id }}));
+        points.push({{ x: null, y: 5 }}, {{ x: 5, y: NaN }});
+        const results = {json.dumps(directions)}.map(([x, y]) =>
+          pareto(points, x > 0, y > 0).map(p => p.id));
+        console.log(JSON.stringify(results));
+    """
+    output = json.loads(subprocess.check_output(["node", "-e", script]))
+    for (dx, dy), result in zip(directions, output, strict=True):
+        expected = [
+            i
+            for i, (x, y) in enumerate(points)
+            if not any(
+                (u, v) != (x, y) and dx * (u - x) >= 0 and dy * (v - y) >= 0 for u, v in points
+            )
+        ]
+        assert sorted(result) == expected
+        xs = [points[i][0] for i in result]
+        assert xs == sorted(xs)

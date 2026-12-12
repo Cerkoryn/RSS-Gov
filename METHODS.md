@@ -1,84 +1,80 @@
-# Methods
+# How RSS-Gov works
 
-What RSS-Gov claims, what it does not, and how each number is produced. The first section
-is a plain-language summary; the rest is the detail behind it.
+What could Cardano gain by paying delegated representatives (DReps) and the people
+who delegate to them? We compare each reward design with a simulated year of unpaid
+governance. Phase 1 is a search for ideas worth testing further.
 
 ## In short
 
-**The question.** DReps, and the people who delegate to them, could be paid for taking
-part in governance: from Cardano's treasury, or by a *proposer fee*: part of each
-governance action's deposit kept instead of returned. There are many ways to do that, and
-each one buys something and risks something. RSS-Gov measures what each way of paying does, on five things that
-matter, and ranks the designs by one score whose judgements are stated and can be changed
-by anyone, so that the choice between them can be made in the open.
+A **rule** says who qualifies and how to divide the rewards. A **design** pairs
+that rule with a yearly treasury budget or a fee kept from each governance proposal.
+Each rule runs at every applicable funding level. Only explicit votes qualify.
+Yes, No and Abstain count equally. The model cannot tell whether a vote was wise.
 
-**The five things measured.** For every reward rule:
+**What we know.** Cardano’s history shows how often unpaid DReps vote, when
+they stop and how delegation moves. We fit the unpaid model to that history and
+[check it against eight past periods](#validation-gate). We can also apply a proposed
+formula to the starting snapshot to see who would get paid.
 
-1. *Participation*: how much of all delegated ADA ends up casting a vote.
-2. *Decentralisation*: how many DReps it takes to hold over 67% of the voting power. More
-   is better: power is spread wider.
-3. *Skin in the game*: how much of the ADA delegated to DReps is their own, their *pledge*,
-   so that those who decide also bear the consequences.
-4. *Cost*: how much ADA a year the rewards cost, whoever pays it.
-5. *Sybil risk*: how much of the pay someone gains by pretending to be several DReps
-   (a Sybil attack). Lower is better.
+**What we assume.** The history contains no DRep rewards. We test weak, medium
+and strong [responses to pay](#what-is-assumed-four-response-channels). DReps might
+vote more, spend rewards on outreach or increase their own stake. Delegators might
+move to earn more. Fees might deter proposals. If publicity draws people to DReps
+who already earn the most, a rule can increase voting and concentrate power at
+the same time.
 
-**Only votes are paid.** Every rule pays for explicit votes (Yes, No and Abstain alike).
-Nothing is paid for just being registered or holding delegation.
+**How to read a result.** Each paid run shares random events with an unpaid run.
+We average the differences. A rise from 20% to 23% is **+3 percentage points** (pp).
+The 95% interval describes variation from random simulation draws. It cannot tell
+you how likely people are to react as assumed. Check whether a gain survives a
+weaker response and what it costs on the other measures.
 
-**What is known and what is assumed.** Applying a rule to today's snapshot gives its
-current recipients, payout and the extra share found in specific splitting tests.
-Annual expense comes from simulated paths. It depends on who qualifies, how much of
-the budget is spent, delivery costs and, for fees, how many proposals arrive.
-History covers only unpaid governance.
+### The five measures at a glance
 
-- It builds a model of governance *without* rewards from the chain's history: how often
-  each DRep votes and when it stops, how delegators move, how DReps come and go. It then
-  checks how closely it reproduces 40 epochs from each of eight past dates. The check
-  compares the average absolute error with a limit for each measure. These periods
-  overlap, and we use today's account mix to reconstruct earlier populations.
+| Measure | What counts | Better |
+|---|---|---|
+| Participation | Share of all delegated ADA represented by an explicit vote, averaged over closing actions | Higher |
+| Decentralisation | Fewest DReps who together hold over 67% of voting power. Multiple identities could share an owner. | Higher |
+| Skin in the game | Share of delegation backed by each DRep’s own ADA. We estimate ownership from linked accounts, so this measure is provisional. | Higher |
+| Cost | Annual payouts plus delivery costs, whether paid by the treasury or by proposers | Lower |
+| Sybil risk | Largest extra share of all pay that a group could receive by splitting into several identities in the snapshot tests | Lower |
 
-- No DRep has been paid on mainnet, so that history says nothing about pay. It sets only the
-  world to compare with: what would happen if nothing were paid. A design is judged by how
-  far it moves that world, and the model check cannot say whether the reactions below are
-  right.
-- It adds four reactions to money, each switched on and off separately: DReps vote more,
-  delegators move towards paying DReps, DReps spend awards on attracting delegation, and
-  DReps add pledge when a rule rewards it. Each is tried at a low, a central and
-  a high strength. A result that only appears at high strength is a hope, not a finding.
-  A proposer fee is also assumed to put some proposals off, more the higher it is: no fee
-  has ever been charged, so nobody knows how many.
-- It runs every rule many times from the same starting point with the same luck, and
-  reports each result as a difference from paying nothing, with its uncertainty.
+The [calculation for each measure](#how-the-five-measures-are-taken) explains the
+denominators and time windows. Sybil risk measures an incentive. A group’s extra
+receipts can include money going to its delegators. The test estimates neither
+an operator’s personal profit nor the chance that anyone will split.
 
-*How a simulation works*, below, explains each step in plain terms, with diagrams.
+### Reading the frontier
 
-**What is compared.** Every design is a rule and a budget. Rules are built from a few
-plain building blocks: who qualifies, whether the largest DReps are left out, how the
-money is split, and how much of it goes to delegators. Every combination is run, beside
-one rule for every distinct idea tried so far (the published proposals, and dead ends kept so
-that the trade-off they make can be seen) and every rule people propose. Each rule runs at
-every budget from 1M to 20M ADA a year (a rule paid by a proposer fee at each of a few
-fees instead), on the same runs, so all are compared on the same footing.
+Pick two measures. A point is on the **Pareto frontier** if no other option does at
+least as well on both and strictly better on one. For example, a rule costing 1M ADA
+and raising participation by 3 points beats a 2M rule with the same gain on those
+two measures. A 2M rule gaining 4 points offers a trade-off. You still need to check
+the other designs, including paying nothing, to know whether either is on the frontier.
 
-**What comes out.** No rule wins on every count. Paying in proportion to voting power
-draws more votes but, if awards help DReps attract delegation, concentrates power. Paying
-everyone the same invites fake DReps. Caps and "skip the largest" invite large DReps to
-split themselves. Paying delegators moves delegation toward the DReps they are paid
-through, which spreads power or concentrates it depending on which DReps those are. Tying
-pay to pledge shows how little pledge stands behind today's votes. The results page ranks
-every design by *net benefit*: what its gains are worth, minus what it costs, in ADA a
-year, and shows what it does on each of the five beside it. What a gain is worth, and how
-much more an ADA from the treasury counts than one paid by proposers, are judgements, so
-the page shows the values it uses and lets anyone change them.
+The chart uses the paired estimates from the ranking, before weighting.
+The site keeps ten significant digits for these comparisons. Amounts that look identical after rounding can differ by a fraction of
+an ADA in delivery costs. Ties stay on the frontier together. Lines connect tested options and make no prediction about the
+space between them. Filters change the comparison set. Zooming only changes the
+visible range. Small differences, including ones below a meaningful change, can move
+the line. Check the intervals and all five measures before interpreting a lead.
 
-**What would settle it.** Only a real programme can measure how strongly people react. The
-last section describes how a programme could be set up to measure it.
+When dated community proposals are available, choose a submission to compare
+the current frontier with the one formed by the built-in designs and earlier
+submissions. Both use the current method, filters and scenario. A new point can
+extend the frontier without displacing another. This comparison isolates changes
+in the set of submissions and does not reconstruct past model versions.
 
-**How to take part.** Use “Propose a rule” to simulate a design on the same terms as the
-others. Use [Challenge the method](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml)
-to question an assumption, calculation or interpretation. That form opens a discussion
-without starting a simulation. New building blocks can be proposed by pull request.
+**Net benefit** answers a different question. How much are the three gains worth
+after paying the costs and allowing for splitting? The [ranking formula](#ranking-by-net-benefit-rankingpy)
+uses medium reactions and adjustable values in ADA. Changing the values reorders
+the designs without changing any simulation. The ranking always includes all
+designs, even when filters hide rows.
+
+[Challenge the method](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml)
+to question an assumption or calculation. A method review opens a discussion.
+A [reward proposal](https://cerkoryn.github.io/RSS-Gov/propose.html#builder) enters
+the simulation queue.
 
 ## Phase 1
 
@@ -460,9 +456,8 @@ Notes on the choices:
   out, whether it comes from a budget or from a proposer fee. Who pays is weighed in the
   ranking: an ADA from the treasury counts for more than one from a fee (*Ranking by net
   benefit*).
-- **Sybil resistance** is a measured quantity, not a pass/fail gate. Like cost, it is an
-  exact property of a rule and is traded off against the other axes with no limit of its
-  own; the ranking counts what splitting could take as lost.
+- **Sybil resistance** is a measured quantity, not a pass/fail gate. It comes from
+  fixed tests on the snapshot. The ranking counts what splitting could take as lost.
 
 Each axis has a `meaningful` difference in `config.yaml`: the smallest change worth acting
 on. A change smaller than that counts as "same as unpaid" even if it is statistically
@@ -1189,8 +1184,13 @@ used.
 
 ## Tier C: measuring real reactions
 
-Only a real programme can measure the responses the model has to assume. Each axis has a
-different status there:
+A possible pilot would need a separate treasury withdrawal vote. If approved, a
+multisig could distribute rewards for a limited period. The simulations assume
+direct deposits, so a pilot would need to check its own delivery costs and which
+payments are practical before choosing a rule.
+
+Only a real programme can measure the responses the model has to assume. Each
+measure requires different evidence.
 
 | Axis | In a real programme |
 |---|---|

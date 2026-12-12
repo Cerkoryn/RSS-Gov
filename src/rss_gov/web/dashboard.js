@@ -4,7 +4,7 @@ const DES = D.designs;
 const BY = Object.fromEntries(DES.map((s) => [s.name, s]));
 const IX = Object.fromEntries(D.axes.map((a, i) => [a.name, i]));
 const state = {
-  scenario: "central", view: "rank", selected: null, focusRow: null,
+  scenario: "central", view: "frontier", selected: null, focusRow: null,
   find: "", kinds: { grid: true, idea: true, proposal: true }, budget: "all", best: false,
   rank: { pos: [0, 0, 0, 0], treasury: D.ranking.treasury, page: 0, per: 25, sig: "" }, // pos: the weight sliders
   cmp: { sort: "net", dir: 1, page: 0, per: 25, sig: "" }, measureAs: "chart",
@@ -15,7 +15,7 @@ const MONTHS = (epochs) => Math.round((epochs * 12) / D.meta.epochs_per_year);
 const full = (s) => ({ ...D.form.defaults, ...s.scheme });
 const seedCount = (scenario) => D.meta.scenario_seeds[scenario];
 const seedSchedule = () => D.meta.scenarios.map((sc) => `${num(seedCount(sc), 0)} ${SCEN_SHORT[sc].toLowerCase()}`).join(", ");
-const WARNING = { below: "Big loss if weak", overlap: "Weak-loss uncertain", above: "Above weak-loss line" };
+const WARNING = { below: "Large loss with a weak response", overlap: "Weak-loss uncertain", above: "Above weak-loss line" };
 function warningText(r) {
   return `${WARNING[r.floorState]}. Plain-ADA margin to the loss line: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA a year (95% Monte Carlo interval). ` +
     `Margin = weak net benefit in plain ADA + ${pct(NET.floor.cost_share)} of plain cost; negative means a loss exceeding that share. Includes paired gain/cost covariance. The treasury premium applies to the displayed weak score, not this margin.`;
@@ -120,7 +120,7 @@ function outreach() {
     b.addEventListener("click", () => openDesign(s.name));
   }
   const common = rows.filter((r) => r.rank.every((k) => k <= 10)).length;
-  $("#outreach-note").textContent = `Highest estimated scores across all paid designs on the same ${rows[0].n} seeds. ${common} of the top ${Math.min(10, rows.length)} appear in both groups. ± shows a 95% interval for simulation noise only. The default ranking below uses ${seedCount(NET.score_scenario)} seeds.`;
+  $("#outreach-note").textContent = `Highest estimated scores across all paid designs on the same ${rows[0].n} seeds. ${common} of the top ${Math.min(10, rows.length)} appear in both groups. ± shows a 95% interval for simulation noise only. The Net benefit view uses ${seedCount(NET.score_scenario)} seeds.`;
   if ($("#outreach-expand").open) outreachTable();
 }
 function outreachTable() {
@@ -241,7 +241,15 @@ function sortHeading(th, label, key, v, onSort, ascending) {
   b.addEventListener("click", () => onSort(key, on ? -v.dir : 1));
   if (on) th.setAttribute("aria-sort", (v.dir > 0) === ascending ? "ascending" : "descending");
 }
-const val = (s, axis, scen = state.scenario) => { const r = s.results[scen]; return r ? r.d[IX[axis]] : null; };
+// Use the higher precision paired means already exported for the ranking. The
+// shorter display series can round different delivery costs to the same budget.
+const netColumns = [...NET.gains, "annual_cost_ada"];
+function val(s, axis, scen = state.scenario) {
+  const index = D.meta.scenarios.indexOf(scen);
+  if (index < 0) return s.results[scen]?.d[IX[axis]] ?? null;
+  const data = NET.designs[s.name];
+  return axis === "split_gain" ? data.s : data.m[index][netColumns.indexOf(axis)];
+}
 // How a design does on one axis over the three reactions: good, good-some, bad, bad-some or flat.
 function tone(s, axis) {
   if (AX[axis].exact) return "flat";
@@ -263,13 +271,13 @@ function openDesign(name) {
   state.selected = name;
   state.focusRow = name;
   try { history.replaceState(null, "", "#design=" + encodeURIComponent(name)); } catch (e) { /* file: URLs */ }
-  detail();
+  hideTip();
   lastFocus = document.activeElement;
   document.body.classList.add("drawer-open");
   $("#drawer").setAttribute("aria-hidden", "false");
+  renderAll();
   $("#drawer-close").focus({ preventScroll: true });
   $("#detail").scrollTop = 0;
-  renderAll();
 }
 function closeDrawer() {
   document.body.classList.remove("drawer-open");
@@ -281,12 +289,40 @@ function closeDrawer() {
 }
 
 // ---------- hero and the five measures ----------
+// A projected dot mesh, decorative and independent of the chart.
+function wave() {
+  const canvas = $("#wave"), ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = getComputedStyle(canvas).color;
+  for (let j = 0; j < 39; j++) {
+    const v = j / 38;
+    for (let i = 0; i < 118; i++) {
+      const u = i / 117;
+      const x = 1390 * u + 55 + 105 * (v - .5);
+      const y = 285 + 145 * (v - .5) + 105 * Math.sin(u * 7.6 - v * 2.7 - 1)
+        + 45 * Math.sin(15 * u + v * 3);
+      ctx.globalAlpha = (.25 + .68 * v) * Math.sin(u * Math.PI) ** .7;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6 + 1.7 * v, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+}
+
 function hero() {
   const m = D.meta;
   const meta = $("#meta");
-  if (m.method_version) h("a", { className: "badge", href: "methods.html#phase-1" }, meta, "Method " + m.method_version);
-  h("span", { className: "badge" }, meta, `Mainnet data to epoch ${m.tip_epoch}`);
-  h("span", { className: "badge" }, meta, DES.length < m.listed ? `${DES.length} of ${m.listed} designs simulated so far` : `${DES.length} designs, each simulated ${num(m.runs, 0)} times`);
+  const stat = (key, label, href) => {
+    const item = h(href ? "a" : "span", href ? { href } : {}, meta);
+    icon(key, item);
+    item.append(label);
+  };
+  stat("designs", `${DES.length < m.listed ? DES.length + " of " + m.listed : DES.length} designs · ${new Set(DES.map(s => s.rule)).size} rules`);
+  stat("epoch", "Epoch " + m.tip_epoch, "methods.html#data");
+  if (m.method_version) stat("method", "Method " + m.method_version, "methods.html#phase-1");
+  wave();
+  addEventListener("themechange", wave);
   const misses = D.checks.filter((c) => Math.abs(c.latest.error) > c.tolerance);
   const verdict = m.validation_passed ? "Unpaid model within average limits" : "Unpaid model outside average limits";
   const recent = misses.map((c) => {
@@ -295,9 +331,9 @@ function hero() {
     const label = c.metric.toLowerCase().replace("drep", "DRep");
     return `${label} ${size} ${e > 0 ? "high" : "low"}`;
   });
-  const v = h("a", { className: "badge " + (m.validation_passed ? (misses.length ? "" : "good") : "bad"), href: "#deeper" }, meta,
+  const v = h("a", { className: "badge " + (m.validation_passed ? (misses.length ? "" : "good") : "bad"), href: "#deeper" }, $("#validation-status"),
     verdict + (recent.length ? " · latest " + recent.join(", ") : ""));
-  v.addEventListener("click", () => setTab("model"));
+  v.addEventListener("click", () => { $("#diagnostics").open = true; setTab("model"); });
   if (!m.validation_passed) {
     h("div", { className: "warn" }, $("#banner"), "The model failed at least one check against history. Treat every result as provisional.");
   }
@@ -305,19 +341,27 @@ function hero() {
 function measures() {
   const m = D.meta, t = D.today, b = D.baseline;
   const sim = (v) => `Simulated for the next ${MONTHS(m.epochs)} months with no rewards: ${v}. Every design is compared with this value.`;
+  const snapshot = "Epoch " + m.tip_epoch;
   const budgets = m.budgets.map((x) => ada(x)).join(", ");
   const cards = {
-    participation: ["Mainnet, last " + t.recent_epochs + " epochs", t.participation === null || t.participation === undefined ? "–" : pct(t.participation, 1),
+    participation: ["Prior " + t.recent_epochs + " epochs", t.participation === null || t.participation === undefined ? "–" : pct(t.participation, 1),
       "of delegated ADA voted on a typical action",
       ["The share of all delegated ADA, always-abstain included, whose DRep voted on a governance action.", `Mainnet average over the ${t.participation_actions} actions that closed in the last ${t.recent_epochs} epochs.`, sim(pct(b.participation, 1))]],
-    tau67: ["Mainnet today", num(t.tau67, 0), "DReps hold over 67% of the power",
+    tau67: [snapshot, num(t.tau67, 0), "DReps hold over 67% of the power",
       [`The fewer DReps it takes to reach over 67%, the more concentrated power is. There are ${num(t.dreps, 0)} DReps with voting power.`, sim(num(b.tau67, 1) + " DReps")]],
-    backing: ["Mainnet today", pct(t.backing, 2), "of the ADA delegated to DReps is their own pledge",
+    backing: [snapshot, pct(t.backing, 2), "of the ADA delegated to DReps is their own pledge",
       ["Skin in the game: DReps who pledge their own ADA bear the consequences of what they vote for.", "Pledge is estimated from accounts linked to each DRep on chain, such as the one that funded its registration.", sim(pct(b.backing, 2))]],
-    annual_cost_ada: ["Mainnet today", "0 ADA", "paid in governance rewards",
+    annual_cost_ada: [snapshot, "0 ADA", "paid in governance rewards",
       [`Every rule is simulated at ${budgets} ADA a year, so no idea is judged at a budget that suits another.`, m.treasury ? `The treasury holds ${ada(m.treasury)} ADA.` : ""].filter(Boolean)],
-    split_gain: ["Mainnet today", "0%", "of the pay to gain: nothing is paid yet",
+    split_gain: [snapshot, "0%", "extra pay from splitting without rewards",
       ["A Sybil attack is one person posing as many DReps to collect more rewards.", "For each design this is computed on today’s DReps: the extra share of pay received by the DRep and accompanying delegators after splitting. It can exceed the operator’s own income gain.", "The net benefit counts what splitting could take as lost, on top of the cost."]],
+  };
+  const definition = {
+    participation: "Count Yes, No and explicit Abstain votes. Include all delegated ADA in the denominator.",
+    tau67: "Count the largest DReps first. One owner could control several identities.",
+    backing: "Count only the portion of delegation covered by each DRep’s own ADA. Linked accounts give a provisional estimate.",
+    annual_cost_ada: "Count actual payouts and delivery costs per year, whether funded by the treasury or proposer fees.",
+    split_gain: "Take the largest extra share of all rewards a group gains in tested splits, including delegators who follow."
   };
   const host = $("#measures");
   for (const a of D.axes) {
@@ -329,12 +373,18 @@ function measures() {
     h("div", { className: "m-when" }, card, when);
     h("div", { className: "m-value" }, card, value);
     h("div", { className: "m-note" }, card, note);
+    h("p", { className: "small" }, card, definition[a.name]);
     h("span", { className: "dir" }, card, a.better === "higher" ? "↑ more is better" : "↓ less is better");
   }
 }
 
 // ---------- filters ----------
 function controls() {
+  $("#weights").open = innerWidth > 1030;
+  $("#diagnostics").addEventListener("toggle", renderTab);
+  $("#sensitivity").addEventListener("toggle", () => {
+    if ($("#sensitivity").open) rankChart(rankRows());
+  });
   $("#outreach-expand").addEventListener("toggle", () => {
     if ($("#outreach-expand").open) outreachTable();
   });
@@ -375,12 +425,18 @@ function controls() {
   h("option", { value: "name" }, sort, "Design name");
   sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
   scoreLegend();
-  const seg = $("#scenario");
-  for (const s of D.meta.scenarios) {
-    const b = h("button", { type: "button", title: SCEN[s] }, seg, SCEN_SHORT[s] || s);
-    b.dataset.s = s;
-    b.addEventListener("click", () => { state.scenario = s; renderAll(); });
-  }
+  const reaction = $("#scenario");
+  for (const s of D.meta.scenarios) h("option", { value: s }, reaction, SCEN_SHORT[s] || s);
+  reaction.value = state.scenario;
+  reaction.onchange = () => { state.scenario = reaction.value; renderAll(); };
+  $("#clear").onclick = () => {
+    state.find = find.value = "";
+    state.budget = budget.value = "all";
+    state.best = false;
+    for (const k of Object.keys(state.kinds)) state.kinds[k] = true;
+    renderAll();
+  };
+  setupFrontier();
 }
 function syncControls() {
   for (const b of $("#kinds").children) b.setAttribute("aria-pressed", !!state.kinds[b.dataset.k]);
@@ -388,7 +444,11 @@ function syncControls() {
   for (const b of $("#view").children) b.setAttribute("aria-pressed", b.dataset.v === state.view);
   for (const b of $("#measure-as").children) b.setAttribute("aria-pressed", b.dataset.m === state.measureAs);
   $("#measure-sort").value = state.cmp.sort;
-  for (const b of $("#scenario").children) b.setAttribute("aria-pressed", b.dataset.s === state.scenario);
+  const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.best)
+    + Object.values(state.kinds).filter(x => !x).length;
+  $("#filter-n").textContent = active || "";
+  $("#reaction").hidden = state.view === "rank";
+  $("#view-frontier").hidden = $("#front-note").hidden = state.view !== "frontier";
   $("#view-rank").hidden = state.view !== "rank";
   $("#view-measures").hidden = state.view !== "measures";
 }
@@ -398,9 +458,9 @@ function rankSide() {
   const side = $("#rank-side");
   side.textContent = "";
   const row = h("div", { className: "title-row" }, side);
-  h("h3", {}, row, "How much each one matters");
+  h("h3", {}, row, "Your priorities");
   info(row, [
-    "Net benefit is what a design's gains are worth, minus what it costs, in ADA a year. How much a gain is worth is a judgement, not a measurement: these sliders set it.",
+    "Net benefit is what a design's gains are worth, minus what it costs, in ADA a year. The sliders let you choose how much each gain is worth.",
     `At the starting weights, 1 point of participation is worth ${ada(NET.value[0] / 100)} ADA a year, 1 more DRep holding over 67% of the power ${ada(NET.value[1])}, and 1 point of pledge backing ${ada(NET.value[2] / 100)}. A third of the way right doubles a measure's weight and all the way makes it 8 times as much; left does the reverse, and all the way left leaves it out.`,
     "Sybil risk counts the extra pay a splitting group could receive as lost, on top of cost. The group includes the DRep and any delegators that follow; the operator’s own gain is shown separately in the details.",
     `Treasury money: each ADA paid from the treasury counts as ${num(NET.treasury, 2)} ADA of cost to begin with, and each ADA from a proposer fee as one. Money from the treasury could have paid for something else. A fee is a price paid by those who choose to propose, and the fees here are about what an action costs its voters in effort. ${num(NET.treasury, 2)} is the premium Norway's official cost-benefit guidance puts on public money.`,
@@ -412,7 +472,7 @@ function rankSide() {
   treasurySlider(side);
   h("p", { id: "weak-summary", className: "small warning-summary", "aria-live": "polite" }, side);
   h("p", { className: "small" }, side, "Weak-loss warnings use a paired 95% Monte Carlo interval in plain ADA. An interval crossing the loss line is uncertain. They update with the gain and Sybil sliders; treasury weighting does not change them.");
-  const reset = h("button", { className: "ghost small-btn", type: "button" }, side, "Back to the middle");
+  const reset = h("button", { className: "ghost small-btn", type: "button" }, side, "Reset weights");
   reset.addEventListener("click", () => { state.rank.pos = [0, 0, 0, 0]; state.rank.treasury = NET.treasury; rankSide(); renderAll(); });
 }
 // What an ADA from the treasury counts as, against one from a proposer fee.
@@ -447,10 +507,10 @@ function rankList(rows) {
   const head = h("div", { className: "title-row" }, host);
   h("h3", {}, head, "Ranked by net benefit");
   info(head, [
-    "Each design's gains, at the weights on the right, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
+    "Each design's gains, at your selected weights, minus its cost and what splitting could take, in ADA a year. Paying nothing scores 0, so a design below it is not worth its cost at these values.",
     `Every design is run for ${MONTHS(D.meta.epochs)} months (${D.meta.epochs} epochs) on the same random runs within each reaction (${seedSchedule()}): pledge, delegation and new DReps take time to move. Hover over a design for its first ${MONTHS(D.meta.short_epochs)} months.`,
     "Weak, medium and strong: the same under each reaction to rewards. The ranking uses the medium one; ± is its 95% interval.",
-    `The weak-loss line is a loss of ${pct(NET.floor.cost_share)} of yearly cost, in plain ADA. “Big loss if weak”: the entire paired 95% Monte Carlo interval is below the line; “Weak-loss uncertain”: the interval overlaps it; “Above weak-loss line”: the entire interval is above it. Warnings do not change rank. Hover for the margin, including gain/cost covariance.`,
+    `The weak-loss line is a loss of ${pct(NET.floor.cost_share)} of yearly cost, in plain ADA. “Large loss with a weak response”: the entire paired 95% Monte Carlo interval is below the line; “Weak-loss uncertain”: the interval overlaps it; “Above weak-loss line”: the entire interval is above it. Warnings do not change rank. Hover for the margin, including gain/cost covariance.`,
     "“Tied for first” means too close to resolve on these runs: the gap falls within both designs’ combined intervals. This heuristic does not correct for selecting among many designs, and intervals cover simulation noise, not uncertainty about the model.",
     "Beside the score: DRep top ten is the day-one share of DRep awards going to the ten best paid. Newcomer stress is the largest share of all pay taken by one actor over the year in the tested medium scenarios. Extra split is the largest extra share gained by splitting today. These answer different questions; gross capture and recipient concentration are outside the score.",
     "The numbers are ranks among all designs; the filters above only hide rows.",
@@ -529,7 +589,7 @@ function rankChart(rows) {
     el("line", { x1: x(k), x2: x(k), y1: m.t, y2: H - m.b, class: "grid" }, svg);
     text(svg, x(k), H - m.b + 32, label, { "text-anchor": ["start", "end"][[0, K].indexOf(k)] || "middle", "font-weight": k === 1 ? 650 : 400 });
   }
-  text(svg, (m.l + W - m.r) / 2, H - 10, "Every weight, × the one set on the right", { "text-anchor": "middle", class: "ink2" });
+  text(svg, (m.l + W - m.r) / 2, H - 10, "Gain values relative to your settings", { "text-anchor": "middle", class: "ink2" });
   text(svg, 0, 12, "Net benefit, ADA a year  ↑ better", { class: "ink2" });
   const halo = (t) => { t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke", "var(--surface)"); t.setAttribute("stroke-width", 3); return t; };
   el("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
@@ -569,7 +629,7 @@ function rankChart(rows) {
     const b = svg.getBoundingClientRect(), k = Math.max(0, Math.min(K, ((e.clientX - b.left - m.l) / (W - m.l - m.r)) * K));
     cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k)); cross.setAttribute("visibility", "visible");
     const list = [...lines.map((l) => ({ key: KIND[l.s.kind].color, v: at(l, k), label: `${l.rank}. ${title(l.s)}, ${paysShort(l.s)}` })), { key: "var(--surface)", v: 0, label: "Paying nothing" }].sort((p, q) => q.v - p.v);
-    showTip(e, [{ value: `Every weight ${num(k, 2)}× the one set` }, ...list.map((q) => ({ key: q.key, value: signed(q.v), label: q.label }))]);
+    showTip(e, [{ value: `Gain values at ${num(k, 2)}× your settings` }, ...list.map((q) => ({ key: q.key, value: signed(q.v), label: q.label }))]);
   });
   layer.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
   const say = (q) => (Math.abs(q - 1) < 0.005 ? "as set" : `${num(q, 2)}×`);
@@ -580,8 +640,8 @@ function rankChart(rows) {
   });
   svg.setAttribute("aria-label", `Net benefit of the ${lines.length} leading designs shown if every improvement were worth less or more than the weights set. Comes first: ${parts.join("; ")}.`);
   h("p", { className: "small", style: "margin:4px 0 0" }, host,
-    `The ${lines.length} leading designs shown, numbered by rank. At "as set" they stand where the list puts them; left of it every weight is lower, right of it higher. ` +
-    "A line above “paying nothing” is worth its cost. Bigger budgets give steeper lines, so they pull ahead when improvements are worth more.");
+    `The ${lines.length} leading designs shown, numbered by rank. At "as set" they stand where the list puts them; the scale changes only the three gains. ` +
+    "A line above zero means the gains outweigh the costs at that valuation.");
 }
 
 // ---------- each measure: the same designs, as a chart or a table ----------
@@ -593,10 +653,11 @@ function sortValue(s, key) {
 }
 function annualCost(s, sc) {
   const i = IX.annual_cost_ada, result = s.results[sc];
-  if (result?.d[i] == null) return "–";
+  const cost = val(s, "annual_cost_ada", sc);
+  if (cost == null) return "–";
   const ci = result.c?.[i];
   const interval = ci == null ? "" : " ± " + (ci > 0 && ci < 0.5 ? "<1" : num(ci, 0));
-  return num(result.d[i], 0) + interval + " ADA";
+  return num(cost, 0) + interval + " ADA";
 }
 const measureValue = (s, a, sc) => a.name === "annual_cost_ada" ? annualCost(s, sc) : fmt(a.name, val(s, a.name, sc));
 function measureView() {
@@ -688,9 +749,10 @@ function domainFor(a, list) {
   for (const s of list) {
     const q = s.results[state.scenario];
     if (!q) continue;
-    vals.push(q.d[i]);
+    const value = val(s, a.name);
+    vals.push(value);
     if (a.exact) continue;
-    if (q.c && q.c[i]) vals.push(q.d[i] - q.c[i], q.d[i] + q.c[i]);
+    if (q.c && q.c[i]) vals.push(value - q.c[i], value + q.c[i]);
     for (const sc of D.meta.scenarios) { const w = val(s, a.name, sc); if (w !== null) vals.push(w); }
   }
   const scaled = vals.map((w) => w * a.factor);
@@ -718,9 +780,9 @@ function twoLines(str, n, tail) {
 }
 function scorecard(host, list) {
   const W = host.clientWidth, wide = W >= 940, by = ranked().by;
-  const rowH = 38, top = 46, bottom = 30, gap = 28, lx = 34;
+  const rowH = 40, top = 46, bottom = 30, gap = 28, lx = 34;
   const labelW = wide ? Math.min(290, W * 0.25) : Math.min(200, W * 0.5);
-  const maxChars = Math.floor((labelW - lx) / 5.8);
+  const maxChars = Math.floor((labelW - lx) / 6.4);
   const height = top + rowH * list.length + bottom;
   const pw = wide ? (W - labelW - gap * (D.axes.length - 1)) / D.axes.length : W - labelW - 8;
   const sel = list.findIndex((s) => s.name === state.selected);
@@ -734,7 +796,7 @@ function scorecard(host, list) {
     const dom = domainFor(a, list), x = scale(dom.lo, dom.hi, x0, x0 + pw);
     const g = el("g", {}, svg);
     text(g, x0, 14, a.short, { class: "ink", "font-weight": 650, "font-size": 13 });
-    text(g, x0, 30, `${a.change} · ${a.better === "higher" ? "more" : "less"} is better`, { "font-size": 11 });
+    text(g, x0, 30, `${a.change} · ${a.better === "higher" ? "↑" : "↓"} better`, { style: "font-size:10.5px" });
     if (sel >= 0) el("rect", { x: labels ? 0 : x0 - 6, y: top + sel * rowH, width: labels ? x0 + pw + 6 : pw + 12, height: rowH, rx: 5, class: "rowsel" }, g);
     for (const t of dom.t) {
       if (t < dom.lo - 1e-9 || t > dom.hi + 1e-9) continue;
@@ -756,7 +818,7 @@ function scorecard(host, list) {
       }
       const q = s.results[state.scenario];
       if (!q) return;
-      const v = q.d[IX[a.name]] * a.factor;
+      const v = val(s, a.name) * a.factor;
       if (a.exact) el("path", { d: hbar(x(0), x(v), y, 10), fill: "var(--neutral)" }, g);
       else {
         const t = tone(s, a.name), ci = q.c ? q.c[IX[a.name]] : null;
@@ -840,7 +902,25 @@ function detail() {
   h("p", { className: "small", style: "margin:8px 0 0" }, host,
     `Ranks ${r.rank} of ${DES.length} by net benefit over ${MONTHS(D.meta.epochs)} months, at the weights in the ranking: ${signed(r.score)} ADA a year (±${ada(r.ci)}) with medium reactions${r.ties && r.rank > 1 ? ", tied for first: the gap is within the luck of the runs" : ""}` +
     ".");
-  h("p", { className: "small warning-" + r.floorState }, host, warningText(r));
+  const warning = h("details", { className: "more loss-check" }, host);
+  h("summary", {}, warning, WARNING[r.floorState]);
+  h("p", { className: "small" }, warning, warningText(r));
+
+  // what it changes
+  section(host, "What it changes", "Compared with paying nothing, medium reactions; the range is weak · medium · strong.");
+  const eff = h("ul", { className: "effects" }, host);
+  for (const a of D.axes) {
+    const t = tone(s, a.name);
+    const li = h("li", { className: t.startsWith("good") ? "good" : t.startsWith("bad") ? "bad" : "" }, eff);
+    h("span", { className: "ico", "aria-hidden": "true" }, li, symbol(s, a.name, t) || "₳");
+    const box = h("div", {}, li);
+    h("div", { className: "what" }, box, a.short);
+    h("div", { className: "say" }, box, effect(s, a.name));
+    if (!a.exact) {
+      const range = D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${measureValue(s, a, sc)}`).join(" · ");
+      h("div", { className: "range" }, box, range + (t.endsWith("some") ? " · depends on the reaction" : ""));
+    }
+  }
 
   const pair = ranked().outreach[s.name];
   if (pair) {
@@ -893,7 +973,7 @@ function detail() {
     h("div", { className: "what" }, box, what);
     if (say) h("div", { className: "say" }, box, say);
   };
-  if (s.fork) item(false, "Needs another hard fork", "It changes the ledger's rules beyond the direct deposits every design needs to pay out.");
+  if (s.fork) item(false, "Needs another hard fork", "This rule changes the ledger beyond the direct deposits assumed in every simulation.");
   item(null, s.fee ? "Paid by proposers" : "Paid from the treasury", s.fee
     ? `Part of each governance action's deposit is kept, so those who propose pay, each time they propose. This fee puts off about ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of proposals: no proposer has paid a fee yet, so the model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number made.`
     : `A budget voted from the treasury, the same whatever governance does. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA in the ranking.`);
@@ -914,22 +994,6 @@ function detail() {
   const netRows = D.meta.scenarios.map((sc, i) => ({ cells: [SCEN[sc], signed(r.by[i]) + (sc === NET.score_scenario ? ` ±${ada(r.ci)}` : "")] }));
   if (r.short !== null) netRows.push({ cells: [`First ${MONTHS(D.meta.short_epochs)} months, medium`, `${signed(r.short)} ±${ada(r.shortCi)}`] });
   smallTable(host, ["", "Net benefit"], netRows);
-
-  // what it changes
-  section(host, "What it changes", "Compared with paying nothing, medium reactions; the range is weak · medium · strong.");
-  const eff = h("ul", { className: "effects" }, host);
-  for (const a of D.axes) {
-    const t = tone(s, a.name);
-    const li = h("li", { className: t.startsWith("good") ? "good" : t.startsWith("bad") ? "bad" : "" }, eff);
-    h("span", { className: "ico", "aria-hidden": "true" }, li, symbol(s, a.name, t) || "₳");
-    const box = h("div", {}, li);
-    h("div", { className: "what" }, box, a.short);
-    h("div", { className: "say" }, box, effect(s, a.name));
-    if (!a.exact) {
-      const range = D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${measureValue(s, a, sc)}`).join(" · ");
-      h("div", { className: "range" }, box, range + (t.endsWith("some") ? " · depends on the reaction" : ""));
-    }
-  }
 
   // the same rule at every budget
   const same = DES.filter((q) => q.rule === s.rule).sort((p, q) => (p.fee - q.fee) || (p.budget - q.budget));
@@ -1036,7 +1100,7 @@ function setTab(tab) {
   renderTab();
 }
 function renderTab() {
-  ({ assumptions: heat, model: validation, glossary: () => {} })[state.tab]();
+  if ($("#diagnostics").open) ({ assumptions: heat, model: validation, glossary: () => {} })[state.tab]();
 }
 function tabs() {
   const list = $("#tabs");
@@ -1093,7 +1157,7 @@ function heat() {
   const body = h("tbody", {}, table);
   for (const s of rows) {
     const tr = h("tr", { className: "pick" + (s.name === state.selected ? " sel" : "") }, body);
-    tr.addEventListener("click", () => openDesign(s.name));
+    pick(tr, s.name);
     h("td", {}, tr, `${title(s)}, ${paysShort(s)}`);
     for (const c of cols) {
       const q = val(s, a.name, c.name);
@@ -1227,9 +1291,10 @@ function renderAll() {
   if (state.selected) detail();
   if (state.view === "rank") {
     const rows = rankRows();
-    rankChart(rows);
+    if ($("#sensitivity").open) rankChart(rows);
     rankList(rows);
-  } else measureView();
+  } else if (state.view === "measures") measureView();
+  else frontier();
   state.focusRow = null;
   renderTab();
 }

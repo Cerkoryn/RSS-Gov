@@ -14,6 +14,39 @@ const isDefault = (f) => {
   return v === d || ((v === null || v === "") && (d === null || d === undefined));
 };
 
+// Contribution links follow the repository configured for this copy of the site.
+function contributions() {
+  const brief = $("#agent-brief");
+  if (REPO) {
+    brief.value = brief.value.replace("the RSS-Gov repository", REPO)
+      .replace("Read AGENTS.md and program.md", `Read AGENTS.md and ${REPO}/blob/main/program.md`);
+    const docs = (host, links) => {
+      host.textContent = "";
+      for (const [label, path] of links) {
+        if (host.childNodes.length) host.appendChild(document.createTextNode(" · "));
+        h("a", { href: `${REPO}/${path}`, target: "_blank", rel: "noopener" }, host, label);
+      }
+    };
+    docs($("#agent-docs"), [["Agent instructions", "blob/main/program.md"], ["Repository", ""]]);
+    docs($("#building-docs"), [["program.md", "blob/main/program.md"], ["CONTRIBUTING.md", "blob/main/CONTRIBUTING.md"]]);
+    docs($("#lesson-docs"), [["Read current lessons", "blob/main/LESSONS.md"]]);
+    h("a", { className: "button primary", href: `${REPO}/issues/new?template=method.yml`, target: "_blank", rel: "noopener" }, $("#method-actions"), "Open a method review");
+  } else {
+    $("#agent-docs").textContent = "Read program.md in your RSS-Gov checkout. This copy has no repository configured.";
+  }
+  $("#copy-brief").addEventListener("click", async () => {
+    const status = $("#brief-status");
+    try {
+      await navigator.clipboard.writeText(brief.value);
+      status.textContent = "Brief copied. Paste it into your AI agent.";
+    } catch (_) {
+      brief.focus();
+      brief.select();
+      status.textContent = "Copying is blocked here. The brief is selected so you can copy it manually.";
+    }
+  });
+}
+
 // ---------- the form ----------
 function buildForm() {
   const form = $("#fields");
@@ -89,6 +122,7 @@ function presets() {
   if (named) {
     $("#m-name").value = named.rule + "_variant";
     wanted = named.fee || named.budget;
+    $("#builder").scrollIntoView();
   }
   if (start) { sel.value = start.rule; fill(rule(start)); } else fill({});
 }
@@ -307,7 +341,7 @@ function actions() {
       if (bad) { e.preventDefault(); say(bad, "err"); return; }
       const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
       b.href = `${REPO}/issues/new?${q}`;
-      say("Opened on GitHub: press “Create” there to send it. It is then simulated and added to this site, usually within ten minutes.", "ok");
+      say("Press “Create” on GitHub to send it. The workflow checks and simulates the rule, then publishes its results automatically. Proposals over the daily limit wait for a maintainer.", "ok");
     });
   }
   const dl = h("button", { className: "ghost", type: "button" }, host, "Download");
@@ -367,6 +401,7 @@ function showList() {
 }
 
 function start() {
+  contributions();
   buildForm();
   $("#budget").addEventListener("change", changed);
   presets();
@@ -379,9 +414,9 @@ function start() {
   const mode = $("#mode");
   const badge = (text, cls = "") => h("span", { className: "badge " + cls }, mode, text);
   if (REPO) {
-    badge("✓ Submissions open: through GitHub, simulated on GitHub's servers", "good");
+    badge("Submissions open through GitHub", "good");
   } else {
-    badge("Offline copy: download your proposal");
+    badge("Offline copy — download your proposal");
   }
   actions();
   changed();
