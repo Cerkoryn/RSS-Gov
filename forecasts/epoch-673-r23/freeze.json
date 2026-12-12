@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "created_utc": "2026-12-12T01:31:24.255356+00:00",
+  "origin": 673,
+  "end": 746,
+  "checkpoints": [
+    713,
+    746
+  ],
+  "seeds": [
+    3000,
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006,
+    3007,
+    3008,
+    3009,
+    3010,
+    3011,
+    3012,
+    3013,
+    3014,
+    3015,
+    3016,
+    3017,
+    3018,
+    3019,
+    3020,
+    3021,
+    3022,
+    3023,
+    3024,
+    3025,
+    3026,
+    3027,
+    3028,
+    3029,
+    3030,
+    3031,
+    3032,
+    3033,
+    3034,
+    3035,
+    3036,
+    3037,
+    3038,
+    3039
+  ],
+  "fit_seeds": {
+    "start": 0,
+    "count": 12
+  },
+  "historical_seeds": {
+    "start": 2000,
+    "count": 40
+  },
+  "tolerances": {
+    "tau67": 0.15,
+    "effective_n": 0.15,
+    "drep_power": 0.1,
+    "abstain": 0.1,
+    "dreps": 0.1,
+    "turnover": 0.5,
+    "turnout": 0.05,
+    "supported_ratified": 0.15,
+    "ballots": 0.2
+  },
+  "definitions": {
+    "tau67": "mean whole-period count holding over 67% of DRep power",
+    "tau67_second_half": "mean count holding over 67% of DRep power in the second half",
+    "participation": "mean explicit-voting ADA / all delegated ADA on closed actions; observed totals include DReps, always-abstain and no-confidence; model may retain stranded balances",
+    "errors": "forecast minus observed; share points for turnout, supported_ratified and participation; counts for zero_power_ballots; relative otherwise",
+    "bands": "pointwise 2.5% and 97.5% quantiles of the saved simulation paths; 40 paths give coarse tail estimates",
+    "prefix": "recompute the frozen forecast's summaries on (origin, prefix_end]; no refit or resimulation; tolerances stay fixed; incomplete prefixes are diagnostics",
+    "limitations": "historical origins overlap and were used in model development; observed ballots require positive closing power, simulated ballots may include registered zero-power voters; irreversible stopping approximates aggregate decay including returns"
+  },
+  "params": {
+    "hazard_large": 0.006659974809484326,
+    "hazard_small": 0.004914686444372762,
+    "theta": 0.72265625,
+    "beta_activity": 1.25,
+    "abstain_large": 0.41698685540950453,
+    "abstain_small": 0.6575752435578458,
+    "no_confidence_share": 0.010755820417113104,
+    "sigma_balance": 0.001643739642160149,
+    "drift_drep": -0.005630957265771915,
+    "drift_abstain": 0.00204179718776425,
+    "entry_rate": 1.975,
+    "exit_rate": 1.4,
+    "half_life": 10,
+    "trend_abstain": 0.0034538819836985625,
+    "lapse_rate": 0.004862188704918656,
+    "lapse_size": 0.2,
+    "lapse_top": 100000000.0,
+    "shock_drep": 0.01313265124682781,
+    "shock_abstain": 0.004760911859851041,
+    "prior_strength": 2,
+    "forecast_lag": 18,
+    "large_ada": 100000,
+    "power_floor_ada": 1000,
+    "activity_window": 12,
+    "drep_activity": 20,
+    "trend_half_life": 30,
+    "block_epochs": 10,
+    "delegator_min_ada": 100,
+    "vote_cost_ada": 50,
+    "rationale_cost_ada": 100,
+    "yield_seen_pp": 3,
+    "entry_cap": 8,
+    "hazard_cap": 10,
+    "payout_fee_ada": 0.002,
+    "fee_halving_ada": 10000
+  },
+  "lapse_period": {
+    "policy": "all_available_closed_action_origins",
+    "through": 673,
+    "by_lag": [
+      {
+        "lag": 20,
+        "actions": 150,
+        "origin_floor": 540,
+        "earliest_origin": 541,
+        "latest_origin": 651
+      },
+      {
+        "lag": 40,
+        "actions": 102,
+        "origin_floor": 540,
+        "earliest_origin": 540,
+        "latest_origin": 631
+      }
+    ]
+  },
+  "inputs": {
+    "tip": {
+      "epoch_no": 673,
+      "block_time": 1796996865,
+      "block_height": 14315282,
+      "hash": "122a2c51d738a92ab0e51e0805966bb388efd87d44ff99d842a8ce27b63576cf"
+    },
+    "requests": 1252,
+    "tables": {
+      "proposals": {
+        "rows": 167,
+        "sha256": "2d592b7fae06f7a3a7cea489cfe3752b2f1f7d4d049024eb0e0dc599f95f479c"
+      },
+      "votes": {
+        "rows": 37654,
+        "sha256": "ac33e7b7f8253ab568ff18d172718d2ad18e2df9b7de3e15072fe02c045aed9d"
+      },
+      "drep_power": {
+        "rows": 131355,
+        "sha256": "65d26f1ae97d7f2129fbf9b80d66f5e308a97ff8207d289dce70a1019016ac39"
+      },
+      "drep_updates": {
+        "rows": 3639,
+        "sha256": "252cfb697a1337cb8cc9e64f3720b64c56160625d9d9fb17407558a4df278153"
+      },
+      "dreps": {
+        "rows": 1698,
+        "sha256": "0dac4caefac292a89a881bddf7bdf9c32794df241aada93b30e60b771a20f142"
+      },
+      "params": {
+        "rows": 167,
+        "sha256": "f3b19ddb0392c13499f60e3ad3ebeb7c269fba8409ff401aeeee46aea4ee2e60"
+      },
+      "voting_summary": {
+        "rows": 167,
+        "sha256": "3f821332c50084dcd6f6206961eeb68501cebae77a4436842cd19fee561d1a7b"
+      },
+      "totals": {
+        "rows": 167,
+        "sha256": "055acb678c4421d6cc2f18765ec5e7a1aa968fa02fa038d1ae485a890461548f"
+      },
+      "delegators": {
+        "rows": 68515,
+        "sha256": "a87065e859f4011b5e21aac41f0a929b3e147d9ddc525d0f0591dba1d3c2e160"
+      },
+      "drep_own": {
+        "rows": 2037,
+        "sha256": "d7e8cd8dedc602503cb3f317c0fb8526f855d92e080734d84959641fef2ddacc"
+      }
+    }
+  },
+  "files": {
+    "actions.parquet": "85e4f9ee17253f839ab98c0ec7634c3b4a4716a29fb88afd5b1e67ee0b8bb3a6",
+    "calibration.json": "822aa2b7eb62f6af4cb3c0e127c64d3927ba005b07eee27f9a31ef16f233e464",
+    "config.yaml": "3d04541c6b32ae6831ea366089936f42f6a18875c800fbab7b88514d111ab47e",
+    "inputs/manifest.json": "7dd03d368120a3ad27ec952fa10baf813c4d819992f6bca0efced6728fc83096",
+    "inputs/tables/delegators.parquet": "a87065e859f4011b5e21aac41f0a929b3e147d9ddc525d0f0591dba1d3c2e160",
+    "inputs/tables/drep_own.parquet": "d7e8cd8dedc602503cb3f317c0fb8526f855d92e080734d84959641fef2ddacc",
+    "inputs/tables/drep_power.parquet": "65d26f1ae97d7f2129fbf9b80d66f5e308a97ff8207d289dce70a1019016ac39",
+    "inputs/tables/drep_updates.parquet": "252cfb697a1337cb8cc9e64f3720b64c56160625d9d9fb17407558a4df278153",
+    "inputs/tables/dreps.parquet": "0dac4caefac292a89a881bddf7bdf9c32794df241aada93b30e60b771a20f142",
+    "inputs/tables/params.parquet": "f3b19ddb0392c13499f60e3ad3ebeb7c269fba8409ff401aeeee46aea4ee2e60",
+    "inputs/tables/proposals.parquet": "2d592b7fae06f7a3a7cea489cfe3752b2f1f7d4d049024eb0e0dc599f95f479c",
+    "inputs/tables/totals.parquet": "055acb678c4421d6cc2f18765ec5e7a1aa968fa02fa038d1ae485a890461548f",
+    "inputs/tables/votes.parquet": "ac33e7b7f8253ab568ff18d172718d2ad18e2df9b7de3e15072fe02c045aed9d",
+    "inputs/tables/voting_summary.parquet": "3f821332c50084dcd6f6206961eeb68501cebae77a4436842cd19fee561d1a7b",
+    "pyproject.toml": "3ca64903897972466407bca6dfcb6eb2ad4cc20d725c06c6a919f3ce17bca9fa",
+    "series.parquet": "19a685c75ef9b17f784cebe216341cfadf8039c0c71edb2dcc6bae6e9b024e91",
+    "source/rss_gov/__init__.py": "7b341b04aa6b6c8509eadb23e769cb5d58aff8962b2aa163022b32be104bfba8",
+    "source/rss_gov/calibrate.py": "f8700e70f9f55052f56f67953754a6fb7366f373177238a7932a9885fd8d6fb2",
+    "source/rss_gov/chasing.py": "4b9042e509cf51aba6162e91d290bf306d7267df0cee188f13852ec01eac103c",
+    "source/rss_gov/cli.py": "0a0f41c03711579a6a033f88e2c311b210bbcffe5fff49489ccd76467ac35a4c",
+    "source/rss_gov/dataset.py": "754c59ed91a6a19912b83b98e3198cbbf6ffdc73c6ab4a7046716e66d1fe6b53",
+    "source/rss_gov/designs.py": "014df9a1c18ccb41bcf67d6eef7c8c82ddba83b3ac218e6bbe58ae59546cbfbe",
+    "source/rss_gov/experiment.py": "57e54da520cb7aa99c40835de8a950c338923298e44663a907d7097b1f0c5edc",
+    "source/rss_gov/koios.py": "58cc8ed5a14c798a16c7292710fd6eda3c22edd470734a3711c50b409c32549a",
+    "source/rss_gov/mechanisms.py": "4a92288819400090d84f0c67b19632928a3f540acc31ad7a522b0ecbc7a0648a",
+    "source/rss_gov/metrics.py": "8ce24e9e7e2254c32ef59237e7bad1a44b24347c1f5cef6ec481624c68425c86",
+    "source/rss_gov/model.py": "a9597c97eea2667e5d5b56f763f7e005a5f9d2d633cbbb5d7620314b5de1ca86",
+    "source/rss_gov/proposals.py": "e3e07113021c19261f875c6a65cb039d4f380f96e3c02a23292535f717148c44",
+    "source/rss_gov/prospective.py": "6f6a85a7e863f78352334ba0d985cb423b5a9a2e83a8137a65b42cccab60e3e2",
+    "source/rss_gov/ranking.py": "03757393ab38b902a1d36683d0c6c7b52f0aff601c6106fe32a2eb10f9b3c524",
+    "source/rss_gov/report.py": "4a80eb1073fc2f667055a21ecc85db9f3d4fe388420bbe1ebf48871bbf8c30fb",
+    "source/rss_gov/static.py": "503cf8eeaf1aca798150197da961352608c345e2823cac88ecd6b71c85aa37e8",
+    "source/rss_gov/web/checks.js": "8e1654b0a7c6cf48d708f66dfcf8c1d241f92053604e45474b09a2ee573f484d",
+    "source/rss_gov/web/common.js": "3969813d3ab48152ffd3013f92fb3c20921e322dbe9bc3099a4908270ea4a25c",
+    "source/rss_gov/web/dashboard.js": "c296510b4709b12b770965b52f88e543901c4262a4ef382c456a66ae7584addd",
+    "source/rss_gov/web/figures/epoch.svg": "a7a729862552640c7a4edade32ccace7dacbab39e04dde0ae0194db00d80b7fb",
+    "source/rss_gov/web/figures/top-up.svg": "79235f8ed6defa4da6a2fa8b1e19e5d7f6c2890287c958adc63b16b6d2d76d24",
+    "source/rss_gov/web/index.html": "8bd6b4e8ef6736f988647792149c5b5e6d7b3dd51ea53382c5e5e0f805f9fbb1",
+    "source/rss_gov/web/methods.html": "12df59e707a6ae883ddfc4df545b316eaafb549a11fb36bd312f5bf41423a875",
+    "source/rss_gov/web/propose.html": "20f00f93320505b22f097ff7155891394e67e223135d15c856999cbe35e217c6",
+    "source/rss_gov/web/propose.js": "e015a0c1c8f73d142cc0cdfa9fee7b58d3ef5d2642282e34af95fc7b65358d1f",
+    "source/rss_gov/web/ranking.js": "0f1c2b5ecbf172459d97cf4c08a195b45f06550bbd43d4e77c9d1c530b3b2a90",
+    "source/rss_gov/web/site.css": "2e2726da2e0d6a430a3222e05b18fb3d41c4138333adfbc934109f390af2682e",
+    "source/rss_gov/website.py": "d0dffed7f95cafeb98d11faa33e0e12c049651eccd832a3eebb0cb0ba5432e88",
+    "uv.lock": "e480fcedb938e1fe5f28c5040c8b9951113420b7ff82aeaad4afe82fe28e096b"
+  },
+  "packages": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pyarrow": "23.0.1",
+    "PyYAML": "6.0.3"
+  }
+}

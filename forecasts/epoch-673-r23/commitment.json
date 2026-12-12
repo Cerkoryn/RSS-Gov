@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "archive_id": "rss-gov-unpaid-epoch-673-r23",
+  "freeze_sha256": "ec9ca5f6722de82628429da07830d6bf5523855e2cefed1bff344e1b8f597ea7",
+  "listed_files": 45,
+  "epoch_rows": 2920,
+  "origin": 673,
+  "end": 746,
+  "checkpoints": [
+    713,
+    746
+  ],
+  "lean_archive": "forecast.tar.gz",
+  "lean_archive_sha256": "a6bb2ba3cae1f8e7351a6835bec23f7f18a870dbc01a8ea2504d9e83c4bccfcd",
+  "persistence_sha256": "4ab0375a08a9bfa73569d722318d1c6e71eb807dc3508e7d92d862d2b95390f3",
+  "full_archive_sha256": "a588bb0afe98d69ecf0f345eec8c0d94862e075ab7d5706bc343d519b19bd6fb"
+}
