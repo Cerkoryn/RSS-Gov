@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How RSS-Gov works</title>
 <meta name="description" content="How RSS-Gov compares reward designs for Cardano governance: the building blocks, data, model, assumptions, validation and how to read the results.">
-<link rel="stylesheet" href="site.css?v=7878ff9074">
+<link rel="stylesheet" href="site.css?v=2f0d3cc9cd">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -23,6 +23,7 @@
     <span class="spacer"></span>
     <a id="source" hidden aria-label="RSS-Gov on GitHub" title="Source on GitHub" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
     <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
+    <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">Connect wallet</button>
   </div>
 </nav>
 
@@ -35,6 +36,7 @@
 <ul>
 <li><a href="#in-short">In short</a><ul>
 <li><a href="#the-five-measures-at-a-glance">The five measures at a glance</a></li>
+<li><a href="#community-approvals">Community approvals</a></li>
 <li><a href="#reading-the-frontier">Reading the frontier</a></li>
 </ul>
 </li>
@@ -138,6 +140,25 @@ it costs on the other measures.</p>
 denominators and time windows. Sybil risk measures an incentive. A group’s extra
 receipts can include money going to its delegators. The test estimates neither
 an operator’s personal profit nor the chance that anyone will split.</p>
+<h3 id="community-approvals">Community approvals<a class="headerlink" href="#community-approvals" title="Permanent link">#</a></h3>
+<p>Open a design to approve it. Each design you choose receives your full weight.
+You can remove one approval or clear all your approvals for a role under <strong>My votes</strong>.
+This informal poll has no effect on simulation scores or Cardano governance.</p>
+<ul>
+<li><strong>Holder ADA</strong> counts the ADA at addresses linked to the signing stake key,
+  including available rewards. ADA without a stake key is excluded.</li>
+<li><strong>DRep voting power</strong> counts the full voting power of an active registered
+  DRep. You can vote in both roles. The same ADA can appear in both columns,
+  so we never add them together.</li>
+</ul>
+<p>We refresh weights from Koios when tallying. Holder balances can change with
+transfers and DRep power follows the chain’s epoch data. Public totals can lag
+by five minutes. Sort <strong>Each measure</strong> by either column to compare support.</p>
+<p>Your mainnet wallet signs a message for free. Holders need a key-based stake
+address and DReps need CIP-95 signing. The voting service looks up each key
+through Koios and stores its identifier, current choices and revision in private
+storage. The operator can see those records. Only totals are displayed publicly.
+Signing to load your choices lets you review them on another device.</p>
 <h3 id="reading-the-frontier">Reading the frontier<a class="headerlink" href="#reading-the-frontier" title="Permanent link">#</a></h3>
 <p>Pick two measures. A point is on the <strong>Pareto frontier</strong> if no other option does at
 least as well on both and strictly better on one. For example, a rule costing 1M ADA
@@ -1510,10 +1531,11 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=3940410a57"></script>
+<script src="data.js?v=934ec00488"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
 <script src="common.js?v=cb3b9b59ab"></script>
+<script src="approvals.js?v=53708f15aa"></script>
 </body>
 </html>
