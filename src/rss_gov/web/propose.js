@@ -19,21 +19,26 @@ function contributions() {
   const brief = $("#agent-brief");
   const status = $("#brief-status");
   const tasks = {
-    agent: "Propose a reward rule that could improve net benefit or extend a two-axis Pareto frontier. Compare all designs and unpaid governance under the same assumptions. Report all five measures, paired intervals and trade-offs. Avoid tuning to noise. Add supported lessons, narrow overbroad claims or remove disproved ones. Flag model gaps for method review.",
-    lessons: "Try to disprove a lesson in LESSONS.md. Cite its ID and scope. Reproduce the evidence and search for counterexamples under the same assumptions. Check paired 95% intervals and meaningful differences, or verify exact calculations. Narrow an overbroad claim or remove a disproved lesson. Document all five measures and reproducible steps in the pull request. Leave inconclusive claims and LESSONS-HISTORY.md unchanged."
+    agent: "Goal: propose a reward rule that improves net benefit or extends a two-axis Pareto frontier without hiding large trade-offs. Inspect results/report.md, config.yaml and results/proposals/ first to see what has already been tested. Keep the evaluator fixed and compare against every existing design plus unpaid governance on matched seeds. Report all five measures, paired 95% intervals, single-response sensitivity and trade-offs. Avoid tuning settings to fixed-seed noise. If existing settings express the rule, prepare the YAML for a GitHub proposal issue; if a new building block is needed, follow program.md for a pull request. Update LESSONS.md only if you find a clear cross-design trend, and flag any model gaps as a method review.",
+    lessons: "Goal: test and try to disprove an active claim in LESSONS.md (without needing to submit a new reward rule). Cite its lesson ID, prediction and scope, and define what would contradict it before searching. Reproduce the cited comparison under the same fixed evaluator, check paired 95% intervals and meaningful thresholds (or exact snapshot calculations), and search for counterexamples across budgets and response scenarios. Keep supported claims, narrow overbroad ones, or remove disproved lessons—never reuse retired IDs or edit LESSONS-HISTORY.md. Document all five measures and reproducible commands in a pull request.",
+    method: "Goal: audit the simulation model, behavioural assumptions, calibration or static checks for flaws or blind spots. Inspect METHODS.md alongside model.py, calibrate.py, static.py, ranking.py and config.yaml. Identify a specific claim, assumption or calculation that looks wrong, construct a concrete counterexample or test, state which stakeholders and results would shift and in what direction, and define a check that could disprove your explanation. Do not change the evaluator to favour a specific reward design; prepare a method review issue instead."
   };
+  const validTasks = new Set(Object.keys(tasks));
   function selectTask(task) {
+    if (!validTasks.has(task)) task = "agent";
     for (const b of $("#lessons").children) b.setAttribute("aria-pressed", b.value === task);
-    brief.value = `Work in ${REPO || "the RSS-Gov repository"}\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n${tasks[task]}`;
+    brief.value = `Work in ${REPO || "the RSS-Gov repository"}.\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n\n${tasks[task]}`;
     status.textContent = "";
   }
   for (const b of $("#lessons").children) b.addEventListener("click", () => {
     selectTask(b.value);
     history.replaceState(null, "", "#" + b.value);
   });
-  selectTask(location.hash === "#lessons" ? "lessons" : "agent");
+  const initialTask = location.hash.slice(1);
+  selectTask(validTasks.has(initialTask) ? initialTask : "agent");
   addEventListener("hashchange", () => {
-    if (location.hash === "#lessons" || location.hash === "#agent") selectTask(location.hash.slice(1));
+    const t = location.hash.slice(1);
+    if (validTasks.has(t)) selectTask(t);
   });
   if (REPO) {
     const docs = (host, links) => {
@@ -43,7 +48,7 @@ function contributions() {
         h("a", { href: `${REPO}/${path}`, target: "_blank", rel: "noopener" }, host, label);
       }
     };
-    docs($("#agent-docs"), [["Agent instructions", "blob/main/program.md"], ["Current lessons", "blob/main/LESSONS.md"], ["Repository", ""]]);
+    docs($("#agent-docs"), [["program.md", "blob/main/program.md"], ["AGENTS.md", "blob/main/AGENTS.md"], ["LESSONS.md", "blob/main/LESSONS.md"], ["GitHub repo", ""]]);
     docs($("#building-docs"), [["program.md", "blob/main/program.md"], ["CONTRIBUTING.md", "blob/main/CONTRIBUTING.md"]]);
     h("a", { className: "button primary", href: `${REPO}/issues/new?template=method.yml`, target: "_blank", rel: "noopener" }, $("#method-actions"), "Open a method review");
   } else {
@@ -303,13 +308,13 @@ function renderChecks(r) {
   kpi("Annualised payouts", ada(c.annual_snapshot_cost_ada) + " ADA");
   kpi("Largest award per epoch", c.max_award === null ? "–" : ada(c.max_award) + " ADA");
   const points = (q) => num(q * 100, 1) + " pp";
-  kpi("Group split exposure", c.splits_computed ? points(c.split_gain) : "Not computed");
-  h("p", { className: "small" }, host, "Simulated costs can change as voting and delegation change.");
+  kpi("Sybil split risk", c.splits_computed ? points(c.split_gain) : "Not computed");
+  h("p", { className: "small" }, host, "Simulated costs can change as voting and delegation respond to rewards.");
   if (!c.splits_computed) {
     const run = h("button", { type: "button", className: "ghost" }, host, "Run all split checks");
     run.addEventListener("click", () => runSplits(r, run));
     h("p", { className: "small" }, host, "Test whether splitting into multiple DReps increases rewards.");
-  } else h("p", { className: "small" }, host, `The largest group gain was ${num(c.split_gain * 100, 1)} percentage points of total pay, assuming full voting and cooperating delegators.`);
+  } else h("p", { className: "small" }, host, `Largest extra share from splitting: ${num(c.split_gain * 100, 1)} percentage points of total rewards (assuming full voting and cooperating delegators).`);
   const more = h("details", { className: "more" }, host);
   h("summary", {}, more, "Payout and split details");
   const dl = h("dl", { className: "facts" }, more);

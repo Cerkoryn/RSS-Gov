@@ -1,30 +1,17 @@
 # How RSS-Gov works
 
-We compare Cardano reward designs with a simulated year of unpaid governance.
-Phase 1 identifies ideas worth testing further.
+RSS-Gov compares Cardano governance reward designs against a simulated year of unpaid governance. Phase 1 explores a wide range of ideas so voters can weigh trade-offs before any shortlist, treasury-funded mainnet pilot or future protocol change.
+
+**How to use this page.** Voters and DReps can read **In short** and **How a simulation works** for the full picture without formulas. Researchers and auditors can jump straight to the technical sections—[The axes](#the-axes), [Data](#data), [Tier A](#tier-a-static-analysis-staticpy), [Tier B](#tier-b-the-model-modelpy), [Validation gate](#validation-gate), [Response assumptions](#what-is-assumed-four-response-channels) and [Ranking by net benefit](#ranking-by-net-benefit-rankingpy).
 
 ## In short
 
-A **rule** says who gets paid and how much. A **design** pairs a rule with a
-treasury budget or a fee per proposal. We test every applicable funding level.
-Only explicit votes qualify. Yes, No and Abstain count equally. The model
-cannot assess vote quality.
+A **rule** sets who gets paid and how much. A **design** pairs a rule with a treasury budget or a proposer fee per governance action; every rule is tested across every standard funding level. Only explicit votes qualify (Yes, No and Abstain count equally). The model cannot judge vote quality.
 
-**What we know.** Cardano’s history shows when delegated representatives (DReps)
-vote or stop voting and how delegation moves. We [check the unpaid model against
-eight past periods](#validation-gate).
-
-**What we assume.** DReps might vote more, advertise or pledge more ADA.
-Delegators might switch for higher rewards. Fees might deter proposals.
-We test [weak, medium and strong responses](#what-is-assumed-four-response-channels).
-If ads draw delegators to the best-paid DReps, participation and concentration
-can rise together.
-
-**How to read a result.** We compare paid and unpaid runs with the same random
-events and average the differences. A rise from 20% to 23% is **+3 percentage
-points** (pp). The 95% interval reflects simulation noise. It cannot tell us how
-people will respond. Check whether a gain survives a weaker response and what
-it costs on the other measures.
+- **Why there is no free lunch.** Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion; paying everyone equally invites fake identities (Sybil attacks); paying delegators can mobilise idle ADA but spreads budgets thinly; ignoring a DRep’s own pledge rewards voting power with nothing at risk.
+- **What is measured from chain data.** Cardano’s history tells us how often delegated representatives (DReps) vote or stop voting and how delegation moves without rewards. We [test the unpaid model against eight historical periods](#validation-gate).
+- **What is assumed about behaviour.** Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA; delegators might move for yield; proposer fees might deter governance actions. We test [weak, medium and strong responses](#what-is-assumed-four-response-channels), plus each response on its own.
+- **How to read a result.** Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is **+3 percentage points** (pp). The `±` 95% interval measures simulation noise only—it cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.
 
 ### The five measures at a glance
 
@@ -65,46 +52,25 @@ Signing to load your choices lets you review them on another device.
 
 ### Reading the frontier
 
-Pick two measures. A point is on the **Pareto frontier** if no other option does at
-least as well on both and strictly better on one. For example, a rule costing 1M ADA
-and raising participation by 3 points beats a 2M rule with the same gain on those
-two measures. A 2M rule gaining 4 points offers a trade-off. You still need to check
-the other designs, including paying nothing, to know whether either is on the frontier.
+Pick any two measures. A design sits on the **Pareto frontier** when no other option beats it on one measure without doing worse on the other. For example, a rule costing 1M ADA that raises participation by 3 points beats a 2M rule with the same 3-point gain, whereas a 2M rule gaining 4 points offers a trade-off. Always compare against every visible design—including unpaid governance—to see what sits on the frontier.
 
-The chart uses the paired estimates from the ranking, before weighting.
-The site keeps ten significant digits for these comparisons. Amounts that look identical after rounding can differ by a fraction of
-an ADA in delivery costs. Ties stay on the frontier together. Lines connect tested options and make no prediction about the
-space between them. Filters change the comparison set. Zooming only changes the
-visible range. Small differences, including ones below a meaningful change, can move
-the line. Check the intervals and all five measures before interpreting a lead.
+The chart plots the paired point estimates from the ranking before weighting (kept to ten significant digits, so amounts that look identical after rounding can differ by a fraction of an ADA in delivery fees). Ties remain on the frontier together. Lines connect tested designs only and make no prediction about the gaps between them. Filters recalculate the frontier for the visible set; zooming only changes the visible range. Because even tiny differences can shift the line, check the 95% intervals and all five measures before reading too much into a small lead.
 
-When dated community proposals are available, choose a submission to compare
-the current frontier with the one formed by the built-in designs and earlier
-submissions. Both use the current method, filters and scenario. A new point can
-extend the frontier without displacing another. This comparison isolates changes
-in the set of submissions and does not reconstruct past model versions.
+When dated community proposals are present, you can compare the current frontier against the frontier formed before a chosen submission under the same method, filters and response scenario. A new submission can extend the frontier without displacing an earlier point. This isolates additions to the design set and does not reconstruct older model versions.
 
-**Net benefit** subtracts spending and a splitting penalty from the value of
-governance gains. The [ranking](#ranking-by-net-benefit-rankingpy) uses the
-medium response. Changing weights reorders designs without rerunning simulations.
-Filters hide rows but leave ranks unchanged.
+**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a Sybil splitting penalty. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations; filters hide rows without changing ranks.
 
 ## The question
 
-Which gains justify the costs and risks? Paying by voting power favours the largest
-DReps. Equal pay can reward fake identities. Paying delegators might bring idle ADA
-into governance but spreads rewards thinly.
-
-We separate three kinds of evidence.
+Which governance gains justify the costs, concentration risks and Sybil risks of paying rewards? To keep facts separate from assumptions, RSS-Gov divides evidence into three tiers:
 
 | Tier | Question | Depends on |
 |---|---|---|
-| A. Static | Who would this rule pay today, what does it cost, how gameable is it? | Chain data only |
-| B. Model | What happens if people react with a given strength? | Chain data + assumed reaction strengths |
-| C. Real world | How strongly do people actually react? | A real programme set up as an experiment |
+| A. Static | Who would this rule pay today, what does it cost, and how gameable is it? | Chain data only |
+| B. Model | What happens if DReps and delegators respond with a given strength? | Chain data + assumed response strengths |
+| C. Real world | How strongly do people actually respond on mainnet? | A real pilot set up as an experiment |
 
-Tier A results are facts about a formula. Tier B results are conditional forecasts. Only
-tier C can turn them into findings.
+Tier A results are exact facts about a formula on today’s chain. Tier B results are conditional forecasts. Only Tier C—a real pilot—can turn them into empirical findings.
 
 ## How a simulation works
 
@@ -122,9 +88,9 @@ in six steps:
 
 <!--FIGURE:epoch-->
 
-*The legend shows which parts copy how governance behaved without rewards, which part is
-the rule under test, and which parts are the assumed reactions to money. With every
-reaction switched off, a paid run is identical to an unpaid one.*
+*The legend shows which parts copy unpaid governance history, which part is
+the reward rule under test, and which parts are assumed responses to rewards. With every
+response switched off, a paid run is identical to an unpaid one.*
 
 ### How DReps behave
 
@@ -151,8 +117,8 @@ reaction switched off, a paid run is identical to an unpaid one.*
   historical rate; the one that retires is the one closest in size to a DRep that really
   retired. Its delegators are left undelegated until they choose again.
 
-**With rewards**, a DRep can react in the ways below, each only when its response strength
-is above zero. Every reaction is worked out afresh each epoch from what the rule pays at
+**With rewards**, a DRep can respond in the ways below, each only when its response strength
+is above zero. Every response is worked out afresh each epoch from what the rule pays at
 that moment; none builds up on its own.
 
 - **Voting more** (`drep_response`). A DRep uses the average award per vote
@@ -388,13 +354,12 @@ Four of the five measures come out of each run. The fifth, splitting exposure, u
 
 ### From runs to results
 
-Each rule is run many times. Run number 1 of every rule, and of paying nothing, sees the
-same luck: the same actions closing in the same epochs, the same would-be newcomers, the
-same coin tosses for who moves and who votes. Any difference between a rule's run and the
-unpaid run with the same luck is therefore mostly the rule's doing. A result is the average
-of those differences over all runs, with a 95% interval, and it is computed three times:
-with weak, central and strong reactions. A result that holds at all three is one the
-assumptions do not decide.
+Each rule is run many times. Run number 1 of every rule, and of unpaid governance, sees the
+same random events: the same actions closing in the same epochs, the same would-be newcomers, the
+same coin tosses for who moves and who votes. Any difference between a rule’s run and the
+paired unpaid run is therefore due to the rule. A result is the average
+of those differences over all runs, with a 95% interval, computed three times:
+with weak, medium (`central`) and strong responses. A result that holds across all three does not depend on how strongly people respond.
 
 ## The axes
 
@@ -735,8 +700,8 @@ the largest extra group share found across incumbents. Group receipts include th
 operator award and the payouts to **all** following delegators. The separate
 `operator_extra` uses only the award and yield on traced self-stake. Both compare
 fractions of total payouts in each strategy, so when a rule underspends the denominator
-may also change. The cash diagnostics instead maximize the difference in ADA per round
-before dividing by a common reference, today's unmodified payout. Their maximizing
+may also change. The cash diagnostics instead maximise the difference in ADA per round
+before dividing by a common reference, today's unmodified payout. Their maximising
 positions can differ. A zero reference has no defined cash share.
 
 **Other strategies.** The unranked 75-way comparison illustrates sensitivity to the
@@ -837,7 +802,8 @@ the check failed.
 
 Until R21 the check had one start date. A single date can pass by luck, or fail on one event:
 the model then in use passed with data to epoch 666, failed with data to 673, and on the newer
-data failed from all 31 dates tried. The tolerances are unchanged. Using averages changes what a pass means.
+data failed from all 31 dates tried. The tolerances are unchanged; averaging across eight dates
+tests typical accuracy rather than a single period.
 
 What this test does and does not show:
 
@@ -901,94 +867,83 @@ uses them to show which assumption each result depends on. A scheme's score for 
 its net benefit with `central` (see *Ranking by net benefit*). The central values are guesses. A design is credible only if
 its verdicts hold from `low` to `high`.
 
-The strength of `delegator_response` can be checked against the one place where Cardano
-delegators have long been paid a yield: stake pools (`rss-gov data pools`, then `rss-gov
-chasing`). The same accounts choose a pool and a DRep. A sample of accounts that delegate
-to DReps (4,000 of at least 100,000 ADA, 8,000 smaller, weighted back to the account
-table) is followed over the 200 epochs before the data's tip. *Choice*: each move to a
-pool is a choice among that epoch's pools (the chosen one and 200 drawn at random, which
-leaves a logit's coefficients unbiased), fitted as a conditional logit on the pool's
-expected yield to delegators, in points a year, and the log of its stake. The yield
-coefficient is in the model's unit, a log-weight per point. A pool's expected yield is
-what its parameters pay before luck: the epoch's gross reward per ADA staked, less the
-fixed fee and the margin, diluted above saturation; a check uses the realised return of
-the last 18 epochs instead, and another keeps only pools paying at least a point.
-*Leaving*: the per-epoch rate at which an account leaves its pool, fitted as
-`h × min(10, 1 + r × gap)` with `gap` the points by which the pool pays less than the
-stake-weighted average, as the model's move rate is. Both intervals resample whole
-accounts. How far this carries over to DReps is not known. Pools are chosen for yield and
-DReps mostly for other reasons, which points to a weaker reaction; accounts leave a pool that
-pays less more readily than the choices suggest, which points to a stronger one. The estimates
-are an uncertain stand-in, and hold at most within the range of yields the pools offered (less
-than a point apart for most pools); the report shows them beside the scenario values. Rules that pay delegators of small DReps can offer far more than any
-pool did, where nothing is measured. There the model does not extend the estimate in full:
-a yield `y` above `yield_seen_pp` (3) is felt as `3 × (1 + log(y / 3))`, which leaves the
-measured range without a jump or a kink and keeps growing, ever more slowly. The 3 comes
-from the pools; the shape beyond it is a judgement. A straight line would make a DRep
-offering 50 points over a million times as likely to be chosen. The scenarios retain the epoch 666 choice estimate as their anchor. The rule used then set `high` at the estimate, `central` at half and `low` at a quarter
-(had it been 2 or more, the earlier 0.5, 1 and 2 would have stood). The model uses one
-strength for choosing and for leaving; pool delegators leave a pool that pays less more
-readily than their choices alone suggest, so for leaving the strength is likely low.
+**Stake-pool benchmark for `delegator_response`.** The strength of yield-chasing can be
+checked against the one place where Cardano delegators have long earned yield: stake pools
+(`rss-gov data pools`, then `rss-gov chasing`). The same accounts choose both a pool and a
+DRep. A sample of DRep-delegating accounts (4,000 of at least 100,000 ADA and 8,000 smaller,
+weighted back to the account table) is followed over the 200 epochs before the data's tip:
 
-Two limits on the reactions are assumptions too, set under `assumptions`: pay raises an
-account's rate of moving at most `hazard_cap` (10) times, and the rate of DRep
-registrations at most `entry_cap` (8) times. The runs do not vary them; earlier rounds
-that did are in `LESSONS-HISTORY.md`.
+- *Choice*: each move to a pool is modelled as a conditional logit among that epoch's pools
+  (the chosen pool plus 200 drawn at random, leaving the logit coefficients unbiased) on the
+  pool's expected annual yield to delegators (in percentage points) and the log of its stake.
+  The yield coefficient is in the model's unit—log-weight per percentage point. Expected yield
+  is what pool parameters pay before luck (gross reward per ADA staked, less fixed fee and
+  margin, diluted above saturation). Checks also test realised 18-epoch returns and pools
+  paying at least 1%.
+- *Leaving*: the per-epoch rate at which an account leaves its pool is fitted as
+  `h × min(10, 1 + r × gap)`, where `gap` is the percentage points by which the pool pays
+  less than the stake-weighted average, matching the model's move rate. Both intervals
+  resample whole accounts.
 
-Eight stress tests are run for every design. The no-outreach case gets a separate
-ranking for comparison. All eight sit outside the default score. Each is the `central`
-reactions with one thing changed. Two are about how delegators behave, which decides more than
-anything else how much the designs that pay delegators gain, so they get more runs than the
-rest (`more_seeds`, 20 against 10):
+**Limits and high-yield extrapolation.** How far pool behaviour carries over to DReps is
+unknown. Pools are chosen mainly for yield while DReps are chosen for representation (which
+points to a weaker response), yet pool delegators leave low-paying pools more readily than
+their choices alone suggest (which points to a stronger one). Pool yields also cluster within
+less than one percentage point of each other, whereas rules that pay delegators of small
+DReps can offer far higher yields where nothing has been observed. Above `yield_seen_pp` (3
+percentage points, the rough upper range of pool yields), the model does not extrapolate
+linearly: a yield `y` above 3 is felt as `3 × (1 + log(y / 3))`, which continues smoothly
+without a jump or kink while tapering off (a linear rule would make a 50-point DRep over a
+million times more likely to be chosen).
 
-- `central_abstainers_stay`: always-abstain accounts re-delegate no sooner because DReps pay.
-  With `central` they do, like any account that earns less than it could. They hold
-  more ADA than all DReps together, so much of what delegator pay moves is theirs.
-  The sample of stake-pool moves gives some support: accounts that now always abstain follow
-  pool yields at least as closely as accounts with a DRep (a one-off look, not part of the
-  pipeline). But a pool is chosen for its yield, and someone may mean to abstain whatever DReps pay.
-- `central_size_pull`: movers favour large DReps more, in proportion to their size (`theta` at
-  1), above every value fitted at the dates of the model check. It changes governance without
-  rewards as well, so paying nothing is simulated under it and the design compared with that.
+**Setting the scenario strengths.** The scenarios retain the epoch 666 choice estimate as
+their anchor: `high` is set to the pool choice estimate, `central` to half of it and `low` to
+a quarter (had the estimate been 2 or more, the earlier 0.5, 1 and 2 would have stood). The
+model applies one strength to both choosing and leaving; because pool delegators leave
+low-yielding pools faster than their choices alone imply, this strength is likely conservative
+for leaving.
 
-Two more remove one assumed effect of pay at a time, each on ten seeds.
-`central_no_retention` leaves the voting and entry responses in place but removes the
-direct multiplier on stopping. `central_no_reach` assumes that promotion funded
-by rewards attracts no extra delegators. Delegators can still prefer active DReps.
-For each test we compare net benefit with the central case on the same ten seeds.
-We subtract the central score from the test score for each pair, then estimate the
-mean change and its 95% interval from those differences.
+Two response caps are also assumptions under `assumptions`: rewards raise an account's
+re-delegation rate by at most `hazard_cap` (10×) and DRep registration rates by at most
+`entry_cap` (8×). The runs do not vary them; earlier rounds that did are in `LESSONS-HISTORY.md`.
 
-The remaining four are about who shows up and what they own. `central_poor` and `central_rich`
-change only what DReps can afford to add as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,
-seven times). `central_whale` adds a *wealthy newcomer* with `whale_ada` (100M ADA) of
-its own. Each epoch it weighs self-delegating none of it or 25 amounts from 1/4096 of it
-to all of it, and takes the one that earns the most over `whale_min_return` a year on the
-ADA used (by default the DReps' `pledge_min_return`, 5%) and the cost of voting on every
-action (nothing, if none does). It reads the award off the rule as it stands that epoch,
-with every other DRep's power and pledge as they are. It votes on nearly every action
-with a rationale and holds its ADA in as many accounts as a delegator minimum needs. What
-it self-delegates is its pledge and joins its voting power. It counts as skin in the game like
-any DRep's pledge: it is the newcomer's own ADA, which loses value if its votes do harm. So a
-design can score higher with the newcomer than without, even where it takes most of the pay.
-That shows in its share of the pay, and in decentralisation only where its DReps come to hold
-much of the voting power. `central_whale_split` is the same newcomer at its worst. It wants only
-1%: self-delegating ADA one already holds locks nothing, so a holder's hurdle may be far below a
-DRep's that must buy ADA. And it may run up to `whale_identities` (20) DReps: every six epochs it weighs splitting its ADA equally
-over 1, 2, 3, 5, 8, 13 or 20 of them, each paying the cost of voting. DReps it stops using
-keep their delegators. Its DReps count as one in the concentration measures (DReps
-holding over 67%, effective number). The report shows its share of what is paid
-(`whale_take`), the ADA it self-delegates, how many DReps it uses, and the share of all
-voting power its DReps hold, its own ADA and what others delegate to them (`whale_power`).
-Where pledge must be held a while before it counts, the newcomer looks ahead: it values
-each amount by what it earns over the rounds left in the programme (and, in
-`central_whale_split`, a year after it: `whale_stays`), counting during the wait only the least each of its
-DReps held over the rounds still in the window, and pays its hurdle on all of the ADA
-throughout. ADA it keeps where it is waits no more; ADA it moves between its DReps, or
-adds, waits in full. Since splitting later would start the wait again, under a wait it
-runs as many DReps as it may (`whale_identities`) from the start: an upper bound on what it
-can take, where weighing each split only on what it would earn at once leaves it with too
-few DReps to wait out. Without a wait, how long it stays changes nothing.
+**Stress tests.** Eight stress tests run for every design outside the default score (the
+no-outreach case also gets a separate matched ranking for comparison). Each takes `central`
+responses and changes one assumption:
+
+- `central_abstainers_stay` (`more_seeds`, 20 runs): always-abstain accounts re-delegate no
+  sooner because DReps pay. Under `central` they do, like any account earning less than it
+  could. Because always-abstain holds more ADA than all DReps combined, much of what
+  delegator rewards move comes from it. Stake-pool moves suggest always-abstain accounts
+  follow pool yields at least as closely as DRep delegators (a one-off check outside the
+  pipeline), but someone may still choose to abstain regardless of governance rewards.
+- `central_size_pull` (`more_seeds`, 20 runs): movers favour large DReps in proportion to
+  their size (`theta` = 1), above every value fitted in the historical checks. Because this
+  also alters unpaid governance, unpaid runs are simulated under it for paired comparison.
+- `central_no_retention` (10 runs): keeps voting and registration responses on, but removes
+  the direct multiplier that reduces DRep stopping.
+- `central_no_reach` (10 runs): assumes promotion funded by rewards attracts no extra
+  delegators (delegators can still prefer active DReps). For both `central_no_retention` and
+  `central_no_reach`, net benefit is compared against `central` on the exact same ten seeds to
+  estimate the paired mean change and 95% interval.
+- `central_poor` and `central_rich` (10 runs each): change only what DReps can afford to add
+  as pledge—down to `low`’s bound (traced holdings only, 2×) or up to `high`’s bound (1% of
+  voting power, 7×).
+- `central_whale` (10 runs): adds a *wealthy newcomer* with `whale_ada` (100M ADA) of its
+  own. Each epoch it evaluates self-delegating 0 or 25 amounts (from 1/4096 to 100%) and picks
+  the one earning the most above `whale_min_return` (5%/yr) plus voting costs, reading awards
+  off the current epoch's state. It votes on nearly every action with a rationale, holds enough
+  accounts for any delegator floor, and counts its self-delegated ADA as pledge (which also
+  counts toward skin in the game—so a design can score higher with the newcomer even when it
+  captures most of the rewards; check `whale_take` and `whale_power`).
+- `central_whale_split` (10 runs): the same newcomer in a worst-case setting. It requires only
+  a 1% hurdle (self-delegating ADA it already holds locks nothing) and may split equally across
+  up to `whale_identities` (20) DReps (evaluating 1, 2, 3, 5, 8, 13 or 20 every six epochs,
+  with all its identities counted as one in concentration metrics). Where a pledge holding
+  wait applies, the newcomer looks ahead over the remaining programme plus a year after it
+  (`whale_stays`), and runs all `whale_identities` from the start as an upper bound on capture
+  (because splitting later would restart the wait). Without a wait, `whale_stays` has no
+  effect.
 
 Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
 collusion, changes in vote *direction* or quality, and price effects.
@@ -1070,13 +1025,14 @@ Only one design can be tried at a time, so designs are put in order by one score
 - The score is the net benefit with the `central` reactions (`ranking.score`). A mean over
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
-- *Big loss if weak* uses a separate margin on every weak seed. Add 50% of that seed's
-  cost (`ranking.floor.cost_share`) to the paired net benefit in plain ADA, including the
-  splitting penalty. Treasury and fee ADA count equally here, while the displayed weak
-  score uses the treasury weight. Use the mean margin ± 1.96 standard errors, preserving
-  covariance between cost and gains. A wholly negative interval gets a warning, a
-  wholly positive one clears it, and one touching zero is uncertain. Sliders update the
-  interval. None of the three states changes the order. Forty weak runs are a screen.
+- *Large loss with a weak response* checks a separate margin on every weak-response seed:
+  paired net benefit in plain ADA (including the splitting penalty, with treasury and fee ADA
+  weighted equally—unlike the displayed weak score) plus 50% of that seed’s cost
+  (`ranking.floor.cost_share`). The mean margin ± 1.96 standard errors accounts for covariance
+  between cost and gains: a wholly negative interval triggers a warning, a wholly positive
+  interval clears it, and an interval crossing zero is marked uncertain. Moving the ranking
+  sliders updates the interval live, and none of the three states changes rank. Forty weak
+  runs act as a screen rather than a definitive test.
 
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
@@ -1128,14 +1084,13 @@ programme would have to measure to confirm them.
 
 ## Proposing a rule, or a new block
 
-Anyone can propose a rule, on the "Propose a rule" page or as a YAML file. The page starts
-from the building blocks and offers every other setting below them; while the rule is
-built it is written out as a sentence, and the snapshot checks are available on demand (the
-page computes them in the browser with the same formulas as `static.py`, and a test keeps
-the two equal). A proposal sets no budget: like every rule, it runs at every budget, or at
-every fee if a fee pays it. It can set its own pledge leverage L, so any idea tied to pledge
-can be tried at another L. A rule that is already listed is refused, with the name it is
-listed under.
+Anyone can propose a rule on the **Contribute** page (manually or with an AI agent brief) or
+as a YAML file. The manual builder starts from the core building blocks and folds advanced
+settings underneath; as you adjust settings, it writes the rule out as a plain sentence and
+runs exact snapshot checks in the browser (using the same formulas as `static.py`, verified by
+tests). A proposal sets no budget: like every rule, it runs at every budget—or at every fee if
+funded by proposer fees. It can set its own pledge leverage `L`, so any pledge-based idea can
+be tried at another `L`. Duplicate rules are rejected with the name they are already listed under.
 
 A proposal submitted as a GitHub issue is simulated and published as soon as it arrives,
 with no human step, up to three a day per person. `rss-gov run` simulates only the new

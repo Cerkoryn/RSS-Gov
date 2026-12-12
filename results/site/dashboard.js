@@ -17,8 +17,8 @@ const seedCount = (scenario) => D.meta.scenario_seeds[scenario];
 const seedSchedule = () => D.meta.scenarios.map((sc) => `${num(seedCount(sc), 0)} ${SCEN_SHORT[sc].toLowerCase()}`).join(", ");
 const WARNING = { below: "Large loss with a weak response", overlap: "Weak-loss uncertain", above: "Above weak-loss line" };
 function warningText(r) {
-  return `${WARNING[r.floorState]}. Plain-ADA margin to the loss line: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA a year (95% Monte Carlo interval). ` +
-    `Margin = weak net benefit in plain ADA + ${pct(NET.floor.cost_share)} of plain cost; negative means a loss exceeding that share. Includes paired gain/cost covariance. The treasury premium applies to the displayed weak score, not this margin.`;
+  return `${WARNING[r.floorState]}. Margin above the weak-response loss limit: ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr (95% simulation interval). ` +
+    `A negative margin means the design loses more than ${pct(NET.floor.cost_share)} of its annual cost if responses are weak (calculated in plain ADA without the treasury cost weight, accounting for gain–cost correlation).`;
 }
 function captureContext(s) {
   const f = s.facts;
@@ -161,7 +161,7 @@ function outreachTable() {
     const tr = h("tr", { className: "pick" + (s.name === state.selected ? " sel" : "") }, body);
     pick(tr, s.name);
     const td = h("td", { className: "design" }, tr, title(s));
-    h("div", { className: "small" }, td, paysShort(s) + (s.fork ? " · requires a ledger change" : ""));
+    h("div", { className: "small" }, td, paysShort(s) + (s.fork ? " · Hard fork required" : ""));
     labels.forEach((label, i) => {
       const rank = i === 3 ? def.rank : r.rank[i];
       const cell = h("td", { className: "num", "data-label": label }, tr,
@@ -331,11 +331,11 @@ function hero() {
 }
 function measures() {
   const goals = {
-    participation: "How much delegated ADA is represented by a vote?",
-    tau67: "How many DReps does it take to hold over 67% of voting power (the treasury withdrawal threshold)?",
-    backing: "DReps who stake their own ADA share the economic consequences of their decisions.",
-    annual_cost_ada: "How little can we spend for the same gains?",
-    split_gain: "Can one person earn more by posing as several DReps?"
+    participation: "How much delegated ADA casts an explicit vote (Yes, No or Abstain)?",
+    tau67: "How many DReps are needed to hold over 67% of voting power (the treasury withdrawal threshold)?",
+    backing: "How much of the ADA delegated to DReps is backed by their own pledged ADA?",
+    annual_cost_ada: "How much does the scheme spend a year, including payout delivery?",
+    split_gain: "How much extra reward could one actor capture by splitting into multiple DReps?"
   };
   const host = $("#measures");
   for (const a of D.axes) {
@@ -437,12 +437,12 @@ function rankSide() {
   const row = h("div", { className: "title-row" }, side);
   h("h3", {}, row, "Your priorities");
   info(row, () => [
-    `At 1×, a percentage point of participation is worth ${ada(NET.value[0] / 100)} ADA a year, an extra DRep at the 67% threshold ${ada(NET.value[1])} ADA and a point of pledge backing ${ada(NET.value[2] / 100)} ADA.`,
-    "Sybil risk penalises extra rewards a group could earn by splitting into several identities.",
-    "Treasury money sets how much each ADA from the treasury costs relative to one ADA from proposer fees. This affects the ranking but leaves the weak-response loss test unchanged.",
+    `At 1×, one percentage point of participation is worth ${ada(NET.value[0] / 100)} ADA/yr, one extra DRep at the 67% threshold is worth ${ada(NET.value[1])} ADA/yr, and one percentage point of pledge backing is worth ${ada(NET.value[2] / 100)} ADA/yr.`,
+    "Sybil risk penalises extra rewards a group could capture by splitting into several DReps.",
+    "Treasury cost weight sets how costly 1 ADA from the treasury is compared with 1 ADA from proposer fees. It affects rankings, not the weak-response loss check.",
     weakSummary(),
   ], "How ranking weights work");
-  h("p", { className: "small" }, side, "Move right to give a measure more weight.");
+  h("p", { className: "small" }, side, "Slide right to value a measure more, or all the way left to ignore it.");
   NET.gains.forEach((a, i) => weightSlider(side, AX[a].family, i));
   weightSlider(side, "Sybil risk", 3);
   treasurySlider(side);
@@ -452,7 +452,7 @@ function rankSide() {
 // What an ADA from the treasury counts as, against one from a proposer fee.
 function treasurySlider(side) {
   const box = h("label", { className: "rank-slider" }, side);
-  h("span", { className: "what" }, box, "Treasury money");
+  h("span", { className: "what" }, box, "Treasury cost weight");
   const say = (v) => `${num(v, 2)}× fees`;
   const out = h("output", {}, box, say(state.rank.treasury));
   const input = h("input", { type: "range", min: 0.5, max: 2.5, step: 0.05, value: state.rank.treasury }, box);
@@ -489,7 +489,7 @@ function rankList(rows) {
   const x = (q) => ((q - lo) / (hi - lo || 1)) * 100;
   const ol = h("ol", { className: "rank-list" }, host);
   const hr = h("li", { className: "rank-row rank-head", "aria-hidden": "true" }, ol);
-  for (const t of ["", "", "Weak", "Medium", "Strong", "", "a year"]) h("span", {}, hr, t);
+  for (const t of ["", "", "Weak", "Medium", "Strong", "", "ADA / yr"]) h("span", {}, hr, t);
   for (const r of list) {
     const s = r.name === null ? null : BY[r.name];
     const li = h("li", {}, ol);
@@ -498,7 +498,7 @@ function rankList(rows) {
     const nm = h("span", { className: "nm" }, b);
     const t = h("span", { className: "t" }, nm);
     if (s) { const dot = h("span", { className: "dot" }, t); dot.style.background = KIND[s.kind].color; }
-    t.appendChild(document.createTextNode(s ? title(s) : "Paying nothing"));
+    t.appendChild(document.createTextNode(s ? title(s) : "Unpaid governance"));
     if (s) {
       const sub = h("span", { className: "m" }, nm, pays(s));
       if (s.fork) h("span", { className: "tag" }, sub, "Hard fork required");
@@ -554,7 +554,7 @@ function rankChart(rows) {
   text(svg, 0, 12, "Net benefit, ADA a year  ↑ better", { class: "ink2" });
   const halo = (t) => { t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke", "var(--surface)"); t.setAttribute("stroke-width", 3); return t; };
   el("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
-  halo(text(svg, W - m.r - 4, y(0) + 15, "paying nothing", { "text-anchor": "end", "font-size": 11.5, class: "ink2" }));
+  halo(text(svg, W - m.r - 4, y(0) + 15, "unpaid", { "text-anchor": "end", "font-size": 11.5, class: "ink2" }));
   el("line", { x1: x(1), x2: x(1), y1: m.t, y2: H - m.b, stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
   for (const l of [...lines].reverse()) {
     el("line", { x1: x(0), x2: x(K), y1: y(at(l, 0)), y2: y(at(l, K)), stroke: KIND[l.s.kind].color, "stroke-width": l === lines[0] ? 3 : 2 }, svg);
@@ -581,7 +581,7 @@ function rankChart(rows) {
   for (const run of runs) {
     const x0 = x(run.from), x1 = x(Math.min(K, run.to + K / N));
     el("rect", { x: x0, y: sy, width: Math.max(1, x1 - x0), height: 12, fill: run.l ? KIND[run.l.s.kind].color : "var(--grid)", opacity: run.l ? 0.85 : 1 }, svg);
-    if (x1 - x0 > 26) text(svg, (x0 + x1) / 2, sy + 10, run.l ? String(run.l.rank) : "nothing", { "text-anchor": "middle", style: `fill:${run.l ? "#fff" : "var(--ink-2)"};font-size:10px;font-weight:700` });
+    if (x1 - x0 > 26) text(svg, (x0 + x1) / 2, sy + 10, run.l ? String(run.l.rank) : "unpaid", { "text-anchor": "middle", style: `fill:${run.l ? "#fff" : "var(--ink-2)"};font-size:10px;font-weight:700` });
   }
   halo(text(svg, m.l - 6, sy + 10, "first", { "text-anchor": "end", "font-size": 11, class: "ink2" }));
   const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
@@ -589,13 +589,13 @@ function rankChart(rows) {
   layer.addEventListener("pointermove", (e) => {
     const b = svg.getBoundingClientRect(), k = Math.max(0, Math.min(K, ((e.clientX - b.left - m.l) / (W - m.l - m.r)) * K));
     cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k)); cross.setAttribute("visibility", "visible");
-    const list = [...lines.map((l) => ({ key: KIND[l.s.kind].color, v: at(l, k), label: `${l.rank}. ${title(l.s)}, ${paysShort(l.s)}` })), { key: "var(--surface)", v: 0, label: "Paying nothing" }].sort((p, q) => q.v - p.v);
+    const list = [...lines.map((l) => ({ key: KIND[l.s.kind].color, v: at(l, k), label: `${l.rank}. ${title(l.s)}, ${paysShort(l.s)}` })), { key: "var(--surface)", v: 0, label: "Unpaid governance" }].sort((p, q) => q.v - p.v);
     showTip(e, [{ value: `Gain values at ${num(k, 2)}× your settings` }, ...list.map((q) => ({ key: q.key, value: signed(q.v), label: q.label }))]);
   });
   layer.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
   const say = (q) => (Math.abs(q - 1) < 0.005 ? "as set" : `${num(q, 2)}×`);
   const parts = runs.map((run, i) => {
-    const who = run.l ? `${run.l.rank}. ${title(run.l.s)}` : "paying nothing";
+    const who = run.l ? `${run.l.rank}. ${title(run.l.s)}` : "unpaid governance";
     if (runs.length === 1) return `${who} comes first throughout`;
     return i === 0 ? `${who} up to ${say(run.to)}` : i === runs.length - 1 ? `${who} beyond ${say(run.from)}` : `${who} from ${say(run.from)} to ${say(run.to)}`;
   });
@@ -669,7 +669,7 @@ function measureTable(host, list) {
     const n = h("div", { className: "dname" }, td);
     h("span", { className: "kind", style: `background:${KIND[s.kind].color}` }, n);
     n.appendChild(document.createTextNode(title(s)));
-    h("div", { className: "small" }, td, pays(s) + (s.fork ? " · needs another hard fork" : ""));
+    h("div", { className: "small" }, td, pays(s) + (s.fork ? " · Hard fork required" : ""));
     const c = h("td", { className: "num" }, tr, String(by[s.name].rank));
     c.dataset.label = "Rank";
     for (const a of D.axes) {
@@ -687,7 +687,7 @@ function measureTable(host, list) {
 }
 // One panel per measure, the designs in the table's order, on a scale fitted to the page:
 // the mark at the reaction picked, its 95% interval, and a band from weak to strong.
-const TONES = [["good", "better under every reaction"], ["good-some", "better under some"], ["flat", "no clear difference"], ["bad-some", "worse under some"], ["bad", "worse under every reaction"]];
+const TONES = [["good", "better under every response"], ["good-some", "better under some"], ["flat", "no clear difference"], ["bad-some", "worse under some"], ["bad", "worse under every response"]];
 const toneColour = (t) => (t.startsWith("good") ? "var(--good)" : t.startsWith("bad") ? "var(--bad)" : "var(--neutral)");
 function markShape(g, x, y, t, size = 5) {
   const up = t.startsWith("good"), down = t.startsWith("bad"), s = size * 1.25, d = up ? 1 : -1;
@@ -708,7 +708,7 @@ function scoreLegend() {
   }
   const band = h("span", {}, host);
   el("line", { x1: 4, x2: 22, y1: 6, y2: 6, stroke: "var(--neutral)", "stroke-width": 8, "stroke-linecap": "round", style: "opacity:var(--band)" }, el("svg", { width: 26, height: 12 }, band));
-  band.appendChild(document.createTextNode("weak to strong reaction"));
+  band.appendChild(document.createTextNode("weak to strong response"));
   const ci = h("span", {}, host);
   el("line", { x1: 2, x2: 24, y1: 6, y2: 6, stroke: "var(--ink-2)", "stroke-width": 1.25 }, el("svg", { width: 26, height: 12 }, ci));
   ci.appendChild(document.createTextNode("95% interval"));
@@ -832,7 +832,7 @@ function effect(s, axis) {
     case "annual_cost_ada":
       return `${annualCost(s, "central")} a year including delivery. Lower spending improves the score.`;
     case "split_gain":
-      return `A splitting group, including accompanying delegators, gains an extra ${pct(q)} of the pay in the tested cases.`;
+      return `Splitting into multiple DReps (with cooperating delegators) captures up to ${pct(q)} more of total rewards in the snapshot tests.`;
     default:
       return fmt(axis, q);
   }
@@ -845,11 +845,11 @@ function restsOn(s) {
     return { c, worth: r ? NET.gains.reduce((t, a, i) => t + v[i] * r.d[IX[a]], 0) : 0 };
   });
   const total = parts.reduce((t, p) => t + Math.max(0, p.worth), 0);
-  if (total <= 0) return { parts, say: "No single reaction gives a gain worth anything." };
+  if (total <= 0) return { parts, say: "No single response produces a meaningful gain on its own." };
   const main = parts.filter((p) => p.worth / total >= 0.2).sort((p, q) => q.worth - p.worth);
   const all = s.few[D.meta.check_seeds].central.slice(0, 3).reduce((t, d, i) => t + v[i] * d, 0) / total;
-  return { parts, say: "Switched on one at a time: " + main.map((p) => `${p.c.label} (${pct(p.worth / total)} of the gains)`).join(", ") + "."
-    + (all >= 1.25 ? ` All four at once give ${num(all, 1)} times as much as they do one by one, so the gains need them together.` : "") };
+  return { parts, say: "Tested one response at a time: " + main.map((p) => `${p.c.label} (${pct(p.worth / total)} of the gains)`).join(", ") + "."
+    + (all >= 1.25 ? ` All four together produce ${num(all, 1)}× the sum of their individual effects, so the gains rely on multiple responses acting together.` : "") };
 }
 function section(host, heading, note) {
   h("h3", { style: "margin-top:22px" }, host, heading);
@@ -898,49 +898,8 @@ function detail() {
     h("div", { className: "say" }, box, effect(s, a.name));
     if (!a.exact) {
       const range = D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${measureValue(s, a, sc)}`).join(" · ");
-      h("div", { className: "range" }, box, range + (t.endsWith("some") ? " · depends on the reaction" : ""));
+      h("div", { className: "range" }, box, range + (t.endsWith("some") ? " · depends on the response" : ""));
     }
-  }
-
-  const pair = ranked().outreach[s.name];
-  if (pair) {
-    section(host, "Can DReps attract delegators with rewards?", `Suppose a DRep spends rewards on ads. We compare net benefit over ${pair.n} matched runs. A positive change means this design scores better when the ads attract no extra delegators.`);
-    smallTable(host, ["Assumption", "M ADA per year", "Rank"], reachLabels.map((label, i) =>
-      ({ cells: [label, estimate(pair.by[i], pair.half[i]), pair.rank[i] || "–"] })));
-  }
-
-  const f = s.facts;
-  section(host, "Annual spending", "The snapshot applies the rule to today’s votes. The simulation includes delivery costs and responses to pay. ± gives a 95% interval for the mean.");
-  smallTable(host, ["Funding and spending", "ADA per year"], [
-    { cells: [s.fee ? "Expected fee funding" : "Budget ceiling", ada(f.annual_budget_ceiling_ada)] },
-    { cells: ["Today’s allocation, annualised", ada(f.annual_snapshot_cost_ada)] },
-    ...D.meta.scenarios.map((sc) => ({ cells: [SCEN[sc], annualCost(s, sc)] })),
-  ]);
-
-  section(host, "Where the pay goes", "Only the extra group share enters the score. Operator receipts include the award and yield on traced self-stake. Each test finds its own largest gain, possibly for a different actor. Do not add them.");
-  const capture = captureContext(s);
-  const points = (x) => num(x * 100, 1) + " pp";
-  const countsMatter = s.scheme.min_delegators || s.scheme.basis === "delegators";
-  const rowsSplit = [
-    { cells: ["Ten best paid, share of today’s DRep awards", pct(capture.top, 1)] },
-    { cells: ["Newcomer, largest annual share in the medium stress tests", pct(capture.gross, 1)] },
-    { cells: ["Extra group share, scored (percentage points)", points(capture.extra)] },
-  ];
-  if (f.operator_extra != null) rowsSplit.push({ cells: ["Operator gain, equal split with followers", points(f.operator_extra)] });
-  if (!countsMatter && f.self_move_extra != null) {
-    rowsSplit.push({ cells: ["Operator gain, only self-stake moves", points(f.self_move_extra)] });
-    if (f.self_move_rank) rowsSplit.push({ cells: [`Operator share at rank ${f.self_move_rank}, before and after`, `${pct(f.self_move_base_share, 1)} → ${pct(f.self_move_split_share, 1)}`] });
-    rowsSplit.push({ cells: ["Operator gain, one identity sheds outside delegation", points(f.self_shed_extra)] });
-  }
-  if (f.split75_extra != null) rowsSplit.push({ cells: ["Group gain with 75 equal identities, sensitivity only", points(f.split75_extra)] });
-  smallTable(host, ["Test", "Share or gain"], rowsSplit);
-  h("p", { className: "small" }, host, countsMatter
-    ? "Self-move and shedding tests are unavailable when the rule uses account counts."
-    : "Followers stay put in the self-stake test. Similar gains from shedding delegation suggest that a new identity may be unnecessary. An operator may have little control over who delegates.");
-  if (f.reference_spend_ada != null) {
-    const reference = f.reference_spend_ada;
-    const amount = (x) => num(x, 0) + " ADA" + (reference > 0 ? ` (${pct(x / reference, 1)})` : "");
-    h("p", { className: "small" }, host, `Across equal splits, the largest extra receipts per epoch are ${amount(f.incumbent_cash_gain_ada)} for an incumbent group and ${amount(f.operator_cash_gain_ada)} for an operator. Both use today’s payout of ${num(reference, 0)} ADA per epoch as the reference. Splitting can change total spending.`);
   }
 
   // what it would take
@@ -953,33 +912,30 @@ function detail() {
     h("div", { className: "what" }, box, what);
     if (say) h("div", { className: "say" }, box, say);
   };
-  if (s.fork) item(false, "Hard fork required", "This rule changes the ledger beyond the direct deposits assumed in every simulation.");
+  if (s.fork) item(false, "Hard fork required", "Requires a Cardano ledger change beyond the CIP-159 direct deposits assumed across all simulations.");
   item(null, s.fee ? "Paid by proposers" : "Paid from the treasury", s.fee
-    ? `Part of each governance action's deposit is kept, so those who propose pay, each time they propose. This fee puts off about ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of proposals: no proposer has paid a fee yet, so the model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number made.`
-    : `A budget voted from the treasury, the same whatever governance does. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA in the ranking.`);
+    ? `Funded by keeping part of each governance action’s deposit. The model assumes every ${ada(D.meta.fee_halving)} ADA of fee halves the number of proposals, deterring roughly ${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))} of actions.`
+    : `Funded by a fixed annual treasury withdrawal. Each treasury ADA counts as ${num(state.rank.treasury, 2)} ADA of cost in the ranking to reflect its opportunity cost.`);
   if (s.fee) {
-    item(null, "Proposal value is not counted", "Fees may deter proposals valuable to everyone else even when their proposer would not pay. The score assigns no benefit or harm to proposals forgone.");
+    item(null, "Proposal value is not counted", "Fees may deter proposals that would benefit the whole ecosystem. The score assigns no benefit or harm to forgone proposals.");
     if (s.forgone != null && s.forgone > 0) item(null, "Proposals forgone", `${num(s.forgone, 1)} expected actions a year. Harm of ${ada(Math.max(0, r.score) / s.forgone)} ADA per forgone action would exhaust a positive net benefit at these weights${r.score <= 0 ? "; the score is already nonpositive" : ""}.`);
   }
-  item(null, "Reads", s.inputs.join("; ") + ".");
-  item(s.pledge ? false : true, s.pledge ? "DReps must declare their pledge accounts" : "No pledge declarations", s.pledge
-    ? "Pledge is not a ledger concept: each DRep signs for the accounts it counts as its own."
-    : "It reads nothing a DRep has to declare.");
+  item(null, "On-chain data required", s.inputs.join("; ") + ".");
+  item(s.pledge ? false : true, s.pledge ? "DReps must declare pledge accounts" : "No pledge declarations needed", s.pledge
+    ? "Pledge is not a ledger concept: each DRep must sign for the accounts it counts as its own."
+    : "Uses only data already visible on chain.");
   const rest = restsOn(s);
-  item(null, "Its gains rest on", rest.say);
-  for (const n of Checks.notes(full(s))) item(null, "Note", n);
-
-  // net benefit
-  section(host, "Annual net benefit in ADA");
-  const netRows = D.meta.scenarios.map((sc, i) => ({ cells: [SCEN[sc], signed(r.by[i]) + (sc === NET.score_scenario ? ` ±${ada(r.ci)}` : "")] }));
-  if (r.short !== null) netRows.push({ cells: [`First ${MONTHS(D.meta.short_epochs)} months, medium`, `${signed(r.short)} ±${ada(r.shortCi)}`] });
-  smallTable(host, ["", "Net benefit"], netRows);
+  item(null, "Key behavioural assumptions", rest.say);
+  for (const n of Checks.notes(full(s))) {
+    if (s.pledge && n.startsWith("Pledge is not a ledger concept")) continue;
+    item(null, "Note", n);
+  }
 
   // the same rule at every budget
   const same = DES.filter((q) => q.rule === s.rule).sort((p, q) => (p.fee - q.fee) || (p.budget - q.budget));
   if (same.length > 1) {
     section(host, s.fee ? "Fee comparison" : "Budget comparison");
-    smallTable(host, ["Pays", "Net benefit", "Rank"], same.map((q) => {
+    smallTable(host, ["Funding", "Net benefit", "Rank"], same.map((q) => {
       const x = ranked().by[q.name];
       return { name: q.name === s.name ? null : q.name, self: q.name === s.name, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
     }), true);
@@ -999,49 +955,95 @@ function detail() {
     }), true);
   }
 
-  // one reaction at a time, and the stress tests
-  section(host, "One reaction at a time", `Each response is tested at medium strength over ${num(D.meta.check_seeds, 0)} matched runs. The main ranking uses ${seedCount(NET.score_scenario)} runs.`);
-  smallTable(host, ["Reaction", "Net benefit"], [...rest.parts.map((p) => ({ cells: [p.c.label, signed(netIn(s, p.c.name))] })), { self: true, cells: ["All four together", signed(netIn(s, "central"))] }]);
+  // deeper diagnostics: folded by default so voters see essentials first
+  const f = s.facts;
+  const moreSpend = h("details", { className: "more", style: "margin-top:20px" }, host);
+  h("summary", {}, moreSpend, "Annual net benefit and spending");
+  const netRows = D.meta.scenarios.map((sc, i) => ({ cells: [SCEN[sc], signed(r.by[i]) + (sc === NET.score_scenario ? ` ±${ada(r.ci)}` : "")] }));
+  if (r.short !== null) netRows.push({ cells: [`First ${MONTHS(D.meta.short_epochs)} months (medium)`, `${signed(r.short)} ±${ada(r.shortCi)}`] });
+  smallTable(moreSpend, ["Scenario", "Net benefit (ADA/yr)"], netRows);
+  h("p", { className: "small", style: "margin:10px 0 6px" }, moreSpend, "Snapshot applies the rule to today’s votes. Simulated spending includes delivery fees and behavioural responses (± = 95% interval).");
+  smallTable(moreSpend, ["Funding and spending", "ADA per year"], [
+    { cells: [s.fee ? "Expected fee funding" : "Budget ceiling", ada(f.annual_budget_ceiling_ada)] },
+    { cells: ["Today’s allocation, annualised", ada(f.annual_snapshot_cost_ada)] },
+    ...D.meta.scenarios.map((sc) => ({ cells: [SCEN[sc], annualCost(s, sc)] })),
+  ]);
+
+  const pair = ranked().outreach[s.name];
+  if (pair) {
+    const moreReach = h("details", { className: "more" }, host);
+    h("summary", {}, moreReach, "Promotion sensitivity (if DReps advertise)");
+    h("p", { className: "small" }, moreReach, `Compares net benefit over ${pair.n} matched runs when DReps spend rewards on promotion to attract delegators versus when promotion has no effect. A positive change means this design scores higher when promotion has no effect.`);
+    smallTable(moreReach, ["Assumption", "Net benefit (M ADA/yr)", "Rank"], reachLabels.map((label, i) =>
+      ({ cells: [label, estimate(pair.by[i], pair.half[i]), pair.rank[i] || "–"] })));
+  }
+
+  const moreSplit = h("details", { className: "more" }, host);
+  h("summary", {}, moreSplit, "Concentration, payouts and Sybil split details");
+  h("p", { className: "small" }, moreSplit, "Only the extra group share enters the net benefit score. Operator receipts include awards and yield on traced self-stake. Each test finds its own worst-case actor—do not add them.");
+  const capture = captureContext(s);
+  const points = (x) => num(x * 100, 1) + " pp";
+  const countsMatter = s.scheme.min_delegators || s.scheme.basis === "delegators";
+  const rowsSplit = [
+    { cells: ["Ten best-paid DReps’ share of today’s awards", pct(capture.top, 1)] },
+    { cells: ["Wealthy newcomer, largest annual share (medium stress tests)", pct(capture.gross, 1)] },
+    { cells: ["Extra group share from splitting, scored", points(capture.extra)] },
+  ];
+  if (f.operator_extra != null) rowsSplit.push({ cells: ["Operator gain, equal split with followers", points(f.operator_extra)] });
+  if (!countsMatter && f.self_move_extra != null) {
+    rowsSplit.push({ cells: ["Operator gain, moving only traced self-stake", points(f.self_move_extra)] });
+    if (f.self_move_rank) rowsSplit.push({ cells: [`Operator share at rank ${f.self_move_rank}, before → after`, `${pct(f.self_move_base_share, 1)} → ${pct(f.self_move_split_share, 1)}`] });
+    rowsSplit.push({ cells: ["Operator gain, shedding outside delegation", points(f.self_shed_extra)] });
+  }
+  if (f.split75_extra != null) rowsSplit.push({ cells: ["Group gain with 75 equal identities (sensitivity)", points(f.split75_extra)] });
+  smallTable(moreSplit, ["Test", "Share or gain"], rowsSplit);
+  h("p", { className: "small" }, moreSplit, countsMatter
+    ? "Self-move and shedding tests are unavailable when the rule uses delegator counts."
+    : "Outside delegators stay put in the self-stake test. Similar gains from shedding delegation suggest a new identity may not be needed, though an operator cannot easily shed delegators.");
+  if (f.reference_spend_ada != null) {
+    const reference = f.reference_spend_ada;
+    const amount = (x) => num(x, 0) + " ADA" + (reference > 0 ? ` (${pct(x / reference, 1)})` : "");
+    h("p", { className: "small" }, moreSplit, `Across equal splits, the largest extra receipts per epoch are ${amount(f.incumbent_cash_gain_ada)} for an incumbent group and ${amount(f.operator_cash_gain_ada)} for an operator, relative to today’s payout of ${num(reference, 0)} ADA per epoch. Splitting can change total spending.`);
+  }
+  const dl = h("dl", { className: "facts" }, moreSplit);
+  const row = (k, q) => { h("dt", {}, dl, k); h("dd", {}, dl, q); };
+  row("DReps paid today", num(f.paid_dreps, 0));
+  if (f.max_award !== null) row("Largest award per epoch", ada(f.max_award) + " ADA");
+  row(`An outsider with ${ada(D.meta.outsider)} ADA could take`, `${pct(f.newcomer_capture)} (as ${num(f.newcomer_identities || 0, 0)} DRep${f.newcomer_identities === 1 ? "" : "s"})`);
+  row("…of which from splitting", pct(f.newcomer_extra));
+  row("Incumbent group extra share (2–20 split)", f.incumbent_extra >= 0.005 ? `${pct(f.incumbent_extra)} (rank ${f.incumbent_rank}, into ${f.incumbent_parts})` : "0%");
+  row("Voting power kept", pct(f.power_kept));
+  if (f.fee_share) row("Paid by fees", pct(f.fee_share));
+  if (f.paid_delegators) row("Delegating accounts paid today", num(f.paid_delegators, 0));
+  if (s.pay) row("Payments a year", num(s.pay * YEAR, 0));
+
+  const moreStress = h("details", { className: "more" }, host);
+  h("summary", {}, moreStress, "Single-response breakdown and stress tests");
+  h("p", { className: "small" }, moreStress, `Each response alone at medium strength over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs).`);
+  smallTable(moreStress, ["Response", "Net benefit"], [...rest.parts.map((p) => ({ cells: [p.c.label, signed(netIn(s, p.c.name))] })), { self: true, cells: ["All four together", signed(netIn(s, "central"))] }]);
   if (D.meta.stress.length) {
-    section(host, "Stress tests", "Each test changes one assumption and compares the same runs. A newcomer’s pledge can improve the score even if they collect most of the rewards. Small changes may reflect simulation noise.");
-    smallTable(host, ["Test", "Runs", "Net benefit", "Change", "Newcomer takes"], D.meta.stress.map((t) => {
+    h("p", { className: "small", style: "margin:12px 0 6px" }, moreStress, "Each stress test changes one assumption on matched runs. A newcomer’s own pledge can raise net benefit even when it collects most of the rewards.");
+    smallTable(moreStress, ["Stress test", "Runs", "Net benefit", "Change", "Newcomer takes"], D.meta.stress.map((t) => {
       const q = netIn(s, t.name), b = netIn(s, t.base, t.seeds), res = s.results[t.name];
-      return { cells: [`${t.label} (${SCEN_SHORT[t.base].toLowerCase()} reactions)`, num(t.seeds, 0), signed(q), signed(q - b), t.whale && res ? pct(res.take) : ""] };
+      return { cells: [`${t.label} (${SCEN_SHORT[t.base].toLowerCase()} responses)`, num(t.seeds, 0), signed(q), signed(q - b), t.whale && res ? pct(res.take) : ""] };
     }));
   }
 
-  // numbers, facts, sources, settings
   const more1 = h("details", { className: "more" }, host);
-  h("summary", {}, more1, "Numbers for each reaction strength");
+  h("summary", {}, more1, "All numbers by response strength");
   const rows = D.axes.map((a) => ({ cells: [a.short, ...D.meta.scenarios.map((sc) => {
     const q = s.results[sc], i = IX[a.name];
     if (a.name === "annual_cost_ada") return annualCost(s, sc);
     const ci = q && q.c && q.c[i] !== null && !a.exact ? ` ± ${num(q.c[i] * a.factor, a.digits)}` : "";
     return q ? fmt(a.name, q.d[i], !a.exact) + ci : "–";
   })] }));
-  smallTable(more1, ["Change from paying nothing", ...D.meta.scenarios.map((sc) => SCEN_SHORT[sc])], rows);
-  h("p", { className: "small" }, more1, `± is the 95% Monte Carlo interval over ${seedSchedule()} simulated runs, paired with paying nothing and using the same seeds for every design within each scenario. Diagnostics use ${[...new Set([D.meta.check_seeds, ...D.meta.stress.map((t) => t.seeds)])].sort((a, b) => a - b).join(" or ")} runs.`);
-
-  const more2 = h("details", { className: "more" }, host);
-  h("summary", {}, more2, "Who gets paid, and the snapshot inputs");
-  const dl = h("dl", { className: "facts" }, more2);
-  const row = (k, q) => { h("dt", {}, dl, k); h("dd", {}, dl, q); };
-  row("DReps paid today", num(f.paid_dreps, 0));
-  if (f.max_award !== null) row("Largest award per epoch", ada(f.max_award) + " ADA");
-  if (f.top10_award_share !== null) row("Share of DReps' pay that goes to the 10 best paid", pct(f.top10_award_share));
-  row(`An outsider with ${ada(D.meta.outsider)} ADA could take`, `${pct(f.newcomer_capture)} (as ${num(f.newcomer_identities || 0, 0)} DRep${f.newcomer_identities === 1 ? "" : "s"})`);
-  row("…of which from splitting", pct(f.newcomer_extra));
-  row("Extra share of pay to an existing DRep and its delegators together", f.incumbent_extra >= 0.005 ? `${pct(f.incumbent_extra)} (rank ${f.incumbent_rank}, into ${f.incumbent_parts})` : "0%");
-  if (f.operator_extra != null) row("Operator’s extra share of pay from an equal split", pct(f.operator_extra) + (f.operator_rank ? ` (rank ${f.operator_rank}, into ${f.operator_parts})` : "") + " excluding rewards paid to outside delegators");
-  row("Voting power kept", pct(f.power_kept));
-  if (f.fee_share) row("Paid by fees", pct(f.fee_share));
-  if (f.paid_delegators) row("Delegating accounts paid today", num(f.paid_delegators, 0));
-  if (s.pay) row("Payments a year", num(s.pay * YEAR, 0));
+  smallTable(more1, ["Change from unpaid", ...D.meta.scenarios.map((sc) => SCEN_SHORT[sc])], rows);
+  h("p", { className: "small" }, more1, `± is the 95% simulation interval over ${seedSchedule()} runs, paired with unpaid governance on identical seeds within each scenario. Diagnostics use ${[...new Set([D.meta.check_seeds, ...D.meta.stress.map((t) => t.seeds)])].sort((a, b) => a - b).join(" or ")} runs.`);
 
   const on = D.form.fields.filter((fd) => fd.name in s.scheme && fd.name !== "budget_ada");
   if (on.length) {
     const more3 = h("details", { className: "more" }, host);
-    h("summary", {}, more3, `Its settings (${on.length} not at their default)`);
+    h("summary", {}, more3, `Rule settings (${on.length} non-default)`);
     const dl3 = h("dl", { className: "facts" }, more3);
     for (const fd of on) { h("dt", {}, dl3, fd.short); h("dd", {}, dl3, setting(fd, s.scheme[fd.name])); }
   }
@@ -1101,7 +1103,7 @@ function tabs() {
     b.addEventListener("click", () => { state.heat = a.name; state.heatv.page = 0; heat(); });
   }
   const legend = $("#heat-legend");
-  for (const [c, label] of [["var(--div-worse)", "worse than paying nothing"], ["var(--div-mid)", "no clear change"], ["var(--div-better)", "better than paying nothing"]]) {
+  for (const [c, label] of [["var(--div-worse)", "worse than unpaid"], ["var(--div-mid)", "no clear change"], ["var(--div-better)", "better than unpaid"]]) {
     const span = h("span", {}, legend);
     const svg = el("svg", { width: 14, height: 12 }, span);
     el("rect", { x: 0, y: 0, width: 14, height: 12, rx: 3, fill: c, stroke: "var(--ring)" }, svg);
@@ -1244,20 +1246,19 @@ function validation() {
 function glossary() {
   const m = D.meta;
   const terms = [
-    ["Paying nothing", `The baseline simulates ${MONTHS(m.epochs)} months of governance without rewards, using Cardano’s voting and delegation history.`],
-    ["Design", `A reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a fee per proposal (${m.fees.map(x => num(x, 0)).join(", ")} ADA).`],
-    ["Grid, ideas and proposals", "The grid combines basic payment rules. Ideas test variations. Proposals come from contributors. All use the same simulations."],
-    ["Net benefit", "The value of governance gains minus spending and a penalty for splitting, in ADA per year. Adjust the weights to reflect your priorities."],
-    ["Who pays", `Proposers pay fees directly. Treasury spending uses funds that could support other projects. By default, each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost and each fee ADA as one. The score excludes the value of proposals that fees might deter.`],
-    ["Response to rewards", "Weak, medium and strong describe how much behaviour might change. Actual responses are unknown."],
-    ["Stress test", "A simulation that changes one assumption, such as whether delegators prefer larger DReps, to see how much the result depends on it."],
-    ["Sybil attack", "One person poses as several DReps to earn more rewards."],
-    ["± and intervals", `The 95% interval estimates uncertainty from random simulation draws under fixed assumptions. Runs per design · ${seedSchedule()}. The medium response sets the ranking.`],
-    ["Exact versus assumed", "The split checks use today’s snapshot and specific strategies. Annual spending and changes in governance come from simulated paths."],
-    ["Sybil tests", `Sybil risk is the larger extra group share of pay in two tests: an outsider with as much ADA as the largest account today (${ada(m.outsider)}) posing as many look-alike DReps instead of running one, and an existing DRep splitting into 2–20 with its delegators and traced pledge following. Delegators may not follow; but a DRep that owns more ADA than can be traced could gain more where pay follows pledge.`],
-    ["Pledge", "The ADA a DRep owns itself and delegates to itself, estimated from accounts linked to it on chain (the funder of its registration, its declared payment address). It misses ADA held elsewhere; a real programme would need signed declarations."],
-    ["Pledge leverage L", `A rule that counts voting power up to the DRep's pledge counts at most L times the pledge, the same L as CIP-50 proposes for stake pools. The grid rules that tie pay to pledge this way are simulated at L = ${m.L.join(" and ")}, each its own rule; ideas at L = ${m.L[0]}, and a proposal sets its own L. A larger L counts more of the ADA delegators bring, so the pledge matters less.`],
-    ["Hard fork", "Limiting voting power itself, or keeping part of a proposer's deposit, changes the ledger's rules and needs a hard fork beyond CIP-159."],
+    ["Unpaid governance", `The baseline simulating ${MONTHS(m.epochs)} months of governance without rewards, fitted to Cardano’s voting and delegation history.`],
+    ["Design", `One reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a proposer fee (${m.fees.map(x => num(x, 0)).join(", ")} ADA per action).`],
+    ["Grid, ideas and proposals", "Grid designs systematically combine core building blocks. Ideas test named proposals and variations. Proposals come from contributors. All share the same simulations."],
+    ["Net benefit", "The ADA value of governance gains minus spending and a Sybil splitting penalty, per year. Adjust the weights to match your priorities."],
+    ["Treasury vs fee cost", `Proposers pay fees directly; treasury spending uses shared funds that could fund other projects. By default, each treasury ADA counts as ${num(NET.treasury, 2)} ADA of cost and each fee ADA as 1.0. The score omits the social value of proposals deterred by fees.`],
+    ["Assumed response", "Weak, medium and strong reflect how strongly DReps and delegators might respond to rewards. Because no DRep has been paid on mainnet, actual responses are unknown."],
+    ["Stress test", "A simulation that changes one assumption—such as whether always-abstain holders react to yield—to test how sensitive results are to it."],
+    ["Sybil risk", `The largest extra share of total rewards a group can capture by splitting into multiple DReps across two snapshot tests: an outsider with ${ada(m.outsider)} ADA (the largest delegating account today) splitting across many DReps, and an existing DRep splitting into 2–20 identities with cooperating delegators.`],
+    ["± and intervals", `The 95% interval measures simulation noise under fixed assumptions (${seedSchedule()} runs per design). Medium response sets the ranking.`],
+    ["Exact vs simulated", "Sybil split checks are exact calculations on today’s chain snapshot. Annual spending and governance changes come from simulated runs."],
+    ["Pledge", "The ADA a DRep owns and delegates to itself, estimated from on-chain linked accounts (registration funder and metadata payment address). Because untraced holdings are missed, pledge results remain provisional; a real pilot would require signed declarations."],
+    ["Pledge leverage L", `Caps the voting power counted for rewards at L times a DRep’s pledge (mirroring CIP-50 for stake pools). Grid rules test L = ${m.L.join(" and ")}; ideas use L = ${m.L[0]}; proposals set their own L. Higher L gives more weight to delegated ADA and less to pledge.`],
+    ["Hard fork", "Capping actual voting power or retaining part of a proposer’s deposit changes Cardano’s ledger rules and requires a hard fork beyond CIP-159."],
   ];
   const dl = $("#glossary");
   for (const [k, v] of terms) { h("dt", {}, dl, k); h("dd", {}, dl, v); }

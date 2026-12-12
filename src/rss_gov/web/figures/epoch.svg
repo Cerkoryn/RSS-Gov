@@ -30,7 +30,7 @@
   <rect class="react" x="505" y="184" width="4" height="72" rx="2"/>
   <text class="t" x="520" y="200">4  DReps react</text>
   <text x="520" y="224">Vote more, add pledge, buy</text>
-  <text x="520" y="242">reach: the assumed reactions.</text>
+  <text x="520" y="242">reach: assumed responses.</text>
 
   <rect class="box" x="254" y="172" width="212" height="96" rx="10"/>
   <rect class="hist" x="259" y="184" width="4" height="72" rx="2"/>
@@ -67,7 +67,7 @@
   <rect class="pay" x="186" y="382" width="14" height="6" rx="2"/>
   <text class="n" x="206" y="388">The reward rule</text>
   <rect class="react" x="320" y="382" width="14" height="6" rx="2"/>
-  <text class="n" x="340" y="388">Assumed reactions to rewards</text>
+  <text class="n" x="340" y="388">Assumed responses to rewards</text>
   <circle class="react" cx="537" cy="385" r="5"/>
-  <text class="n" x="548" y="388">Also nudged by those reactions</text>
+  <text class="n" x="548" y="388">Also nudged by those responses</text>
 </svg>

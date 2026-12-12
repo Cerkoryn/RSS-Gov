@@ -1,14 +1,30 @@
 # A contribution brief for an AI agent
 
-Choose a task. Improve a reward design, [challenge a current lesson](#challenge-a-lesson)
-or investigate a weakness in the method. A lesson review can use existing results
+RSS-Gov is in **Phase 1**: broad exploration of Cardano governance reward designs across
+participation, decentralisation, skin in the game, cost and Sybil risk. Later phases will
+stress-test a shortlist, evaluate a potential treasury-funded mainnet multisig pilot, and
+(only far in the future, if validated) consider protocol changes. Keep that goal in mind:
+pilot-testable rules (no hard fork) are directly actionable, while hard-fork rules are still
+worth testing when they clarify trade-offs.
+
+Choose a task: improve a reward design, [challenge or add a lesson](#challenge-a-lesson),
+or audit a weakness in the method. A lesson review or method audit can use existing results
 without submitting a new rule.
 
 ## Read before proposing
 
 Read `AGENTS.md`, `METHODS.md`, `LESSONS.md` and `CONTRIBUTING.md`. Inspect the current
-ranking and all five axes in `results/report.md` or the results site. Check
-`config.yaml` under `designs.ideas` and `results/proposals/` for previous attempts.
+ranking and all five axes in `results/report.md`, `results/summary.parquet`, or the
+results site (`results/site/index.html`). Check `config.yaml` under `designs.ideas` and
+`results/proposals/` for previous attempts so you do not duplicate them.
+
+Keep two behavioural caveats in mind before chasing a score:
+- **Responses to rewards are assumed, not measured.** Nobody has been paid on mainnet yet.
+  A gain that appears only under one untested channel (for example, promotion attracting
+  delegators or delegators chasing high yields) is fragile—check the single-response
+  diagnostics and stress tests.
+- **Pledge is traced from linked accounts on chain.** Large DReps often hold ADA in
+  untraced accounts, so pledge-sensitive results remain provisional.
 
 For a design, state a hypothesis in one or two sentences. Name the axis it should improve, the axis
 it risks and the behaviour it relies on. Check that the model represents that behaviour.
@@ -56,9 +72,11 @@ min_delegators: 50
 
 Use the fields in `proposals.FIELDS`. Set no budget. `fee_ada: true` selects fee funding
 rather than a particular fee. Run `rss-gov submit your.yaml`, `rss-gov run` and
-`rss-gov report` to check and evaluate locally. Duplicate rules are refused.
+`rss-gov report` to check and evaluate locally (requires the epoch data pull—see `README.md`
+under Quick start). Duplicate rules are refused.
 
-To publish, use the site's builder and create the filled-in GitHub proposal issue.
+To publish, use the site's [Contribute page](https://cerkoryn.github.io/RSS-Gov/propose.html#builder)
+and create the filled-in GitHub proposal issue.
 The proposal issue form adds the `proposal` label. `.github/workflows/proposal.yml`
 checks it, runs the simulations, commits the results and publishes the site without a
 merge approval. It comments on the issue and closes it after success. Automatic runs
