@@ -64,10 +64,10 @@
   <!-- legend -->
   <rect class="hist" x="8" y="382" width="14" height="6" rx="2"/>
   <text class="n" x="28" y="388">Fitted to chain history</text>
-  <rect class="pay" x="186" y="382" width="14" height="6" rx="2"/>
-  <text class="n" x="206" y="388">The reward rule</text>
-  <rect class="react" x="320" y="382" width="14" height="6" rx="2"/>
-  <text class="n" x="340" y="388">Assumed responses to rewards</text>
-  <circle class="react" cx="537" cy="385" r="5"/>
-  <text class="n" x="548" y="388">Also nudged by those responses</text>
+  <rect class="pay" x="167" y="382" width="14" height="6" rx="2"/>
+  <text class="n" x="187" y="388">The reward rule</text>
+  <rect class="react" x="292" y="382" width="14" height="6" rx="2"/>
+  <text class="n" x="312" y="388">Assumed responses to rewards</text>
+  <circle class="react" cx="512" cy="385" r="5"/>
+  <text class="n" x="523" y="388">Also nudged by those responses</text>
 </svg>
