@@ -15,9 +15,9 @@
     <h1>参加・提案</h1>
     <p class="lead">AIエージェントにリポジトリを解析させて改良案を探す、手動で報酬ルールを組み立てる、あるいは既存の研究手法や知見を検証できます。</p>
     <div class="actions">
-      <a class="button primary" href="#agent">AIエージェントを使う</a>
-      <a class="button ghost" href="#builder">手動でルールを作る</a>
-      <a class="button ghost" href="#method-review">手法を検証する</a>
+      <a class="button primary" href="#builder">手動でルールを作る</a>
+      <a class="button ghost" href="#agent">AIエージェントを使う</a>
+      <a class="button ghost" href="#method-review">おかしいと思う点を報告する</a>
     </div>
   </header>
 
@@ -37,6 +37,7 @@
   <section class="block" id="builder" aria-labelledby="builder-title">
     <div class="section-head"><h2 id="builder-title">手動でルールを作る</h2></div>
     <p>今日のチェーン状態に対する支給額をその場でプレビューし、GitHubから提出できます。提出後は既存の設計と同じ条件・すべての標準予算（または手数料）で自動シミュレーションされます。</p>
+    <p class="small">提出にはGitHubアカウントが必要です。英語のGitHubフォームが開きます。「Hypothesis」（狙い）と「Rule」（YAML）を確認し、「Create」を押してください。説明は日本語でも記入できます。入力済みフォームが開かない場合は、下の各項目をコピーして空のフォームに貼り付けてください。</p>
   <div class="form-grid">
     <section class="card" style="margin:0">
       <div class="form-step">
@@ -68,7 +69,14 @@
         <div id="badges" class="meta" style="margin:0 0 4px"></div>
         <div id="checks"></div>
         <div class="actions" id="actions"></div>
-        <div class="status" id="status"></div>
+        <div class="status" id="status" role="status" tabindex="-1"></div>
+        <details class="more" id="issue-fallback">
+          <summary>GitHubフォームが開かない場合は各項目をコピー</summary>
+          <p class="small">英語フォームの対応する欄に貼り付けてください。長いリンクが開かなくても、全文をここからコピーできます。</p>
+          <label for="issue-hypothesis">Hypothesis（狙い）</label><textarea id="issue-hypothesis" class="wide" rows="4" readonly></textarea>
+          <label for="issue-rule">Rule（YAML）</label><textarea id="issue-rule" class="wide" rows="6" readonly></textarea>
+          <div class="actions" id="fallback-actions"></div>
+        </details>
         <details class="more" style="margin-top:14px">
           <summary>提案ファイル（YAML）</summary>
           <pre class="yaml" id="yaml"></pre>
@@ -98,9 +106,10 @@
     </div>
   </section>
   <section class="block" id="method-review" aria-labelledby="method-title">
-    <div class="section-head"><h2 id="method-title">手法への異議・改善提案</h2></div>
+    <div class="section-head"><h2 id="method-title">おかしいと思う点を報告する</h2></div>
     <div class="card">
       <p>行動の仮定に無理がある、モデルに見落としがある、あるいは計算に誤りがあると感じた場合は、具体的な反例と検証方法を添えて手法レビューを開いてください。報酬ルールの提出キューとは別に議論されます。</p>
+      <p class="small">新しい報酬ルールや完全な原因究明は不要です。ページへのリンク、期待した内容と実際の表示、再現手順を添えてください。GitHubアカウントと英語の手法レビューフォームを使います。説明は日本語でも記入できます。</p>
       <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">仕組みを読む</a></div>
     </div>
   </section>

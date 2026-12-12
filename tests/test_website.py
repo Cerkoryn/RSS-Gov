@@ -144,3 +144,22 @@ def test_frontier_matches_pairwise_dominance_in_all_directions():
         assert sorted(result) == expected
         xs = [points[i][0] for i in result]
         assert xs == sorted(xs)
+
+
+def test_ballot_version_preserves_v1_and_fails_closed_on_schema_changes(monkeypatch):
+    settings = website.mechanisms.Scheme(name="proportional_1m", budget_ada=1e6, alpha=1).to_dict()
+    original = "proportional_1m@ca8bbcada7e3fc827fc6f767d9bb99fc"
+    assert website._ballot_id(settings) == original
+    for change in (dict(budget_ada=2e6), dict(fee_ada=1), dict(alpha=0.5)):
+        assert website._ballot_id(settings | change) != original
+    assert website._ballot_id(settings, version=2) != original
+    extended = settings | {"new_option": 0}
+    with pytest.raises(ValueError):
+        website._ballot_id(extended)
+    monkeypatch.setitem(website._BALLOT_NEUTRAL, "new_option", 0)
+    assert website._ballot_id(extended) == original
+    with pytest.raises(ValueError):
+        website._ballot_id(extended | {"new_option": 1})
+    del settings["alpha"]
+    with pytest.raises(ValueError):
+        website._ballot_id(settings)

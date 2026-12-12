@@ -6,7 +6,7 @@
 <title>Contribute to RSS-Gov</title>
 <meta name="description" content="Improve Cardano governance reward designs with an AI agent, build a rule by hand, or challenge the method.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="site.css?v=dc7fa7352f">
+<link rel="stylesheet" href="site.css?v=7e03111883">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -25,7 +25,7 @@
     <a class="lang-switch" id="lang-switch" href="ja/propose.html" lang="ja" hreflang="ja" aria-label="日本語に切り替え" title="日本語に切り替え">日本語</a>
     <a id="source" hidden aria-label="RSS-Gov on GitHub" title="Source on GitHub" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
     <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"></button>
-    <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">Connect wallet</button>
+    <button class="ghost" id="connect-wallet" type="button" aria-haspopup="dialog">Community poll</button>
   </div>
 </nav>
 
@@ -34,9 +34,9 @@
     <h1>Contribute</h1>
     <p class="lead">Point an AI agent at the repo, build a reward rule by hand, test a lesson, or challenge the methodology.</p>
     <div class="actions">
-      <a class="button primary" href="#agent">Use an AI agent</a>
-      <a class="button ghost" href="#builder">Build a rule</a>
-      <a class="button ghost" href="#method-review">Challenge the method</a>
+      <a class="button primary" href="#builder">Build a rule</a>
+      <a class="button ghost" href="#agent">Use an AI agent</a>
+      <a class="button ghost" href="#method-review">Report something that looks wrong</a>
     </div>
   </header>
 
@@ -56,6 +56,7 @@
   <section class="block" id="builder" aria-labelledby="builder-title">
     <div class="section-head"><h2 id="builder-title">Build a rule by hand</h2></div>
     <p>Preview who gets paid on today’s chain snapshot, then submit on GitHub to simulate your rule automatically at every standard budget or fee on the same runs as every other design.</p>
+    <p class="small">Submission opens an English GitHub form and requires a GitHub account. Review the “Hypothesis” and “Rule” fields, then select “Create”. You may write your explanation in Japanese. If the filled form does not open, copy the fields below into the empty form.</p>
   <div class="form-grid">
     <section class="card" style="margin:0">
       <div class="form-step">
@@ -87,7 +88,14 @@
         <div id="badges" class="meta" style="margin:0 0 4px"></div>
         <div id="checks"></div>
         <div class="actions" id="actions"></div>
-        <div class="status" id="status"></div>
+        <div class="status" id="status" role="status" tabindex="-1"></div>
+        <details class="more" id="issue-fallback">
+          <summary>Copy fields if the GitHub form does not open</summary>
+          <p class="small">Copy each field into the English form. The full text stays here if a long link fails.</p>
+          <label for="issue-hypothesis">Hypothesis</label><textarea id="issue-hypothesis" class="wide" rows="4" readonly></textarea>
+          <label for="issue-rule">Rule (YAML)</label><textarea id="issue-rule" class="wide" rows="6" readonly></textarea>
+          <div class="actions" id="fallback-actions"></div>
+        </details>
         <details class="more" style="margin-top:14px">
           <summary>Proposal file (YAML)</summary>
           <pre class="yaml" id="yaml"></pre>
@@ -117,19 +125,20 @@
     </div>
   </section>
   <section class="block" id="method-review" aria-labelledby="method-title">
-    <div class="section-head"><h2 id="method-title">Challenge the method</h2></div>
+    <div class="section-head"><h2 id="method-title">Report something that looks wrong</h2></div>
     <div class="card">
       <p>Spot a flawed behavioural assumption, a model gap, or a calculation error? Share a counterexample and a way to test it. Method reviews open a research discussion without entering the reward-rule queue.</p>
+      <p class="small">You do not need a new reward rule or a complete diagnosis. Link the page, describe what you expected and what you saw, and include steps to reproduce it. The method review uses an English GitHub form and requires a GitHub account.</p>
       <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">How it works</a></div>
     </div>
   </section>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=438e3e5a34"></script>
+<script src="data.js?v=49c7dbc780"></script>
 <script src="today.js?v=5dc9ab106b"></script>
-<script src="common.js?v=984cbeb8ad"></script>
-<script src="approvals.js?v=018315c31f"></script>
+<script src="common.js?v=e765b91d84"></script>
+<script src="approvals.js?v=c0b7a50fc8"></script>
 <script src="checks.js?v=c9efc46475"></script>
-<script src="propose.js?v=97b17b2d30"></script>
+<script src="propose.js?v=0e220e8add"></script>
 </body>
 </html>

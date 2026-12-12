@@ -83,11 +83,11 @@ assert.deepEqual(domains[0], domains[1]);
 assert.deepEqual(domains[1], domains[2]);
 state.scenario = 'central';
 DES[0].results.low.c[0] = DES[0].results.high.c[0] = 0;
-// On narrow screens a long funding label can take up the entire second line.
-const label = twoLines('Pay by voting power to active DReps', 15, '10K fee, L = 1');
-assert(label[0].endsWith('…'));
-assert.equal(label[1], '');
-assert.equal(label[2], '10K fee, L = 1');
+// Trim by measured width, even for strings with no spaces.
+const label = {textContent: '設計案と報酬', getComputedTextLength() {return this.textContent.length * 12;}};
+fitLabel(label, 48);
+assert.equal(label.textContent, '設計案…');
+assert.equal(window.pollDesignLabel(DES[0]), 'Test · 10 ADA fee per action');
 // The earlier frontier includes unpaid and earlier submissions. An exact tie
 // should not count as progress, even if a different design achieves it.
 const older = {name:'old', submitted:'2026-12-10T00:00:00Z'};
@@ -106,9 +106,30 @@ assert.equal(val(DES[0], 'annual_cost_ada'), 100);
 assert.equal(val(DES[0], 'participation', 'low'), 0.52);
 state.tab = 'glossary'; state.view = 'rank'; rankSide(); state.selected = 'test'; renderAll();
 assert.equal(ranked().by.test.floorState, 'below');
+window.Approvals = {
+  render(host) { host.textContent = 'POLL ACTION'; },
+  amount() { return 12500000n; }, format() { return '12.5 ₳'; }, count() { return 2; },
+  status() {return {asOf: 1000, offline: true};},
+};
+state.scenario = 'high'; detail();
+const drawer = $('#detail').textContent;
+const action = drawer.indexOf('POLL ACTION');
+for (const label of ['Medium response', 'Strong response', 'Large loss with a weak response', 'Extra share redirected']) {
+  assert(drawer.includes(label) && drawer.indexOf(label) < action);
+}
+state.scenario = 'central'; detail();
+const table = document.createElement('div');
+showPoll(false); measureTable(table, DES);
+assert(!table.textContent.includes('12.5 ₳'));
+showPoll(true); measureTable(table, DES); pollTime();
+assert(table.textContent.includes('12.5 ₳') && table.textContent.includes('2 keys'));
+assert($('#poll-time').textContent.includes('Refresh failed'));
+state.cmp.sort = 'holder'; showPoll(false);
+assert.equal(state.cmp.sort, 'net');
+assert.equal(ranked().by.test.rank, 1);
 assert($('#rank-list').textContent.includes('Newcomer stress: 71%'));
 assert($('#rank-list').textContent.includes('DRep top ten: 56%'));
-assert($('#rank-list').textContent.includes('Extra split: 54%'));
+assert($('#rank-list').textContent.includes('Group split gain: 54.0 pp'));
 assert(weakSummary().includes('1 with large losses'));
 assert($('#detail').textContent.includes('40 weak, 100 medium, 40 strong'));
 assert($('#detail').textContent.includes('2.0 expected actions a year'));

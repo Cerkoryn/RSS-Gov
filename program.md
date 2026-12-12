@@ -26,6 +26,12 @@ Keep two behavioural caveats in mind before chasing a score:
 - **Pledge is traced from linked accounts on chain.** Large DReps often hold ADA in
   untraced accounts, so pledge-sensitive results remain provisional.
 
+For each submission report, record the submission date, evaluated method and code revision,
+snapshot epoch, comparison universe (including funding levels and unpaid governance),
+and reproducible commands. Declare a primary outcome before searching and distinguish
+exploratory findings from that planned comparison. Report all five measures, including
+losses outside any selected pair of axes.
+
 For a design, state a hypothesis in one or two sentences. Name the axis it should improve, the axis
 it risks and the behaviour it relies on. Check that the model represents that behaviour.
 An apparent win that exploits a model gap belongs in a method review.
@@ -76,7 +82,10 @@ rather than a particular fee. Run `rss-gov submit your.yaml`, `rss-gov run` and
 under Quick start). Duplicate rules are refused.
 
 To publish, use the site's [Contribute page](https://rssgov.xyz/propose.html#builder)
-and create the filled-in GitHub proposal issue.
+and create the filled-in GitHub proposal issue. This requires a GitHub account and opens
+an English form: review `Hypothesis` and `Rule`, then select **Create**. Explanations may
+be written in Japanese. If a long prefilled link fails, use the builder’s copyable
+`Hypothesis` and `Rule` fields and its empty-form link.
 The proposal issue form adds the `proposal` label. `.github/workflows/proposal.yml`
 checks it, runs the simulations, commits the results and publishes the site without a
 merge approval. It comments on the issue and closes it after success. Automatic runs

@@ -33,37 +33,10 @@ function captureContext(s) {
 function captureText(s) {
   const c = captureContext(s);
   return JA
-    ? [`DRep上位10人: ${c.top == null ? "–" : pct(c.top)}`, `大口参入テスト: ${c.gross == null ? "–" : pct(c.gross)}`, `分裂上乗せ: ${pct(c.extra)}`].join(" · ")
-    : [`DRep top ten: ${c.top == null ? "–" : pct(c.top)}`, `Newcomer stress: ${c.gross == null ? "–" : pct(c.gross)}`, `Extra split: ${pct(c.extra)}`].join(" · ");
+    ? [`DRep上位10人: ${c.top == null ? "–" : pct(c.top)}`, `大口参入テスト: ${c.gross == null ? "–" : pct(c.gross)}`, `分裂によるグループの増加: ${num(100 * c.extra, 1)} pt`].join(" · ")
+    : [`DRep top ten: ${c.top == null ? "–" : pct(c.top)}`, `Newcomer stress: ${c.gross == null ? "–" : pct(c.gross)}`, `Group split gain: ${num(100 * c.extra, 1)} pp`].join(" · ");
 }
 
-// ---------- a design in words ----------
-// A grid rule's name says its blocks: by_pledge_skip30_d80_not70_L2; `pays` says its L.
-const GRID = /^(equally|by_power|by_pledge)(?:_skip(\d+))?(?:_next(\d+))?(?:_d(\d+)(?:_not(\d+))?)?(?:_L[\d_]+)?$/;
-const SPLIT_WORDS = JA
-  ? { equally: "均等配分", by_power: "投票力比例", by_pledge: "プレッジ連動" }
-  : { equally: "Equal pay", by_power: "By voting power", by_pledge: "By pledge-backed power" };
-function title(s, brief = false) {
-  if (s.kind === "idea") return JA?.ideas[s.rule] || s.idea;
-  const m = s.kind === "grid" && GRID.exec(s.rule);
-  if (!m) return pretty(s.rule).replace(/^Issue (\d+)$/, T("Proposal #$1", "提案 #$1"));
-  if (JA) {
-    const parts = [SPLIT_WORDS[m[1]]];
-    if (m[2]) parts.push(`上位${m[2]}人除外`);
-    if (m[3]) parts.push(`次の${m[3]}人対象`);
-    if (m[4]) parts.push(`委任者${m[4]}%` + (m[5] ? `（上位${m[5]}人除く）` : ""));
-    return parts.join("・");
-  }
-  const the = brief ? "" : "the ";
-  const parts = [SPLIT_WORDS[m[1]]];
-  if (m[2]) parts.push(`skip ${the}${m[2]} largest`);
-  if (m[3]) parts.push(`pay ${the}next ${m[3]}`);
-  if (m[4]) parts.push(`${m[4]}% to delegators` + (m[5] ? ` not via ${the}${m[5]} largest` : ""));
-  return parts.join(", ");
-}
-const leverage = ({ scheme: { pledge_leverage: L } }) => (L ? `, L = ${L.toLocaleString("en-US")}` : "");
-const pays = (s) => (s.fee ? T(`${ada(s.fee)} ADA fee per action`, `1提案あたり ${ada(s.fee)} ADA 手数料`) : T(`${ada(s.budget)} ADA a year`, `年間 ${ada(s.budget)} ADA`)) + leverage(s);
-const paysShort = (s) => (s.fee ? T(`${ada(s.fee)} fee`, `手数料${ada(s.fee)}`) : T(`${ada(s.budget)}/yr`, `${ada(s.budget)}/年`)) + leverage(s);
 const wordsCache = new Map();
 function words(s) {
   if (!wordsCache.has(s.name)) wordsCache.set(s.name, JA ? JA.sentence(full(s), D.meta.period) : Checks.sentence(full(s), D.meta.period));
@@ -255,7 +228,19 @@ function pager(host, total, v, redraw, anchor) {
   });
 }
 // A sortable column heading: the first click gives the natural order, the next reverses it.
-const approvalLabels = JA ? { drep: "DRep投票力", holder: "保有者ADA" } : { drep: "DRep voting power", holder: "Holder ADA" };
+const approvalLabels = JA ? { drep: "賛同・DRep投票力", holder: "賛同・保有者ADA" } : { drep: "Poll · DRep power", holder: "Poll · Holder ADA" };
+function showPoll(on) {
+  $("#show-approvals").checked = on;
+  $("#poll-sort").disabled = $("#poll-sort").hidden = !on;
+  if (on) state.measureAs = "table";
+  else if (approvalLabels[state.cmp.sort]) Object.assign(state.cmp, { sort: "net", dir: 1 });
+}
+function pollTime() {
+  const status = window.Approvals?.status();
+  const time = status?.asOf ? T("Last tally ", "最終集計 ") + date(status.asOf) : T("Tally unavailable.", "集計未取得。");
+  $("#poll-time").textContent = time + (status?.offline ? T(" Refresh failed.", " 更新失敗。")
+    : status?.pending ? T(" Saved changes can take five minutes to appear.", " 反映には最大5分かかります。") : "");
+}
 const sortHint = (key, dir) => (key === "name" ? [T("A to Z", "昇順"), T("Z to A", "降順")] : approvalLabels[key] ? [T("most first", "多い順"), T("least first", "少ない順")] : [T("best first", "良い順"), T("worst first", "悪い順")])[dir > 0 ? 0 : 1];
 function sortHeading(th, label, key, v, onSort, ascending) {
   const on = v.sort === key;
@@ -282,13 +267,14 @@ function tone(s, axis) {
 const SYM = { good: "▲", "good-some": "△", bad: "▼", "bad-some": "▽", flat: "●" };
 const symbol = (s, axis, t = tone(s, axis)) => (AX[axis].exact ? "" : SYM[t]);
 function pick(el2, name) {
+  el2.dataset.design = name;
   el2.tabIndex = 0;
   el2.addEventListener("click", () => openDesign(name));
   el2.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDesign(name); } });
 }
 
 // ---------- opening a design ----------
-let lastFocus = null;
+let lastFocus = null, returnRow = null, returnArea = null;
 function openDesign(name) {
   const s = BY[name];
   if (!s) return;
@@ -296,7 +282,11 @@ function openDesign(name) {
   state.focusRow = name;
   try { history.replaceState(null, "", "#design=" + encodeURIComponent(name)); } catch (e) { /* file: URLs */ }
   hideTip();
-  lastFocus = document.activeElement;
+  if (!$("#drawer").contains(document.activeElement)) {
+    lastFocus = document.activeElement;
+    returnRow = lastFocus.dataset?.design;
+    returnArea = lastFocus.closest("[id]")?.id;
+  }
   document.body.classList.add("drawer-open");
   $("#drawer").setAttribute("aria-hidden", "false");
   renderAll();
@@ -309,7 +299,10 @@ function closeDrawer() {
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file: URLs */ }
   state.selected = null;
   renderAll();
-  if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  const area = document.getElementById(returnArea);
+  const row = returnRow && area && [...area.querySelectorAll("[data-design]")].find(b => b.dataset.design === returnRow);
+  const target = lastFocus !== document.body && document.contains(lastFocus) ? lastFocus : row || $('#view [aria-pressed="true"]');
+  target?.focus({ preventScroll: true });
 }
 
 // ---------- hero and the five measures ----------
@@ -359,7 +352,7 @@ function measures() {
     tau67: "How many DReps are needed to hold over 67% of voting power (the treasury withdrawal threshold)?",
     backing: "How much of the ADA delegated to DReps is backed by their own pledged ADA?",
     annual_cost_ada: "How much does the scheme spend a year, including payout delivery?",
-    split_gain: "How much extra reward could one actor capture by splitting into multiple DReps?"
+    split_gain: "How much extra reward share could splitting redirect to a group of DReps and their delegators?"
   };
   const host = $("#measures");
   for (const a of D.axes) {
@@ -411,12 +404,38 @@ function controls() {
   budget.addEventListener("change", () => { state.budget = budget.value; renderAll(); });
   $("#best-only").addEventListener("click", () => { state.best = !state.best; renderAll(); });
   for (const b of $("#view").children) b.addEventListener("click", () => { state.view = b.dataset.v; renderAll(); });
-  for (const b of $("#measure-as").children) b.addEventListener("click", () => { state.measureAs = b.dataset.m; renderAll(); });
+  for (const b of $("#measure-as").children) b.addEventListener("click", () => {
+    state.measureAs = b.dataset.m;
+    if (state.measureAs === "chart") showPoll(false);
+    renderAll();
+  });
   const sort = $("#measure-sort");
   h("option", { value: "net" }, sort, T("Rank", "純便益の順位"));
   for (const a of D.axes) h("option", { value: a.name }, sort, a.short);
-  for (const [value, label] of Object.entries(approvalLabels)) h("option", { value }, sort, label);
   h("option", { value: "name" }, sort, T("Design name", "設計名"));
+  if (DES.some(s => s.proposal?.submitted)) {
+    h("option", { value: "newest" }, sort, T("Newest proposals", "新着提案順"));
+    const recent = $("#new-proposals");
+    recent.hidden = false;
+    recent.onclick = () => {
+      state.find = find.value = "";
+      state.budget = budget.value = "all";
+      state.best = false;
+      state.kinds = { grid: false, idea: false, proposal: true };
+      state.view = "measures";
+      state.measureAs = "table";
+      showPoll(false);
+      Object.assign(state.cmp, { sort: "newest", dir: 1, page: 0 });
+      $("#filters").hidden = false;
+      $("#filters-btn").setAttribute("aria-expanded", "true");
+      renderAll();
+      sort.focus();
+    };
+  }
+  const poll = h("optgroup", { label: T("Community poll", "コミュニティアンケート"), id: "poll-sort" }, sort);
+  for (const [value, label] of Object.entries(approvalLabels)) h("option", { value }, poll, label);
+  showPoll(false);
+  $("#show-approvals").onchange = e => { showPoll(e.target.checked); renderAll(); };
   sort.addEventListener("change", () => { state.cmp.sort = sort.value; state.cmp.dir = 1; renderAll(); });
   scoreLegend();
   for (const s of D.meta.scenarios) {
@@ -429,6 +448,7 @@ function controls() {
     state.budget = budget.value = "all";
     state.best = false;
     for (const k of Object.keys(state.kinds)) state.kinds[k] = true;
+    if (state.cmp.sort === "newest") state.cmp.sort = "net";
     renderAll();
   };
   setupFrontier();
@@ -442,6 +462,7 @@ function syncControls() {
   const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.best)
     + Object.values(state.kinds).filter(x => !x).length;
   $("#filter-n").textContent = active || "";
+  $("#cost-pair").hidden = state.view !== "frontier";
   $("#reaction").hidden = state.view === "rank";
   for (const b of $("#measure-response").children) b.setAttribute("aria-pressed", b.value === state.scenario);
   $("#view-frontier").hidden = $("#front-note").hidden = state.view !== "frontier";
@@ -543,6 +564,11 @@ function rankList(rows) {
       if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: T("Too close to resolve on these runs (combined-interval heuristic, without selection correction)", "現在の実行回数では1位との差を判別できません（合算誤差による目安、多重選択補正なし）") }, sub, T("Tied for first", "1位と同率圏"));
       h("span", { className: "capture-context", title: T("Day-one DRep award concentration, largest annual wealthy-newcomer gross capture in the tested medium scenarios, and extra share gained by splitting today. Only extra splitting enters the score.", "初日のDRep上位10人集中度、中程度ストレステストにおける大口新規参入者の最大獲得シェア、分裂による追加獲得シェア。スコアに反映されるのは分裂上乗せ分のみです。") }, nm, captureText(s));
     }
+    if (s) b.setAttribute("aria-label", [
+      T("Rank ", "順位 ") + by[s.name].rank, nm.textContent,
+      ...r.by.map((q, i) => SCEN[D.meta.scenarios[i]] + " " + signed(q)),
+      T("Annual net benefit, medium response, 95% interval", "年間純便益、中程度の反応、95%区間") + " " + signed(r.score) + " ±" + ada(r.ci) + " ADA",
+    ].join(T(". ", "。")));
     for (const q of r.by) h("span", { className: "sc" + (q < 0 ? " neg" : "") }, b, s ? signed(q) : "0");
     const bar = h("span", { className: "nbar" }, b);
     h("span", { className: "zero-line", style: `left:${x(0)}%` }, bar);
@@ -564,6 +590,7 @@ function rankList(rows) {
         w === Infinity ? "No break-even weight" : `Break-even value of gains · ${num(w, 2)}× current weights`,
         `Ranks first in ${pct(r.first)} of trials varying gain values and the Sybil penalty by up to ${pct(NET.shake)}`,
       ].join("\n");
+      b.dataset.design = s.name;
       b.addEventListener("click", () => openDesign(s.name));
     }
   }
@@ -625,7 +652,7 @@ function rankChart(rows) {
     el("rect", { x: x0, y: sy, width: Math.max(1, x1 - x0), height: 12, fill: run.l ? KIND[run.l.s.kind].color : "var(--grid)", opacity: run.l ? 0.85 : 1 }, svg);
     if (x1 - x0 > 26) text(svg, (x0 + x1) / 2, sy + 10, run.l ? String(run.l.rank) : T("unpaid", "無報酬"), { "text-anchor": "middle", style: `fill:${run.l ? "#fff" : "var(--ink-2)"};font-size:10px;font-weight:700` });
   }
-  halo(text(svg, m.l - 6, sy + 10, T("first", "1位"), { "text-anchor": "end", "font-size": 11, class: "ink2" }));
+  halo(text(svg, m.l - 6, sy + 10, T("first*", "1位*"), { "text-anchor": "end", "font-size": 11, class: "ink2" }));
   const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
   const layer = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b + 22, class: "hit" }, svg);
   layer.addEventListener("pointermove", (e) => {
@@ -642,17 +669,18 @@ function rankChart(rows) {
     return i === 0 ? T(`${who} up to ${say(run.to)}`, `${say(run.to)}まで ${who}`) : i === runs.length - 1 ? T(`${who} beyond ${say(run.from)}`, `${say(run.from)}以上は ${who}`) : T(`${who} from ${say(run.from)} to ${say(run.to)}`, `${say(run.from)}〜${say(run.to)}は ${who}`);
   });
   svg.setAttribute("aria-label", T(
-    `Net benefit of the ${lines.length} leading designs shown if every improvement were worth less or more than the weights set. Comes first: ${parts.join("; ")}.`,
-    `上位${lines.length}設計の改善価値を上下させたときの純便益推移。1位: ${parts.join("、")}。`
+    `Net benefit of the ${lines.length} leading designs shown if every improvement were worth less or more than the weights set. First among the ${lines.length} shown and unpaid: ${parts.join("; ")}.`,
+    `上位${lines.length}設計の改善価値を上下させたときの純便益推移。表示した${lines.length}設計と無報酬の中で1位: ${parts.join("、")}。`
   ));
   h("p", { className: "small", style: "margin:4px 0 0" }, host, T(
-    `The ${lines.length} leading designs shown, numbered by rank. At "as set" they stand where the list puts them, and the scale changes only the three gains. A line above zero means the gains outweigh the costs at that valuation.`,
-    `表示中の上位${lines.length}設計を順位番号で示しています。横軸は3つの改善価値のみをまとめて拡大・縮小した倍率です。線が0より上にあれば、その評価基準では便益がコストを上回ります。`
+    `*First among the ${lines.length} shown and unpaid. Other designs may lead at different values. The ${lines.length} current leaders are numbered by rank. At "as set" they stand where the list puts them, and the scale changes only the three gains. A line above zero means the gains outweigh the costs at that valuation.`,
+    `*表示した${lines.length}設計と無報酬の中での1位です。評価倍率が変わると、表示外の設計が全体の1位になる場合があります。現在の上位${lines.length}設計を順位番号で示しています。横軸は3つの改善価値のみをまとめて拡大・縮小した倍率です。線が0より上にあれば、その評価基準では便益がコストを上回ります。`
   ));
 }
 
 // ---------- each measure: the same designs, as a chart or a table ----------
 function sortValue(s, key, scenario) {
+  if (key === "newest") return s.proposal?.submitted ? -Date.parse(s.proposal.submitted) : null;
   if (key === "name") return title(s).toLowerCase();
   if (key === "net") return ranked().by[s.name].rank;
   if (approvalLabels[key]) {
@@ -690,6 +718,8 @@ function measureView() {
   const host = $(chart ? "#measure-chart" : "#measure-table");
   for (const id of ["#measure-chart", "#measure-table"]) { $(id).textContent = ""; $(id).hidden = $(id) !== host; }
   $("#score-legend").hidden = !chart;
+  $("#poll-note").hidden = !$("#show-approvals").checked;
+  if (!$("#poll-note").hidden) pollTime();
   if (!all.length) { h("p", { className: "empty" }, host, T("No design matches the filters above.", "絞り込み条件に一致する設計がありません。")); return; }
   if (!chart) return measureTable(host, list);
   const start = v.page * v.per;
@@ -704,7 +734,7 @@ function measureTable(host, list) {
   sortHeading(h("th", {}, head), T("Design", "設計"), "name", v, onSort, true);
   sortHeading(h("th", { className: "num", title: T("Rank by net benefit, at the weights in the ranking.", "現在の重み付けによる純便益の順位") }, head), T("Rank", "順位"), "net", v, onSort, true);
   for (const a of D.axes) sortHeading(h("th", { className: "num", title: `${a.question}${T(". ", "。")}${a.better === "higher" ? T("More is better.", "高いほど良い。") : T("Less is better.", "低いほど良い。")}` }, head), a.short, a.name, v, onSort, a.better !== "higher");
-  for (const [key, label] of Object.entries(approvalLabels))
+  if ($("#show-approvals").checked) for (const [key, label] of Object.entries(approvalLabels))
     sortHeading(h("th", { className: "num", title: T("Community approvals in ADA", "コミュニティ賛同の合計ADA") }, head), label, key, v, onSort, false);
   const body = h("tbody", {}, table);
   const by = ranked().by;
@@ -715,7 +745,7 @@ function measureTable(host, list) {
     const n = h("div", { className: "dname" }, td);
     h("span", { className: "kind", style: `background:${KIND[s.kind].color}` }, n);
     n.appendChild(document.createTextNode(title(s)));
-    h("div", { className: "small" }, td, pays(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : ""));
+    h("div", { className: "small" }, td, pays(s) + submissionDate(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : ""));
     const c = h("td", { className: "num" }, tr, String(by[s.name].rank));
     c.dataset.label = T("Rank", "順位");
     for (const a of D.axes) {
@@ -727,8 +757,11 @@ function measureTable(host, list) {
       if (sym) h("span", { className: "sym", "aria-hidden": "true" }, span, sym);
       span.appendChild(document.createTextNode(measureValue(s, a, state.scenario)));
     }
-    for (const [key, label] of Object.entries(approvalLabels))
-      h("td", { className: "num approval-total", "data-label": label }, tr, window.Approvals?.format(s, key) ?? "–");
+    if ($("#show-approvals").checked) for (const [key, label] of Object.entries(approvalLabels)) {
+      const cell = h("td", { className: "num approval-total", "data-label": label }, tr, window.Approvals?.format(s, key) ?? "–");
+      const count = window.Approvals?.count(s, key);
+      h("div", { className: "small" }, cell, count == null ? "–" : T(`${count} keys`, `${count}件の賛同キー`));
+    }
   }
 }
 // One panel per measure, the designs in the table's order, on a scale fitted to the page:
@@ -794,26 +827,32 @@ function domainFor(a, list) {
   return { lo: Math.min(lo, t[0]), hi: Math.max(hi, t[t.length - 1]), t };
 }
 // A label in two lines of at most n characters, the second ending with `tail`.
-function twoLines(str, n, tail) {
-  if (str.length <= n) return [str, "", tail];
-  let cut = str.lastIndexOf(" ", n);
-  if (cut < n / 2) cut = n;
-  const rest = str.slice(cut).trim(), room = n - tail.length - 3;
-  if (room < 2) return [str.slice(0, n - 1).trimEnd() + "…", "", tail];
-  return [str.slice(0, cut), (rest.length > room ? rest.slice(0, room - 1).trimEnd() + "…" : rest) + " · ", tail];
+// Measure the actual glyphs, including fallback CJK fonts. Funding always has its own line.
+function fitLabel(node, width) {
+  if (node.getComputedTextLength() <= width) return;
+  const chars = Array.from(node.textContent);
+  let lo = 0, hi = chars.length;
+  const shorten = n => { node.textContent = chars.slice(0, n).join("").trimEnd() + "…"; };
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    shorten(mid);
+    if (node.getComputedTextLength() <= width) lo = mid;
+    else hi = mid;
+  }
+  shorten(lo);
 }
 function scorecard(host, list, scaleRows) {
   const W = host.clientWidth, wide = W >= 940, by = ranked().by;
   const rowH = 40, top = 46, bottom = 30, gap = 28, lx = 34;
   const labelW = wide ? Math.min(290, W * 0.25) : Math.min(200, W * 0.5);
-  const maxChars = Math.floor((labelW - lx) / 6.4);
+  const labelRoom = Math.max(1, labelW - lx - 10);
   const height = top + rowH * list.length + bottom;
   const pw = wide ? (W - labelW - gap * (D.axes.length - 1)) / D.axes.length : W - labelW - 8;
   const sel = list.findIndex((s) => s.name === state.selected);
   let svg;
   D.axes.forEach((a, i) => {
     if (!svg || !wide) {
-      svg = el("svg", { width: W, height, role: "img", "aria-label": `${wide ? "Every measure" : a.short} for the designs on this page, in the order picked. The table has the same numbers.` }, host);
+      svg = el("svg", { width: W, height, role: "img", "aria-label": T(`${wide ? "Every measure" : a.short} for the designs on this page, in the order picked. The table has the same numbers.`, `このページの設計を指定の順に並べた${wide ? "全指標" : a.short}のグラフ。表でも同じ数値を確認できます。`) }, host);
       if (!wide) svg.style.marginBottom = "18px";
     }
     const x0 = wide ? labelW + i * (pw + gap) : labelW + 4, labels = !wide || i === 0;
@@ -831,18 +870,16 @@ function scorecard(host, list, scaleRows) {
     list.forEach((s, r) => {
       const y = top + r * rowH + rowH / 2, mine = r === sel;
       if (labels) {
-        const key = state.cmp.sort;
-        const amount = approvalLabels[key] && window.Approvals?.format(s, key, true);
-        const funding = paysShort(s);
-        const both = funding + " · " + amount;
-        const [first, rest, tail] = twoLines(title(s, true), maxChars, amount ? (both.length > maxChars ? amount : both) : funding);
         const look = { class: mine ? "ink" : "ink2", "font-size": 12, "font-weight": mine ? 650 : 400 };
         text(g, 20, y + 4, String(by[s.name].rank), { "text-anchor": "end", "font-size": 11 });
         el("circle", { cx: 27, cy: y - 6, r: 3.5, fill: KIND[s.kind].color }, g);
-        text(g, lx, y - 2, first, look);
-        const second = text(g, lx, y + 12, "", look);
-        if (rest) el("tspan", {}, second).textContent = rest;
-        el("tspan", { fill: "var(--muted)", "font-weight": 400 }, second).textContent = tail;
+        const name = text(g, lx, y - 2, title(s, true), look);
+        fitLabel(name, labelRoom);
+        const funding = text(g, lx, y + 12, paysShort(s), { class: "funding" });
+        if (funding.getComputedTextLength() > labelRoom) {
+          funding.setAttribute("lengthAdjust", "spacingAndGlyphs");
+          funding.setAttribute("textLength", labelRoom);
+        }
       }
       const q = s.results[state.scenario];
       if (!q) return;
@@ -865,61 +902,67 @@ function scorecard(host, list, scaleRows) {
 }
 
 // ---------- the drawer: one design ----------
-function effect(s, axis) {
-  const q = val(s, axis, "central");
+function effect(s, axis, scenario = "central") {
+  const q = val(s, axis, scenario);
   const a = AX[axis], base = D.baseline[axis];
   const small = Math.abs(q * a.factor) < a.threshold;
+  const threshold = axis === "tau67" ? T(`${num(a.threshold, 1)} DRep`, `${num(a.threshold, 1)}人`) : T(`${num(a.threshold, a.digits)} percentage points`, `${num(a.threshold, a.digits)}ポイント`);
+  const practical = small ? T(`Below our practical threshold of ${threshold}; estimated change ${fmt(axis, q)}. `, `推定変化は${fmt(axis, q)}で、実用上の閾値${threshold}未満です。`) : "";
   if (JA) {
     switch (axis) {
       case "participation":
-        return small ? `明確な変化なし（委任ADAの約${pct(base, 1)}が投票）。` : `一般的な提案で投票する委任ADAの割合が ${pct(base, 1)} → ${pct(base + q, 1)} に変化。`;
+        return practical + `一般的な提案で投票する委任ADAの割合が ${pct(base, 1)} → ${pct(base + q, 1)} に変化。`;
       case "tau67":
-        return small ? `ほぼ変化なし（${num(base, 0)}人のDRepが投票力の67%超を保有）。`
-          : `投票力の67%超を占めるDRep数が ${num(base, 1)}人 → ${num(base + q, 1)}人に変化（${q > 0 ? "より分散" : "より集中"}）。`;
+        return practical + `投票力の67%超を占めるDRep数が ${num(base, 1)}人 → ${num(base + q, 1)}人に変化${q === 0 ? "" : `（${q > 0 ? "より分散" : "より集中"}）`}。`;
       case "backing":
-        return small ? `明確な変化なし（DRepへの委任ADAの${pct(base, 2)}が自己プレッジ）。` : `DRepへの委任ADAに占める自己プレッジの割合が ${pct(base, 2)} → ${pct(base + q, 2)} に変化。`;
+        return practical + `DRepへの委任ADAに占める自己プレッジの割合が ${pct(base, 2)} → ${pct(base + q, 2)} に変化。`;
       case "annual_cost_ada":
-        return `配布手数料を含めて年間 ${annualCost(s, "central")}。支出が少ないほどスコアが高くなります。`;
+        return `配布手数料を含めて年間 ${annualCost(s, scenario)}。支出が少ないほどスコアが高くなります。`;
       case "split_gain":
-        return `スナップショット試験では、委任者と共に複数DRepへ分裂することで総報酬の最大${pct(q)}を余分に獲得できます。`;
+        return `スナップショットで試した分裂により、グループに振り向けられる総報酬の割合が最大${num(q * 100, 1)}ポイント増えます。`;
       default:
         return fmt(axis, q);
     }
   }
   switch (axis) {
     case "participation":
-      return small ? `No clear change: about ${pct(base, 1)} of delegated ADA votes.` : `${pct(base, 1)} → ${pct(base + q, 1)} of delegated ADA votes on a typical action.`;
+      return practical + `${pct(base, 1)} → ${pct(base + q, 1)} of delegated ADA votes on a typical action.`;
     case "tau67":
-      return small ? `About the same: ${num(base, 0)} DReps hold over 67% of the power.`
-        : `${num(base, 1)} → ${num(base + q, 1)} DReps hold over 67% of the power: power is ${q > 0 ? "more spread out" : "more concentrated"}.`;
+      return practical + `${num(base, 1)} → ${num(base + q, 1)} DReps hold over 67% of the power${q === 0 ? "" : `: power is ${q > 0 ? "more spread out" : "more concentrated"}`}.`;
     case "backing":
-      return small ? `No clear change: ${pct(base, 2)} of the ADA delegated to DReps is their own pledge.` : `${pct(base, 2)} → ${pct(base + q, 2)} of the ADA delegated to DReps is their own pledge.`;
+      return practical + `${pct(base, 2)} → ${pct(base + q, 2)} of the ADA delegated to DReps is their own pledge.`;
     case "annual_cost_ada":
-      return `${annualCost(s, "central")} a year including delivery. Lower spending improves the score.`;
+      return `${annualCost(s, scenario)} a year including delivery. Lower spending improves the score.`;
     case "split_gain":
-      return `Splitting into multiple DReps (with cooperating delegators) captures up to ${pct(q)} more of total rewards in the snapshot tests.`;
+      return `Extra share redirected to the group in tested splits: up to ${num(q * 100, 1)} percentage points of total rewards.`;
     default:
       return fmt(axis, q);
   }
 }
-// What the gains rest on: the value of the gains with one reaction switched on at a time.
+// Use the diagnostic seed set throughout, including the combined response.
+function responseMean(s, axis, scenario) {
+  const i = netColumns.indexOf(axis);
+  return s.few[D.meta.check_seeds][scenario]?.[i] ?? s.results[scenario]?.d[IX[axis]];
+}
+// Standalone values are sensitivities, not additive or causal shares.
 function restsOn(s) {
   const v = netValue();
+  const worth = (sc) => NET.gains.reduce((t, a, i) => t + v[i] * responseMean(s, a, sc), 0);
   const parts = D.meta.channels.map((c) => {
-    const r = s.results[c.name];
-    return { c: { ...c, label: JA?.channels[c.name] || c.label }, worth: r ? NET.gains.reduce((t, a, i) => t + v[i] * r.d[IX[a]], 0) : 0 };
+    return { c: { ...c, label: JA?.channels[c.name] || c.label }, worth: worth(c.name) };
   });
-  const total = parts.reduce((t, p) => t + Math.max(0, p.worth), 0);
-  if (total <= 0) return { parts, say: T("No single response produces a meaningful gain on its own.", "単独の行動反応だけで有意な改善を生む項目はありません。") };
-  const main = parts.filter((p) => p.worth / total >= 0.2).sort((p, q) => q.worth - p.worth);
-  const all = s.few[D.meta.check_seeds].central.slice(0, 3).reduce((t, d, i) => t + v[i] * d, 0) / total;
+  const all = worth("central");
+  const amounts = parts.map((p) => `${p.c.label} ${millions(p.worth)}M`).join(T(", ", "、"));
+  const caveat = s.fee ? T(
+    " Fee deterrence is present in every arm. A comparison with the same fee and all responses off is unavailable, so these are not the added effects of each response alone.",
+    " すべてのケースに手数料による提案抑止が含まれます。同じ手数料で全反応を無効にした比較はないため、各反応だけの追加効果ではありません。"
+  ) : "";
   return {
-    parts,
-    say: JA
-      ? "反応を1つずつ有効にした場合: " + main.map((p) => `${p.c.label}（改善の${pct(p.worth / total)}）`).join("、") + "。"
-        + (all >= 1.25 ? `4つすべてを同時に有効にすると個別合計の${num(all, 1)}倍になり、複数の反応が重なって初めて効果が出ます。` : "")
-      : "Tested one response at a time: " + main.map((p) => `${p.c.label} (${pct(p.worth / total)} of the gains)`).join(", ") + "."
-        + (all >= 1.25 ? ` All four together produce ${num(all, 1)}× the sum of their individual effects, so the gains rely on multiple responses acting together.` : ""),
+    parts, all, caveat,
+    say: T(
+      `Compared with unpaid governance, all four responses together are worth ${millions(all)}M ADA per year before costs. Tested separately on the same ${D.meta.check_seeds} runs at your current weights, the results are ${amounts}. Responses interact, so these values may not add up.`,
+      `無報酬に対するコスト控除前の指標価値（百万ADA/年）: ${amounts}、4つすべて同時: ${millions(all)}M。すべて同一シード${D.meta.check_seeds}回と現在の重みで比較。反応は相互作用するため、これらは同時効果に占める割合ではありません。`
+    ) + caveat,
   };
 }
 function section(host, heading, note) {
@@ -938,6 +981,29 @@ function smallTable(host, heads, rows, onPick) {
     row.cells.forEach((x, i) => h("td", { className: i ? "num" : "" }, r, x));
   }
 }
+function submissionDate(s) {
+  return s.proposal?.submitted ? T(" · Submitted ", " · 提出日 ") + date(s.proposal.submitted, false) : "";
+}
+function scoreSummary(host, s, expanded = false) {
+  const r = ranked().by[s.name];
+  const box = h("div", { className: "score-summary" }, host);
+  const score = (v, ci) => `${millions(v)}M ± ${num(ci / 1e6, 2)}M` + T(" ADA/yr", " ADA/年");
+  h("div", {}, box, T("Net benefit · Medium response", "純便益 · 中程度の反応"));
+  h("strong", {}, box, score(r.score, r.ci));
+  h("div", {}, box, T(`Rank ${r.rank} of ${DES.length} at current weights`, `現在の重みで${DES.length}件中${r.rank}位`)
+    + (r.ties && r.rank > 1 ? T(" · Within simulation uncertainty of first place", " · 1位とシミュレーション誤差の範囲内") : ""));
+  if (state.scenario !== NET.score_scenario) {
+    const i = D.meta.scenarios.indexOf(state.scenario);
+    const { half } = Ranking.score(NET.designs[s.name], netValue(), netLoss(), 1, undefined, undefined, state.rank.treasury);
+    h("div", {}, box, SCEN[state.scenario] + " · " + score(r.by[i], half[i]));
+  }
+  const warning = h("details", { className: "loss-check warning-" + r.floorState }, box);
+  h("summary", {}, warning, WARNING[r.floorState]);
+  h("p", { className: "small" }, warning, warningText(r));
+  if (expanded) h("p", { className: "small" }, box, T(
+    "± shows the 95% simulation interval. A shared link opens the design with default settings for a new visitor.",
+    "±は95%シミュレーション区間です。共有リンクから新たに開く場合は初期設定が使われます。"));
+}
 function detail() {
   const host = $("#detail");
   host.textContent = "";
@@ -949,17 +1015,11 @@ function detail() {
   kind.appendChild(document.createTextNode(KIND[s.kind].label + " · " + s.rule));
   h("h2", { id: "detail-title" }, host, title(s));
   h("p", { className: "desc" }, host, words(s));
-  window.Approvals?.render(h("section", { className: "approvals" }, host), s);
+  h("p", { className: "small" }, host, pays(s) + submissionDate(s));
   const r = ranked().by[s.name];
-  h("p", { className: "small", style: "margin:8px 0 0" }, host, JA
-    ? `${r.rank}位 · 年間純便益 ${signed(r.score)} ±${ada(r.ci)} ADA（中程度の反応）${r.ties && r.rank > 1 ? " · 1位とシミュレーション誤差の範囲内" : ""}`
-    : `Rank ${r.rank} · Net benefit ${signed(r.score)} ±${ada(r.ci)} ADA a year at medium response${r.ties && r.rank > 1 ? " · Within simulation uncertainty of first place" : ""}`);
-  const warning = h("details", { className: "more loss-check" }, host);
-  h("summary", {}, warning, WARNING[r.floorState]);
-  h("p", { className: "small" }, warning, warningText(r));
+  scoreSummary(host, s, true);
 
-  // what it changes
-  section(host, T("What it changes", "無報酬からの変化"), T("Medium response compared with unpaid governance.", "中程度の反応における無報酬ガバナンスとの比較。"));
+  section(host, T("What it changes", "無報酬からの変化"), SCEN[state.scenario] + T(" compared with unpaid governance.", "で無報酬と比較。"));
   const eff = h("ul", { className: "effects" }, host);
   for (const a of D.axes) {
     const t = tone(s, a.name);
@@ -967,12 +1027,14 @@ function detail() {
     h("span", { className: "ico", "aria-hidden": "true" }, li, symbol(s, a.name, t) || "₳");
     const box = h("div", {}, li);
     h("div", { className: "what" }, box, a.short);
-    h("div", { className: "say" }, box, effect(s, a.name));
+    h("div", { className: "say" }, box, effect(s, a.name, state.scenario));
     if (!a.exact) {
       const range = D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${measureValue(s, a, sc)}`).join(" · ");
       h("div", { className: "range" }, box, range + (t.endsWith("some") ? T(" · depends on the response", " · 反応の強さに依存") : ""));
     }
   }
+
+  window.Approvals?.render(h("section", { className: "approvals" }, host), s);
 
   // what it would take
   section(host, T("What it would take", "実装・運用に必要な条件"));
@@ -1012,7 +1074,7 @@ function detail() {
     ? T("Pledge is not a ledger concept: each DRep must sign for the accounts it counts as its own.", "プレッジはレジャー上の概念ではないため、各DRepが自己保有口座に署名して申告する必要があります。")
     : T("Uses only data already visible on chain.", "すでにオンチェーンで確認できるデータのみを使用します。"));
   const rest = restsOn(s);
-  item(null, T("Key behavioural assumptions", "効果を支える行動の仮定"), rest.say);
+  item(null, T("How each response changes the outcome", "コスト控除前の反応比較（符号付き）"), rest.say);
   const rawNotes = JA ? JA.notes(full(s)) : Checks.notes(full(s));
   for (const n of rawNotes) {
     if (s.pledge && (n.startsWith("Pledge is not a ledger concept") || n.startsWith("プレッジはレジャー上の概念"))) continue;
@@ -1123,10 +1185,11 @@ function detail() {
   const moreStress = h("details", { className: "more" }, host);
   h("summary", {}, moreStress, T("Single-response breakdown and stress tests", "単一反応の内訳とストレステスト"));
   h("p", { className: "small" }, moreStress, T(
-    `Each response alone at medium strength over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs).`,
-    `各反応を単独で「中」の強さにした${num(D.meta.check_seeds, 0)}回の同一シード比較（通常の順位付けは${seedCount(NET.score_scenario)}回）。`
+    `Each response enabled at medium strength, then all four together, over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs). Values are relative to unpaid at your current weights. Outcome value is before spending and the split penalty; net benefit subtracts both. Responses interact, so standalone values are not causal shares.`,
+    `各反応を1つずつ「中」の強さで有効にした場合と、4つ同時の場合を${num(D.meta.check_seeds, 0)}回の同一シードで比較（通常の順位付けは${seedCount(NET.score_scenario)}回）。現在の重みで無報酬との差を示します。指標価値は支出と分裂ペナルティの控除前、純便益は両方の控除後です。反応は相互作用するため、単独の値は因果的な寄与割合ではありません。`
   ));
-  smallTable(moreStress, [T("Response", "反応チャネル"), T("Net benefit", "純便益")], [...rest.parts.map((p) => ({ cells: [p.c.label, signed(netIn(s, p.c.name))] })), { self: true, cells: [T("All four together", "4つすべて同時"), signed(netIn(s, "central"))] }]);
+  if (rest.caveat) h("p", { className: "small" }, moreStress, rest.caveat.trim());
+  smallTable(moreStress, [T("Response", "反応チャネル"), T("Before costs (M ADA/yr)", "コスト控除前（百万ADA/年）"), T("Net benefit (M ADA/yr)", "純便益（百万ADA/年）")], [...rest.parts.map((p) => ({ cells: [p.c.label, millions(p.worth), millions(netIn(s, p.c.name))] })), { self: true, cells: [T("All four together", "4つすべて同時"), millions(rest.all), millions(netIn(s, "central"))] }]);
   if (D.meta.stress.length) {
     h("p", { className: "small", style: "margin:12px 0 6px" }, moreStress, T(
       "Each stress test changes one assumption on matched runs. A newcomer’s own pledge can raise net benefit even when it collects most of the rewards.",
@@ -1219,8 +1282,8 @@ function tabs() {
   }
   const legend = $("#heat-legend");
   for (const [c, label] of (JA
-    ? [["var(--div-worse)", "無報酬より悪化"], ["var(--div-mid)", "明確な差なし"], ["var(--div-better)", "無報酬より改善"]]
-    : [["var(--div-worse)", "worse than unpaid"], ["var(--div-mid)", "no clear change"], ["var(--div-better)", "better than unpaid"]])) {
+    ? [["var(--div-worse)", "無報酬より悪化"], ["var(--div-mid)", "実用上の閾値未満"], ["var(--div-better)", "無報酬より改善"]]
+    : [["var(--div-worse)", "worse than unpaid"], ["var(--div-mid)", "below the practical threshold"], ["var(--div-better)", "better than unpaid"]])) {
     const span = h("span", {}, legend);
     const svg = el("svg", { width: 14, height: 12 }, span);
     el("rect", { x: 0, y: 0, width: 14, height: 12, rx: 3, fill: c, stroke: "var(--ring)" }, svg);
@@ -1239,14 +1302,15 @@ function heat() {
   const v = state.heatv;
   const sign = a.better === "higher" ? 1 : -1;
   let all = visible().filter((s) => cols.every((c) => s.results[c.name]));
-  const values = all.flatMap((s) => cols.map((c) => val(s, a.name, c.name)));
+  const values = all.flatMap((s) => cols.map((c) => responseMean(s, a.name, c.name)));
   const max = Math.max(...values.map(Math.abs), 1e-12);
   if (v.sort) {
-    const key = (s) => (v.sort === "name" ? title(s).toLowerCase() : -sign * val(s, a.name, v.sort));
+    const key = (s) => (v.sort === "name" ? title(s).toLowerCase() : -sign * responseMean(s, a.name, v.sort));
     all = [...all].sort((p, q) => { const x = key(p), y = key(q); return (x < y ? -1 : x > y ? 1 : 0) * v.dir || title(p).localeCompare(title(q)); });
   }
   const rows = page(all, v);
-  $("#heat-count").textContent = shown(v, rows.length, all.length) + T(" (the filters above apply)", "（上の絞り込みが反映されます）");
+  const threshold = fmt(a.name, a.threshold / a.factor, false);
+  $("#heat-count").textContent = shown(v, rows.length, all.length) + T(` (the filters above apply). Every column: ${D.meta.check_seeds} matched runs. Grey: below our practical threshold (${threshold}), not a test of statistical uncertainty.`, `（上の絞り込みが反映されます）。全列が同一シード${D.meta.check_seeds}回の比較。灰色は実用上の閾値（${threshold}）未満を示し、統計的不確かさの判定ではありません。`);
   pager($("#heat-pager"), all.length, v, heat, $("#deeper"));
   const onSort = (key, dir) => { v.sort = key; v.dir = dir; heat(); };
   const table = h("table", { className: "heat", style: "min-width:640px" }, host);
@@ -1259,14 +1323,14 @@ function heat() {
     pick(tr, s.name);
     h("td", {}, tr, `${title(s)}, ${paysShort(s)}`);
     for (const c of cols) {
-      const q = val(s, a.name, c.name);
+      const q = responseMean(s, a.name, c.name);
       const meaningful = Math.abs(q * a.factor) >= a.threshold;
       const t = meaningful ? Math.min(1, Math.abs(q) / max) : 0;
-      const share = Math.round(20 + 70 * t);
+      const share = Math.round(10 + 35 * t);
       const pole = sign * q > 0 ? "var(--div-better)" : "var(--div-worse)";
       const td = h("td", { className: "num" }, tr, fmt(a.name, q, a.name !== "annual_cost_ada"));
       td.style.background = meaningful ? `color-mix(in oklab, ${pole} ${share}%, var(--div-mid))` : "var(--div-mid)";
-      td.style.color = meaningful && share > 58 ? "#ffffff" : "var(--ink)";
+      td.style.color = "var(--ink)";
       td.style.borderBottom = "2px solid var(--surface)";
       td.style.borderLeft = "2px solid var(--surface)";
     }
@@ -1428,6 +1492,10 @@ function fromHash() {
 }
 
 hero();
+if (innerWidth <= 600) state.measureAs = "table";
+document.fonts?.ready.then(() => {
+  if (state.view === "measures" && state.measureAs === "chart") measureView();
+});
 measures();
 controls();
 rankSide();
@@ -1440,7 +1508,7 @@ $("#drawer-close").addEventListener("click", closeDrawer);
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("dialog[open]") && document.body.classList.contains("drawer-open")) closeDrawer(); });
 addEventListener("hashchange", fromHash);
 addEventListener("approvalchange", () => {
-  if (state.view === "measures" && (state.measureAs === "table" || approvalLabels[state.cmp.sort])) measureView();
+  if (state.view === "measures" && $("#show-approvals").checked) measureView();
   const host = $("#detail .approvals");
   if (state.selected && host) window.Approvals.render(host, BY[state.selected]);
 });

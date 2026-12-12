@@ -26,13 +26,14 @@ function contributions() {
     lessons: "Goal: test and try to disprove an active claim in LESSONS.md (without needing to submit a new reward rule). Cite its lesson ID, prediction and scope, and define what would contradict it before searching. Reproduce the cited comparison under the same fixed evaluator, check paired 95% intervals and meaningful thresholds (or exact snapshot calculations), and search for counterexamples across budgets and response scenarios. Keep supported claims, narrow overbroad ones, or remove disproved lessons. Never reuse retired IDs or edit LESSONS-HISTORY.md. Document all five measures and reproducible commands in a pull request.",
     method: "Goal: audit the simulation model, behavioural assumptions, calibration or static checks for flaws or blind spots. Inspect METHODS.md alongside model.py, calibrate.py, static.py, ranking.py and config.yaml. Identify a specific claim, assumption or calculation that looks wrong, construct a concrete counterexample or test, state which stakeholders and results would shift and in what direction, and define a check that could disprove your explanation. Do not change the evaluator to favour a specific reward design. Prepare a method review issue instead."
   };
+  const reporting = T("Report the evaluated method/revision, snapshot epoch, full comparison universe, submission date and a primary outcome declared before searching. Show all five measures and losses outside any selected pair of axes.", "評価した手法・リビジョン、スナップショットのエポック、比較対象全体、提出日、探索前に宣言した主要評価指標を報告してください。5指標すべてと、選択した2軸以外での悪化も示してください。");
   const validTasks = new Set(Object.keys(tasks));
   function selectTask(task) {
     if (!validTasks.has(task)) task = "agent";
     for (const b of $("#lessons").children) b.setAttribute("aria-pressed", b.value === task);
     brief.value = JA
-      ? `対象リポジトリ: ${REPO || "RSS-Gov リポジトリ"}\nまず AGENTS.md、program.md、METHODS.md（または METHODS.ja.md）、LESSONS.md を読んでください。\n\n${tasks[task]}`
-      : `Work in ${REPO || "the RSS-Gov repository"}.\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n\n${tasks[task]}`;
+      ? `対象リポジトリ: ${REPO || "RSS-Gov リポジトリ"}\nまず AGENTS.md、program.md、METHODS.md（または METHODS.ja.md）、LESSONS.md を読んでください。\n\n${tasks[task]}\n\n${reporting}`
+      : `Work in ${REPO || "the RSS-Gov repository"}.\nRead AGENTS.md, program.md, METHODS.md and LESSONS.md first.\n\n${tasks[task]}\n\n${reporting}`;
     status.textContent = "";
   }
   for (const b of $("#lessons").children) b.addEventListener("click", () => {
@@ -143,7 +144,7 @@ function presets() {
     if (!list.length) continue;
     const g = h("optgroup", { label }, sel);
     for (const s of list) {
-      const optLabel = kind === "idea" ? `${(JA?.ideas[s.rule] || s.idea)} (${s.rule})` : pretty(s.rule);
+      const optLabel = window.designTitle(s) + (s.scheme.pledge_leverage ? `, L = ${num(s.scheme.pledge_leverage, 0)}` : "");
       h("option", { value: s.rule }, g, optLabel);
     }
   }
@@ -214,6 +215,10 @@ function changed() {
   $("#plain").textContent = JA ? JA.sentence(previewed(p), D.meta.period) : Checks.sentence(previewed(p), D.meta.period);
   $("#budget-note").textContent = p.fee_ada ? T("Preview fee", "プレビュー手数料") : T("Preview budget", "プレビュー予算");
   $("#yaml").textContent = yaml(p);
+  $("#issue-hypothesis").value = p.hypothesis;
+  $("#issue-rule").value = yaml(p, false);
+  const submit = $("#submit-proposal");
+  if (submit) submit.href = issueURL(p);
   clearTimeout(previewTimer);
   previewSerial++;
   previewTimer = setTimeout(() => renderChecks(check(p)), 150);
@@ -366,24 +371,58 @@ function renderChecks(r) {
 }
 
 // ---------- actions ----------
+function issueURL(p) {
+  const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
+  return `${REPO}/issues/new?${q}`;
+}
+function selectForCopy(field) {
+  const details = field.closest("details");
+  if (details) details.open = true;
+  field.focus();
+  field.select();
+}
+async function copyField(field) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    say(T("Copied.", "コピーしました。"), "ok");
+  } catch (_) {
+    selectForCopy(field);
+    say(T("Copy the selected text manually with Ctrl+C or Command+C.", "選択されたテキストをCtrl+CまたはCommand+Cでコピーしてください。"), "err");
+  }
+}
 function actions() {
-  const host = $("#actions");
+  const host = $("#actions"), fallback = $("#fallback-actions");
   host.textContent = "";
+  fallback.textContent = "";
   if (REPO) {
-    // GitHub's issue form for proposals, filled in: the proposer only has to press Submit.
-    const b = h("a", { className: "button primary", target: "_blank", rel: "noopener" }, host, T("Submit on GitHub", "GitHubで提出"));
-    b.title = T("Opens a filled-in proposal on GitHub. Needs a GitHub account.", "入力済みの提案フォームをGitHubで開きます（GitHubアカウントが必要です）。");
+    // A real target is kept up to date, so Tab and Enter work before any pointer click.
+    const b = h("a", { id: "submit-proposal", className: "button primary", href: issueURL(payload()), target: "_blank", rel: "noopener" }, host, T("Submit on GitHub", "GitHubで提出"));
+    b.title = T("Opens the English GitHub proposal form. Needs a GitHub account.", "英語の提案フォームをGitHubで開きます（GitHubアカウントが必要です）。");
     b.addEventListener("click", (e) => {
       const p = payload();
       const same = sameAs(p);
       const bad = !p.name
         ? T("Give the proposal a short name first (step 3).", "先にステップ3で提案の短い名前を入力してください。")
         : invalid(p) || (same && T(`This rule is already listed as ${same}.`, `このルールはすでに ${same} として登録されています。`));
-      if (bad) { e.preventDefault(); say(bad, "err"); return; }
-      const q = new URLSearchParams({ template: "proposal.yml", title: "Proposal: " + p.name, hypothesis: p.hypothesis, rule: yaml(p, false) });
-      b.href = `${REPO}/issues/new?${q}`;
-      say(T("Select “Create” on GitHub to submit your rule for simulation and publication.", "GitHubのページで「Create」を押すと、シミュレーションと公開が始まります。"), "ok");
+      if (bad) {
+        e.preventDefault();
+        say(bad, "err", true);
+        return;
+      }
+      // Japanese text is heavily percent-encoded. Keep it copyable when a browser or
+      // GitHub cannot accept a long prefilled URL; 8 KB is a conservative handoff limit.
+      if (b.href.length > 8000) {
+        e.preventDefault();
+        selectForCopy($("#issue-hypothesis"));
+        say(T("This filled link is long. Copy Hypothesis and Rule below, then open the empty GitHub form.", "入力済みリンクが長いため、下のHypothesisとRuleをコピーし、空のGitHubフォームを開いてください。"), "err");
+        return;
+      }
+      say(T("Review Hypothesis and Rule in the English form, then select “Create” on GitHub to submit for simulation and publication.", "英語フォームのHypothesisとRuleを確認し、GitHubで「Create」を押すとシミュレーションと公開が始まります。"), "ok");
     });
+    h("a", { className: "button ghost", href: `${REPO}/issues/new?template=proposal.yml`, target: "_blank", rel: "noopener" }, fallback, T("Open empty GitHub form", "空のGitHubフォームを開く"));
+  }
+  for (const [id, label] of [["issue-hypothesis", T("Copy Hypothesis", "Hypothesisをコピー")], ["issue-rule", T("Copy Rule", "Ruleをコピー")]]) {
+    h("button", { className: "ghost", type: "button" }, fallback, label).addEventListener("click", () => copyField($("#" + id)));
   }
   const dl = h("button", { className: "ghost", type: "button" }, host, T("Download", "ダウンロード"));
   dl.title = T("Download the proposal as a YAML file, for rss-gov submit", "rss-gov submit 用のYAMLファイルとしてダウンロード");
@@ -397,13 +436,15 @@ function actions() {
   const cp = h("button", { className: "ghost", type: "button" }, host, T("Copy", "コピー"));
   cp.title = T("Copy the proposal as YAML", "提案をYAML形式でコピー");
   cp.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(yaml(payload())); say(T("Copied.", "コピーしました。"), "ok"); } catch (e) { say(T("Copying is blocked here; use the YAML below.", "コピーが制限されています。下のYAMLを手動でコピーしてください。"), "err"); }
+    try { await navigator.clipboard.writeText(yaml(payload())); say(T("Copied.", "コピーしました。"), "ok"); }
+    catch (_) { selectForCopy($("#issue-rule")); say(T("Copying is blocked here; copy the selected Rule text manually or download the complete YAML.", "コピーが制限されています。選択されたRuleを手動でコピーするか、全文をYAMLでダウンロードしてください。"), "err"); }
   });
 }
-function say(message, kind = "") {
+function say(message, kind = "", focus = false) {
   const s = $("#status");
   s.className = "status " + kind;
   s.textContent = message;
+  if (focus) s.focus();
 }
 
 // ---------- the list of proposals ----------

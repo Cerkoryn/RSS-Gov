@@ -62,7 +62,7 @@ DISPLAY = dict(
     annual_cost_ada=("Cost", "Simulated spending including delivery, in ADA a year", "M ADA a year", "M", 3),
     split_gain=(
         "Sybil risk", "Largest extra group share in the tested splits",
-        "% of the pay", "%", 0,
+        "extra share in pp", " pp", 1,
     ),
 )  # fmt: skip
 CHANNELS = dict(
@@ -149,6 +149,34 @@ def _sources(config, design):
     return [dict(title=table[k][0], url=table[k][1]) for k in dict.fromkeys(keys) if k in table]
 
 
+# V1 hashes the original *resolved* settings, including name and funding.
+# Never infer neutral values from new defaults. Register only additions that
+# provably leave the V1 rule unchanged at that value. A changed interpretation
+# of an existing rule must use a new version, even with identical settings.
+_BALLOT_V1 = frozenset(
+    """name budget_ada fee_ada alpha cap_ada k_exclude skip_share top_weight n_pay
+    min_paid roll_down min_power_ada min_share min_delegators min_pledge_ada
+    activity_gate rationale_bonus basis equal_share per_vote_ada max_award_share
+    delegator_share delegator_mode delegator_alpha delegator_k_exclude
+    delegator_yield_cap pledge_leverage hard_cap pledge_rate pledge_hold_epochs""".split()
+)
+_BALLOT_NEUTRAL = {}
+
+
+def _ballot_id(settings, *, version=1):
+    if version == 1:
+        extra = settings.keys() - _BALLOT_V1
+        if not _BALLOT_V1 <= settings.keys() or any(
+            k not in _BALLOT_NEUTRAL or settings[k] != _BALLOT_NEUTRAL[k] for k in extra
+        ):
+            raise ValueError("Review changed ballot fields and assign a new version")
+        payload = {k: settings[k] for k in _BALLOT_V1}
+    else:
+        payload = {"version": version, "settings": settings}
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+    return f"{settings['name']}@{digest[:32]}"
+
+
 def build(study):
     """Everything the pages show, as one JSON-ready dictionary."""
     out = study.results
@@ -189,10 +217,9 @@ def build(study):
             results[scenario] = r
         feasible = s.feasibility()
         # A different rule or funding level must never inherit an old approval.
-        fingerprint = hashlib.sha256(json.dumps(s.to_dict(), sort_keys=True).encode()).hexdigest()
         entry = dict(
             name=d.name,
-            voteId=f"{d.name}@{fingerprint[:32]}",
+            voteId=_ballot_id(s.to_dict()),
             rule=d.rule,
             kind=d.kind,
             idea=d.idea,

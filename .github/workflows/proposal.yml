@@ -138,7 +138,7 @@ jobs:
         env:
           NAME: ${{ steps.proposal.outputs.name }}
         run: |
-          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/index.html#rule=$NAME"
+          url="https://rssgov.xyz/index.html#rule=$NAME"
           {
             echo "Simulated at every budget, on the same runs as every other design, and ranked with them."
             echo

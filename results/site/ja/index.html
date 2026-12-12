@@ -6,7 +6,7 @@
 <title>ガバナンス報酬の研究 · RSS-Gov</title>
 <meta name="description" content="Cardanoガバナンスの報酬設計を比較検証する研究サイト。DRepと委任者への報酬案を、参加率・分散性・自己プレッジ・コスト・シビルリスクの5指標で比較できます。">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="../site.css?v=dc7fa7352f">
+<link rel="stylesheet" href="../site.css?v=7e03111883">
 </head>
 <body>
 <a href="#ranking" class="skip">結果へスキップ</a>
@@ -26,7 +26,7 @@
     <a class="lang-switch" id="lang-switch" href="../index.html" lang="en" hreflang="en" aria-label="Switch to English" title="Switch to English">EN</a>
     <a id="source" hidden aria-label="GitHubのRSS-Govリポジトリ" title="GitHubのソースコード" class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.69.08-.68.08-.68 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0C16.88 5.27 17.8 5.57 17.8 5.57c.6 1.51.22 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
     <button class="icon-btn" id="theme" type="button" aria-label="テーマを切り替え"></button>
-    <button class="primary" id="connect-wallet" type="button" aria-haspopup="dialog">ウォレット接続</button>
+    <button class="ghost" id="connect-wallet" type="button" aria-haspopup="dialog">コミュニティアンケート</button>
   </div>
 </nav>
 
@@ -57,10 +57,14 @@
     </div>
     <div class="control-group" id="filters" hidden>
       <input type="search" id="find" placeholder="設計を検索…" aria-label="設計を検索">
-      <select id="budget" aria-label="予算"></select>
       <span class="control-group" id="kinds"></span>
       <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>ルールごとに最高純便益のみ</button>
       <button class="link-btn" id="clear" type="button">絞り込みをリセット</button>
+    </div>
+    <div class="comparison-options control-group">
+      <label>予算を指定して比較 <select id="budget"></select></label>
+      <button type="button" id="cost-pair" class="link-btn">コストと参加率を比較</button>
+      <button type="button" id="new-proposals" class="link-btn" hidden>新着のコミュニティ提案</button>
     </div>
     <div id="view-frontier">
       <div class="plot">
@@ -70,10 +74,11 @@
           <label>縦軸<select id="axis-y" aria-label="縦軸の指標"></select></label>
           <button type="button" class="link-btn" id="guide-btn" aria-expanded="false" aria-controls="guide"><span data-icon="help"></span>グラフの見方</button>
         </div>
+        <p class="small axis-limit"><strong>線を決めるのはこの2指標だけです。</strong> 線上の設計でも、高コスト、分裂による報酬の偏り、大きな純損失が生じる場合があります。 <span id="cost-note" hidden>わずかな配布手数料の差でも線は変わります。</span></p>
         <div id="guide" class="small" hidden>
           <p>各点は「1つの報酬ルールと1つの予算（または手数料）」の組み合わせです。ひし形は無報酬ガバナンスを示します。点をクリックすると5指標すべての詳細を確認でき、左右の矢印でフロンティア上の案を順にたどれます。</p>
           <p>一方の指標を悪化させずに、もう一方を上回る案が他にないとき、その設計はパレートフロンティア上に載ります。絞り込みを変えるとフロンティアも再計算されます。線は実際に検証した点同士を結んでいるだけです。</p>
-          <p>報酬ありと無報酬は同じ乱数イベントで比較しています。95%区間はシミュレーション誤差のみを示します。Cardanoガバナンスではまだ報酬支給の実績がないため、人々の反応の強さは実測ではなく仮定です。<a href="methods.html#reading-the-frontier">比較方法の詳細を見る</a></p>
+          <p>報酬ありと無報酬は同じ乱数イベントで比較しています。95%区間はシミュレーション誤差のみを示します。分析対象の履歴ではDRepに報酬が支給されていないため、人々の反応の強さは実測ではなく仮定です。<a href="methods.html#reading-the-frontier">比較方法の詳細を見る</a></p>
         </div>
         <div id="scatter"></div>
         <div class="plot-key">
@@ -130,10 +135,12 @@
           <button type="button" data-m="chart">チャート</button>
           <button type="button" data-m="table">一覧表</button>
         </span>
+        <label class="small"><input type="checkbox" id="show-approvals"> 表にアンケート結果を表示</label>
         <span class="small count-note" id="measure-count"></span>
       </div>
       <div class="legend" id="score-legend"></div>
       <div id="measure-chart"></div>
+      <p id="poll-note" class="small" hidden>追加研究への任意の賛同です。スコアには影響せず、保有者やDRep全体の意見を代表しません。1つのキーで複数案を支持でき、役割間で重複があります。 <span id="poll-time" role="status"></span> <a href="methods.html#community-approvals">賛同の集計方法</a></p>
       <div class="tablewrap" id="measure-table"></div>
       <div class="pager" id="measure-pager"></div>
     </div>
@@ -181,7 +188,7 @@
   <section class="block" id="deeper" aria-labelledby="deeper-title">
     <div class="section-head">
       <h2 id="deeper-title">人々の反応が想定と違ったら？</h2>
-      <p>Cardanoガバナンスではまだ報酬支給の実績がないため、行動の変化は実測ではなく仮定です。DRepの投票増加・広報活動・プレッジ追加、委任者の利回り移動という4つの反応を、単独と組み合わせの両方で検証しています。<a href="methods.html#what-is-assumed-four-response-channels">仮定の詳細を見る →</a></p>
+      <p>分析対象の履歴ではDRepに報酬が支給されていないため、行動の変化は実測ではなく仮定です。DRepの投票増加・広報活動・プレッジ追加、委任者の利回り移動という4つの反応を、単独と組み合わせの両方で検証しています。<a href="methods.html#what-is-assumed-four-response-channels">仮定の詳細を見る →</a></p>
     </div>
     <details id="diagnostics" class="more card">
       <summary>反応別テスト・過去データ検証・用語集</summary>
@@ -193,7 +200,7 @@
       <div class="tabpanel" role="tabpanel" data-panel="assumptions">
         <div class="card-head" style="margin-bottom:6px">
           <div class="chips" id="heat-axis"></div>
-          <button class="info" type="button" aria-label="この表の見方" data-info="報酬に対する反応は4つあります。左の4列はそれぞれ1つだけを有効にした結果、右端の列は4つすべてを有効にした結果です。||特定の1列だけに結果が出ている場合、その効果は単一の仮定に依存しています。||灰色は有意な変化未満を示し、色が濃いほど変化が大きいことを表します。||ページ上部の絞り込みが反映されます。列見出しをクリックすると並べ替えられます。"></button>
+          <button class="info" type="button" aria-label="この表の見方" data-info="最初の4列は各反応を単独で、最後の列は4つ同時に、同じ10回の試行で無報酬と比較します。反応同士が影響し合う場合があります。||灰色は実用上のしきい値未満です。色の濃さは変化の大きさを示し、統計的な確実性は示しません。||上部で絞り込み、列見出しで並べ替えられます。"></button>
         </div>
         <div class="legend" id="heat-legend"></div>
         <div class="table-tools"><span class="small count-note" id="heat-count"></span></div>
@@ -219,15 +226,15 @@
   <section class="block" id="roadmap" aria-labelledby="roadmap-title">
     <div class="section-head">
       <h2 id="roadmap-title">研究ロードマップ</h2>
-      <p>現在はフェーズ1のみ進行中です。次の段階へ進むかは、検証結果とコミュニティの承認次第です。</p>
+      <p>現在はフェーズ1のみ進行中です。試験や資金拠出には別途決定が必要です。アンケートは研究への関心を示すだけです。</p>
     </div>
     <ol class="phases">
       <li aria-current="step"><h3>報酬設計の探索</h3>幅広い報酬ルールを同じ条件で比較し、仮定を検証して利点と副作用を整理します。</li>
       <li><h3>有望案の深掘り検証</h3>上位候補を絞り込み、多様な行動パターンや予算条件でも効果が保たれるか厳しく検証します。</li>
-      <li><h3>メインネット試験の検討</h3>トレジャリー引き出しの承認を得たうえで、マルチシグ配布によるパイロット試験を行い、DRepやSPO、憲法委員会（CC）への実運用上の効果を確かめます。</li>
+      <li><h3>メインネット試験の検討</h3>試験ではDRepと委任者の報酬を検証します。SPOや憲法委員会（CC）の報酬には別の研究と設計が必要です。</li>
       <li><h3>プロトコル組み込みの検討</h3>試験で期待通りの成果が確認できた場合に限り、将来のハードフォークによるプロトコル組み込みを検討します。</li>
     </ol>
-    <div class="actions"><a class="primary" href="propose.html">アイデアを提案する <span data-icon="arrow"></span></a><a class="button" href="propose.html#method-review">手法に異議・改善を出す</a></div>
+    <div class="actions"><a class="primary" href="propose.html">アイデアを提案する <span data-icon="arrow"></span></a><a class="button" href="propose.html#method-review">気になる点を報告する</a></div>
   </section>
 </main>
 <footer class="site"><div class="inner"></div></footer>
@@ -240,13 +247,13 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="../data.js?v=438e3e5a34"></script>
-<script src="../ja.js?v=6648ade775"></script>
-<script src="../common.js?v=984cbeb8ad"></script>
-<script src="../approvals.js?v=018315c31f"></script>
+<script src="../data.js?v=49c7dbc780"></script>
+<script src="../ja.js?v=608f92f782"></script>
+<script src="../common.js?v=e765b91d84"></script>
+<script src="../approvals.js?v=c0b7a50fc8"></script>
 <script src="../checks.js?v=c9efc46475"></script>
 <script src="../ranking.js?v=7a72aeb794"></script>
-<script src="../frontier.js?v=47ec7f5c6e"></script>
-<script src="../dashboard.js?v=f667f0cd29"></script>
+<script src="../frontier.js?v=3ecf892d24"></script>
+<script src="../dashboard.js?v=4cec85164e"></script>
 </body>
 </html>

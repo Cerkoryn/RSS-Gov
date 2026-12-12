@@ -1,5 +1,5 @@
 import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
-import { BallotError, change, current, tally, verify, voter } from "../ledger.js";
+import { BallotError, change, current, tally, counts, verify, voter } from "../ledger.js";
 import { weights } from "../koios.js";
 import { site } from "../protocol.js";
 
@@ -32,6 +32,7 @@ async function published(design) {
 
 const storage = { load, save, published, weights };
 export async function processRequest(b, service = storage) {
+  const asOf = Date.now();
   const id = b && voter(b);
   const signed = b && b.action !== "status";
   const writing = signed && b.action !== "view";
@@ -44,9 +45,20 @@ export async function processRequest(b, service = storage) {
   if (b?.action === "view" && b.version !== current(ledger, id).version)
     throw new BallotError("Approvals changed. Reconnect to view them.", 409);
   const next = writing ? change(ledger, b) : ledger;
-  const ids = Object.keys(next).filter(key => next[key].designs.length);
-  if (id && !ids.includes(id)) ids.push(id);
-  const power = await service.weights(ids);
+  if (!b) {
+    const ids = Object.keys(next).filter(key => next[key].designs.length);
+    const power = await service.weights(ids);
+    return { totals: tally(next, power), counts: counts(next), asOf };
+  }
+  // An account operation never reprices the electorate. Withdrawal and viewing
+  // remain available during a chain outage; an approval needs verified power.
+  let power, weightAsOf = null;
+  try {
+    power = await service.weights([id]);
+    weightAsOf = Date.now();
+  } catch (error) {
+    if (b.action === "approve") throw error;
+  }
   if (writing) {
     if (b.action === "approve" && !power[id])
       throw new BallotError(b.role === "holder" ? "No ADA found for this stake key." :
@@ -56,10 +68,12 @@ export async function processRequest(b, service = storage) {
   const account = current(next, id);
   // Only the signer may retrieve individual choices. A returning voter can
   // unlock their previous list without changing it.
-  const designs = signed || !account.designs.length ? account.designs : null;
+  // Revision zero already identifies a new credential; avoid asking a first-time
+  // participant to sign merely to unlock an empty list. Returning choices stay private.
+  const designs = signed || account.version === 0 ? account.designs : null;
   return {
-    totals: tally(next, power), asOf: Date.now(),
-    ...(id && { account: { version: account.version, designs, weight: String(power[id]) } }),
+    account: { version: account.version, designs,
+      weight: power ? String(power[id]) : null, weightAsOf },
   };
 }
 
@@ -77,6 +91,10 @@ export default async function handler(req, res) {
     if (post && (!req.headers["content-type"]?.startsWith("application/json") ||
         !req.body || typeof req.body !== "object" || JSON.stringify(req.body).length > 8192))
       throw new BallotError("Invalid request.");
+    // Older bundles expect an immediate aggregate on every response. Reject
+    // them explicitly instead of letting an account receipt erase their tally.
+    if (post && req.body.client !== 2)
+      throw new BallotError("Please refresh this page to update the community poll.", 409);
     const result = await processRequest(post ? req.body : null);
     if (!post) res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=300");
     return res.status(200).json(result);

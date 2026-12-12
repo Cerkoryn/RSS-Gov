@@ -14,7 +14,10 @@ Every rule pays only for explicit votes.
 
 **On the site.** The [rule builder](https://rssgov.xyz/propose.html#builder) writes the rule as a sentence and shows today’s allocation. Select **Run all split checks**
 to compare every incumbent and the outsider. **Submit on GitHub** opens a
-filled-in issue; you need a GitHub account. Creating the issue starts the simulation on
+filled-in English issue form; you need a GitHub account. Review **Hypothesis** and
+**Rule**, then select **Create**. Explanations may be written in Japanese. If a long
+prefilled link fails, copy each field from the builder into its linked empty form.
+Creating the issue starts the simulation on
 GitHub's servers: the rule runs at every budget, on the same runs as every other design.
 Within about a quarter of an hour it is ranked on the results page with every other
 design, whether or not it beats them, and posted on the issue. The site shows the rule, its numbers and your GitHub
@@ -48,6 +51,12 @@ to test an existing claim without submitting a rule. Follow the [counterexample
 checks](program.md#challenge-a-lesson). Propose a correction or removal in a pull
 request with the lesson ID and evidence.
 
+**What to report.** Include the submission date, evaluated method and code revision,
+snapshot epoch, comparison universe and a primary outcome declared before searching.
+Report all five measures and paired intervals, including losses outside the chosen
+axes. The community proposal list shows the submission date and links every published
+rule regardless of score or poll support.
+
 **What makes a useful proposal.** Say what it should improve and what it is willing to
 give up: every design gives something up. A proposal that fails is a result too: it
 rules an idea out under the selected assumptions, and it stays listed.
@@ -62,6 +71,11 @@ that uses it is listed among the ideas whether or not it does well.
 
 `METHODS.md` is the method. The "How it works" page of the site is generated from it, so a
 change there is a change to the public explanation.
+
+To report something that looks wrong, link the page, describe what you expected and
+what you saw, and give reproduction steps. A new rule or complete diagnosis is not
+required. The form requires a GitHub account and uses English labels; descriptions
+may be written in Japanese.
 
 Use the [method review form](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml) to identify the claim,
 a counterexample, affected stakeholders, predicted direction and a check that could

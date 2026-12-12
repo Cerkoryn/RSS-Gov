@@ -73,10 +73,24 @@ export function tally(ledger, weights) {
   const totals = {};
   for (const [id, { designs }] of Object.entries(ledger)) {
     const role = id.split(":")[0];
-    for (const design of designs) {
+    for (const design of new Set(designs)) {
       const row = totals[design] ??= { holder: "0", drep: "0" };
       row[role] = String(BigInt(row[role]) + weights[id]);
     }
   }
   return totals;
+}
+
+// Count stored approving credentials, including credentials whose current
+// weight is zero. Credentials are not unique people; roles must stay separate.
+export function counts(ledger) {
+  const result = {};
+  for (const [id, { designs }] of Object.entries(ledger)) {
+    const role = id.split(":")[0];
+    for (const design of new Set(designs)) {
+      const row = result[design] ??= { holder: 0, drep: 0 };
+      row[role]++;
+    }
+  }
+  return result;
 }

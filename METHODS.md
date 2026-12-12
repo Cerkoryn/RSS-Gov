@@ -10,7 +10,7 @@ A **rule** sets who gets paid and how much. A **design** pairs a rule with a tre
 
 - **Why there is no free lunch.** Every reward rule trades something off. Paying in proportion to voting power can concentrate power if rewards fund promotion. Paying everyone equally invites fake identities (Sybil attacks). Paying delegators can mobilise idle ADA but spreads budgets thinly. Ignoring a DRep’s own pledge rewards voting power with nothing at risk.
 - **What is measured from chain data.** Cardano’s history tells us how often Delegate Representatives (DReps) vote or stop voting and how delegation moves without rewards. We [test the unpaid model against eight historical periods](#validation-gate).
-- **What is assumed about behaviour.** Nobody has been paid for Cardano governance yet, so behavioural responses are assumed, not measured. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test [weak, medium and strong responses](#what-is-assumed-four-response-channels), plus each response on its own.
+- **What is assumed about behaviour.** The historical data cover unpaid DReps, so we have to make assumptions about how people might respond to rewards. DReps might vote more, spend rewards on promotion or pledge more ADA. Delegators might move for yield, and proposer fees might deter governance actions. We test [weak, medium and strong responses](#what-is-assumed-four-response-channels), plus each response on its own.
 - **How to read a result.** Paid and unpaid simulations share the exact same random events, and we average the paired differences. A rise from 20% to 23% is **+3 percentage points** (pp). The `±` 95% interval measures simulation noise only. It cannot tell us how people will actually respond. Check whether a gain holds under weak responses and what it gives up on the other measures.
 
 ### The five measures at a glance
@@ -30,25 +30,37 @@ an operator’s personal profit nor the chance that anyone will split.
 
 ### Community approvals
 
-Open a design to approve it. Each design you choose receives your full weight.
-You can remove one approval or clear all your approvals for a role under **My votes**.
-This informal poll has no effect on simulation scores or Cardano governance.
+**Which designs deserve more research?** Open any paid design and support as
+many as you like. Each gets your full weight for that role. This voluntary poll
+is a guide to interest. It cannot change scores, select a shortlist, authorize
+spending or cast a Cardano governance vote. Only positive choices are counted.
+Unpaid governance remains the comparison case. Zero approvals do not imply opposition.
 
-- **Holder ADA** counts the ADA at addresses linked to the signing stake key,
-  including available rewards. ADA without a stake key is excluded.
+No wallet is needed to explore or contribute. To participate, connect a mainnet
+wallet and sign a free message. No ADA moves. Under **My approvals** you can
+review or remove choices, including retired designs, or clear a role.
+
+- **Holder ADA** counts balances and available rewards linked to the signing
+  stake key. ADA without a stake key is excluded.
 - **DRep voting power** counts the full voting power of an active registered
-  DRep. You can vote in both roles. The same ADA can appear in both columns,
-  so we never add them together.
+  DRep. This requires a wallet that supports CIP-95 signing.
 
-We refresh weights from Koios when tallying. Holder balances can change with
-transfers and DRep power follows the chain’s epoch data. Public totals can lag
-by five minutes. Sort **Each measure** by either column to compare support.
+In **Each measure**, turn on the community poll to see weights and distinct
+approving keys. One person can have multiple keys. Roles can overlap and each
+key can support several budgets. Do not add totals across designs or roles.
+The sample is self-selected and has no participation denominator. It cannot
+establish wider community support. Koios balances and delegation power are
+refreshed at tally time. Public totals can lag by five minutes.
 
-Your mainnet wallet signs a message for free. Holders need a key-based stake
-address and DReps need CIP-95 signing. The voting service looks up each key
-through Koios and stores its identifier, current choices and revision in private
-storage. The operator can see those records. Only totals are displayed publicly.
-Signing to load your choices lets you review them on another device.
+Approvals follow the named rule and funding level across model updates, even
+when projected outcomes or your ranking weights change. A changed rule or
+funding level needs fresh approval.
+
+The polling service receives your stake or DRep identifier. The operator can
+see your choices. Only aggregates are public, but a distinctive balance can
+reveal a choice. There is no independent public audit. Clearing choices leaves
+the identifier and revision to prevent replay. Checking a key can reveal its
+weight and revision. Viewing saved choices requires a signature.
 
 ### Reading the frontier
 

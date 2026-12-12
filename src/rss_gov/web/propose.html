@@ -15,9 +15,9 @@
     <h1>Contribute</h1>
     <p class="lead">Point an AI agent at the repo, build a reward rule by hand, test a lesson, or challenge the methodology.</p>
     <div class="actions">
-      <a class="button primary" href="#agent">Use an AI agent</a>
-      <a class="button ghost" href="#builder">Build a rule</a>
-      <a class="button ghost" href="#method-review">Challenge the method</a>
+      <a class="button primary" href="#builder">Build a rule</a>
+      <a class="button ghost" href="#agent">Use an AI agent</a>
+      <a class="button ghost" href="#method-review">Report something that looks wrong</a>
     </div>
   </header>
 
@@ -37,6 +37,7 @@
   <section class="block" id="builder" aria-labelledby="builder-title">
     <div class="section-head"><h2 id="builder-title">Build a rule by hand</h2></div>
     <p>Preview who gets paid on today’s chain snapshot, then submit on GitHub to simulate your rule automatically at every standard budget or fee on the same runs as every other design.</p>
+    <p class="small">Submission opens an English GitHub form and requires a GitHub account. Review the “Hypothesis” and “Rule” fields, then select “Create”. You may write your explanation in Japanese. If the filled form does not open, copy the fields below into the empty form.</p>
   <div class="form-grid">
     <section class="card" style="margin:0">
       <div class="form-step">
@@ -68,7 +69,14 @@
         <div id="badges" class="meta" style="margin:0 0 4px"></div>
         <div id="checks"></div>
         <div class="actions" id="actions"></div>
-        <div class="status" id="status"></div>
+        <div class="status" id="status" role="status" tabindex="-1"></div>
+        <details class="more" id="issue-fallback">
+          <summary>Copy fields if the GitHub form does not open</summary>
+          <p class="small">Copy each field into the English form. The full text stays here if a long link fails.</p>
+          <label for="issue-hypothesis">Hypothesis</label><textarea id="issue-hypothesis" class="wide" rows="4" readonly></textarea>
+          <label for="issue-rule">Rule (YAML)</label><textarea id="issue-rule" class="wide" rows="6" readonly></textarea>
+          <div class="actions" id="fallback-actions"></div>
+        </details>
         <details class="more" style="margin-top:14px">
           <summary>Proposal file (YAML)</summary>
           <pre class="yaml" id="yaml"></pre>
@@ -98,9 +106,10 @@
     </div>
   </section>
   <section class="block" id="method-review" aria-labelledby="method-title">
-    <div class="section-head"><h2 id="method-title">Challenge the method</h2></div>
+    <div class="section-head"><h2 id="method-title">Report something that looks wrong</h2></div>
     <div class="card">
       <p>Spot a flawed behavioural assumption, a model gap, or a calculation error? Share a counterexample and a way to test it. Method reviews open a research discussion without entering the reward-rule queue.</p>
+      <p class="small">You do not need a new reward rule or a complete diagnosis. Link the page, describe what you expected and what you saw, and include steps to reproduce it. The method review uses an English GitHub form and requires a GitHub account.</p>
       <div class="actions" id="method-actions"><a class="button ghost" href="methods.html">How it works</a></div>
     </div>
   </section>
