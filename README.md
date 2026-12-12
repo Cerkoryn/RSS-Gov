@@ -19,10 +19,10 @@ to both, and that the two are never confused.
 reward rule there; it is simulated on GitHub's servers at every budget and ranked with
 every other design.
 
-**Phase 1 · [Method R23.1](METHODS.md#phase-1) · Epoch 673.** Explore hypotheses
+**Phase 1 · Epoch 673.** Explore hypotheses
 under the same assumptions for a full contribution cycle. The default ranking uses
-100 central seeds. Compare both sets of leaders with and without paid outreach on
-ten matched seeds. Pledge-sensitive conclusions remain provisional.
+100 central seeds. Ten matched runs show how the rankings change if advertising
+funded by rewards attracts no new delegators. Pledge-sensitive conclusions remain provisional.
 [Challenge the method](https://github.com/cerkoryn/RSS-Gov/issues/new?template=method.yml)
 or [verify the frozen unpaid forecast](forecasts/epoch-673-r23/README.md).
 

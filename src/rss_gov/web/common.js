@@ -174,7 +174,6 @@ const ICONS = {
   swap: "M3 7h18l-4-4m4 14H3l4 4",
   designs: "m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5",
   epoch: "M3 6q9-5 18 0v12q-9 5-18 0ZM3 6q9 5 18 0M3 12q9 5 18 0",
-  method: "M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h5",
   participation: "M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20v-1a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v1M18 4q5 3 0 6m1 4q3 1 3 5",
   tau67: "M10 3h4v4h-4Zm2 4v5M5 16v-4h14v4M3 16h4v4H3Zm14 0h4v4h-4Zm-5-4v4m-2 0h4v4h-4Z",
   backing: "m12 2 8 3v6q0 7-8 11-8-4-8-11V5ZM8.5 11.5l2.5 2.5 5-5",

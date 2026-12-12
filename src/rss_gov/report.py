@@ -93,7 +93,7 @@ def stress(study):
         if not sc.direct_retention:
             text = "Pay still encourages voting but no longer directly reduces stopping"
         elif name == "central_no_reach":
-            text = "Awards buy no extra reach. Movers can still prefer active DReps"
+            text = "Promotion has no effect. Delegators can still prefer active DReps"
         elif sc.abstainers_indifferent:
             text = "Always-abstain holders move no sooner because DReps pay"
         elif sc.size_pull is not None:

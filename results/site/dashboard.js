@@ -98,7 +98,7 @@ function netParts(r) {
 
 // ---------- matched outreach comparison ----------
 const reachView = { page: 0, per: 25, sig: "" };
-const reachLabels = ["With paid outreach", "Without paid outreach", "Paired change"];
+const reachLabels = ["Promotion attracts delegators", "Promotion has no effect", "Change if promotion has no effect"];
 function millions(v) {
   return (v >= 5000 ? "+" : "") + num(v / 1e6, 2);
 }
@@ -115,12 +115,15 @@ function outreach() {
     const r = rows.find((q) => q.rank[i] === 1), s = BY[r.name];
     const b = h("button", { className: "reach-lead", type: "button" }, host);
     h("span", { className: "small" }, b, reachLabels[i]);
-    h("strong", {}, b, title(s, true) + " · " + paysShort(s));
+    h("strong", {}, b, title(s) + " · " + pays(s));
     h("span", { className: "reach-value" }, b, estimate(r.by[i], r.half[i]) + "M ADA/yr");
     b.addEventListener("click", () => openDesign(s.name));
   }
   const common = rows.filter((r) => r.rank.every((k) => k <= 10)).length;
-  $("#outreach-note").textContent = `Highest estimated scores across all paid designs on the same ${rows[0].n} seeds. ${common} of the top ${Math.min(10, rows.length)} appear in both groups. ± shows a 95% interval for simulation noise only. The Net benefit view uses ${seedCount(NET.score_scenario)} seeds.`;
+  const overlap = rows.length < 10 ? "" : common
+    ? `The two top 10 lists share ${common} ${common === 1 ? "design" : "designs"}. `
+    : "No design appears in both top 10 lists. ";
+  $("#outreach-note").textContent = `${overlap}We compare the same ${rows[0].n} simulation runs in both cases. The main ranking assumes promotion works and uses ${seedCount(NET.score_scenario)} runs. ± shows a 95% interval for simulation noise.`;
   if ($("#outreach-expand").open) outreachTable();
 }
 function outreachTable() {
@@ -149,8 +152,7 @@ function outreachTable() {
   if (!list.length) { h("p", { className: "empty" }, host, "No design matches this search."); return; }
   const table = h("table", { className: "compare reach" }, host);
   const head = h("tr", {}, h("thead", {}, table));
-  const n = list[0].n;
-  const labels = [`With · ${n} seeds`, `Without · ${n} seeds`, `Change · ${n} pairs`, `Default · ${seedCount(NET.score_scenario)} seeds`];
+  const labels = ["Promotion works", "No effect", "Change", "Main ranking"];
   h("th", {}, head, "Design and funding");
   for (const label of labels) h("th", { className: "num" }, head, label);
   const body = h("tbody", {}, table);
@@ -320,7 +322,6 @@ function hero() {
   };
   stat("designs", `${DES.length < m.listed ? DES.length + " of " + m.listed : DES.length} designs · ${new Set(DES.map(s => s.rule)).size} rules`);
   stat("epoch", "Epoch " + m.tip_epoch, "methods.html#data");
-  if (m.method_version) stat("method", "Method " + m.method_version, "methods.html#phase-1");
   wave();
   addEventListener("themechange", wave);
   const misses = D.checks.filter((c) => Math.abs(c.latest.error) > c.tolerance);
@@ -339,41 +340,19 @@ function hero() {
   }
 }
 function measures() {
-  const m = D.meta, t = D.today, b = D.baseline;
-  const sim = (v) => `Simulated for the next ${MONTHS(m.epochs)} months with no rewards: ${v}. Every design is compared with this value.`;
-  const snapshot = "Epoch " + m.tip_epoch;
-  const budgets = m.budgets.map((x) => ada(x)).join(", ");
-  const cards = {
-    participation: ["Prior " + t.recent_epochs + " epochs", t.participation === null || t.participation === undefined ? "–" : pct(t.participation, 1),
-      "of delegated ADA voted on a typical action",
-      ["The share of all delegated ADA, always-abstain included, whose DRep voted on a governance action.", `Mainnet average over the ${t.participation_actions} actions that closed in the last ${t.recent_epochs} epochs.`, sim(pct(b.participation, 1))]],
-    tau67: [snapshot, num(t.tau67, 0), "DReps hold over 67% of the power",
-      [`The fewer DReps it takes to reach over 67%, the more concentrated power is. There are ${num(t.dreps, 0)} DReps with voting power.`, sim(num(b.tau67, 1) + " DReps")]],
-    backing: [snapshot, pct(t.backing, 2), "of the ADA delegated to DReps is their own pledge",
-      ["Skin in the game: DReps who pledge their own ADA bear the consequences of what they vote for.", "Pledge is estimated from accounts linked to each DRep on chain, such as the one that funded its registration.", sim(pct(b.backing, 2))]],
-    annual_cost_ada: [snapshot, "0 ADA", "paid in governance rewards",
-      [`Every rule is simulated at ${budgets} ADA a year, so no idea is judged at a budget that suits another.`, m.treasury ? `The treasury holds ${ada(m.treasury)} ADA.` : ""].filter(Boolean)],
-    split_gain: [snapshot, "0%", "extra pay from splitting without rewards",
-      ["A Sybil attack is one person posing as many DReps to collect more rewards.", "For each design this is computed on today’s DReps: the extra share of pay received by the DRep and accompanying delegators after splitting. It can exceed the operator’s own income gain.", "The net benefit counts what splitting could take as lost, on top of the cost."]],
-  };
-  const definition = {
-    participation: "Count Yes, No and explicit Abstain votes. Include all delegated ADA in the denominator.",
-    tau67: "Count the largest DReps first. One owner could control several identities.",
-    backing: "Count only the portion of delegation covered by each DRep’s own ADA. Linked accounts give a provisional estimate.",
-    annual_cost_ada: "Count actual payouts and delivery costs per year, whether funded by the treasury or proposer fees.",
-    split_gain: "Take the largest extra share of all rewards a group gains in tested splits, including delegators who follow."
+  const goals = {
+    participation: "How much delegated ADA do DReps represent when they vote on a governance decision?",
+    tau67: "How many DReps does it take to hold over 67% of voting power (the treasury withdrawal threshold)?",
+    backing: "DReps should have their own ADA at stake so they share the economic consequences of their decisions.",
+    annual_cost_ada: "The goal is to improve governance as much as possible at the lowest cost.",
+    split_gain: "Nobody should be able to earn more rewards just by pretending to be several DReps."
   };
   const host = $("#measures");
   for (const a of D.axes) {
-    const [when, value, note, more] = cards[a.name] || ["", "", "", []];
     const card = h("div", { className: "measure" }, host);
-    const row = h("div", { className: "title-row" }, card);
-    h("h3", { className: "m-title" }, row, a.short);
-    info(row, [{ value: a.question }, ...more], `About ${a.short}`);
-    h("div", { className: "m-when" }, card, when);
-    h("div", { className: "m-value" }, card, value);
-    h("div", { className: "m-note" }, card, note);
-    h("p", { className: "small" }, card, definition[a.name]);
+    icon(a.name, card);
+    h("h3", {}, card, a.short);
+    h("p", {}, card, goals[a.name]);
     h("span", { className: "dir" }, card, a.better === "higher" ? "↑ more is better" : "↓ less is better");
   }
 }
@@ -924,7 +903,7 @@ function detail() {
 
   const pair = ranked().outreach[s.name];
   if (pair) {
-    section(host, "Paid outreach", `Same ${pair.n} seeds in both cases. The paired change removes only the extra publicity bought by awards. Intervals reflect simulation noise.`);
+    section(host, "Can DReps attract delegators with rewards?", `Suppose a DRep spends rewards on ads. We compare net benefit over ${pair.n} matched runs. A positive change means this design scores better when the ads attract no extra delegators.`);
     smallTable(host, ["Assumption", "M ADA per year", "Rank"], reachLabels.map((label, i) =>
       ({ cells: [label, estimate(pair.by[i], pair.half[i]), pair.rank[i] || "–"] })));
   }

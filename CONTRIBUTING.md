@@ -119,7 +119,7 @@ named `data-epoch-<tip>` (`data.tar.gz`: `manifest.json`, `tip.json`, `tables/`)
 `rss-gov data verify` checks it against the hashes in `results/calibration.json`.
 
 **Refreshing the data.** Keep the epoch-673 contribution snapshot and defaults fixed
-through [Phase 1](METHODS.md#phase-1). Use a separate working directory for monthly
+through Phase 1. Use a separate working directory for monthly
 observations and pool diagnostics. Preserve the reference pool sample, weights and
 data hashes. Review the coefficients at a scheduled full rerun. Version any adopted
 change and apply it to all entries together. New chain data changes every design's runs, and a
@@ -130,6 +130,18 @@ does it on their own machine:
 rss-gov data pull --fresh      # without --fresh, a finished pull is rebuilt at its old epoch
 rss-gov --processes 8 all      # stopped, `rss-gov --processes 8 run` carries on; then `rss-gov report`
 ```
+
+**Review schedule.** Hold the yield response at 0.14, 0.28 and 0.56 for this cycle.
+At the next scheduled full rerun, review the evidence for separating the decision
+to leave from the choice of destination. For subsequent pool refreshes, keep epoch
+673 as the reference. Compare the full expected-yield choice estimate with 0.65984.
+For the common-account comparison, use the same accounts in the reference and
+both refreshes, preserve their reference weights and recompute their epoch-673
+estimate. Review the strengths if both estimates move at least 20% in the same
+direction from their respective baselines on two consecutive refreshes.
+This is an administrative trigger. Credible direct governance evidence can prompt
+an earlier review. Before changing settings, compare both versions on paired runs
+for all entries. A pool refresh alone never changes the ranking assumptions.
 
 After refreshing the snapshot, also score the original unpaid forecast against the
 available prefix. The [epoch-673 R23 commitment](forecasts/epoch-673-r23/README.md)

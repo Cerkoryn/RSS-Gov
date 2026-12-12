@@ -18,8 +18,8 @@ formula to the starting snapshot to see who would get paid.
 
 **What we assume.** The history contains no DRep rewards. We test weak, medium
 and strong [responses to pay](#what-is-assumed-four-response-channels). DReps might
-vote more, spend rewards on outreach or increase their own stake. Delegators might
-move to earn more. Fees might deter proposals. If publicity draws people to DReps
+vote more, use rewards to advertise or increase their own stake. Delegators might
+move to earn more. Fees might deter proposals. If advertising draws people to DReps
 who already earn the most, a rule can increase voting and concentrate power at
 the same time.
 
@@ -75,46 +75,6 @@ designs, even when filters hide rows.
 to question an assumption or calculation. A method review opens a discussion.
 A [reward proposal](https://cerkoryn.github.io/RSS-Gov/propose.html#builder) enters
 the simulation queue.
-
-## Phase 1
-
-**Method R23.1, epoch 673.** The purpose of this contribution cycle is to identify
-ideas worth testing. A low score applies under the selected assumptions. A high score
-alone cannot justify a treasury withdrawal or a ledger change.
-
-**Compare paid outreach both ways.** The default ranking uses 100 central runs.
-The outreach comparison uses seeds 0–9 in both cases. In one, awards help a DRep
-attract new delegation through publicity or tools. In the other, that advantage is
-zero. Movers can still prefer active DReps. Paying the largest DReps can reinforce
-their lead in the first case. Without this effect, rules that include them can rise
-sharply. The number of identities holding over 67% of power matters to the score,
-and several identities could share an owner.
-
-For each design, compare each case with unpaid governance on the same seed, then
-subtract the two paired results before estimating the 95% interval for the change.
-The interval describes simulation noise. The two cases have no assigned probabilities.
-The results page shows both sets of leaders and lets readers sort all designs by
-either score or by the change. Never apply a ten-seed change to a 100-seed level.
-
-**What stays fixed.** All entries use the same epoch-673 snapshot, model, behavioral
-settings, seed schedule, score values and group splitting penalty for this version.
-The sliders explore alternative judgements locally. A correction affecting scores
-requires a versioned change and re-evaluation of all affected entries together.
-Publish a change record before interpreting the new ranking. Pledge-sensitive
-comparisons remain provisional because credited opening pledge can diverge from
-the simulated balances of its owners.
-
-**Review schedule.** Hold the yield response at 0.14, 0.28 and 0.56 for this cycle.
-At the next scheduled full rerun, review the evidence for separating the decision
-to leave from the choice of destination. For subsequent pool refreshes, keep epoch
-673 as the reference. Compare the full expected-yield choice estimate with 0.65984.
-For the common-account comparison, use the same accounts in the reference and
-both refreshes, preserve their reference weights and recompute their epoch-673
-estimate. Review the strengths if both estimates move at least 20% in the same
-direction from their respective baselines on two consecutive refreshes.
-This is an administrative trigger. Credible direct governance evidence can prompt
-an earlier review. Before changing settings, compare both versions on paired runs
-for all entries. A pool refresh alone never changes the ranking assumptions.
 
 ## The question
 
@@ -206,7 +166,7 @@ that moment; none builds up on its own.
   minimum pledge thus draws more of those who have it, and none of the others.
   Where pledge must be held a while, a newcomer's own ADA waits too: it is paid as with no
   pledge during the wait and in full after it, averaged over the rounds left.
-- **Buying reach** (`reinvest_response`). A DRep can spend its award on promotion, tools or
+- **Attracting delegators** (`reinvest_response`). A DRep can spend rewards on ads, tools or
   staff, which makes it more visible to delegators who are choosing. At the central
   strength, an award equal to the cost of voting on everything makes it 15% more likely to
   be chosen. Under a rule that pays by voting power this helps the largest DReps most,
@@ -401,7 +361,10 @@ Four of the five measures come out of each run. The fifth, splitting exposure, u
 2. **Decentralisation.** At the end of each epoch, DReps are lined up from the largest
    down, and the measure is how many it takes to hold over 67% of all DRep voting power
    (after any hard cap). It is averaged over the second half of the programme, when
-   rewards have had time to move delegation.
+   rewards have had time to move delegation. We use 67% because it is the
+   [DRep threshold for treasury withdrawals](https://developers.cardano.org/docs/governance/cardano-governance/governance-actions/).
+   An actual vote uses active voting stake and also requires Constitutional Committee
+   approval. Our count measures concentration and cannot predict how DReps will vote.
 3. **Skin in the game.** At the end of each epoch: for each DRep, the part of the ADA
    delegated to it (before any hard cap) covered by its pledge, including any top-ups; summed
    over DReps and divided by all ADA delegated to them. A DRep with more pledge than
@@ -981,10 +944,11 @@ rest (`more_seeds`, 20 against 10):
 
 Two more remove one assumed effect of pay at a time, each on ten seeds.
 `central_no_retention` leaves the voting and entry responses in place but removes the
-direct multiplier on stopping. `central_no_reach` removes only the extra attraction
-bought with awards. Movers still favour active DReps. The paired score changes in the
-report compare each with the same ten central seeds. These checks answer a different
-question from running each channel alone.
+direct multiplier on stopping. `central_no_reach` assumes that promotion funded
+by rewards attracts no extra delegators. Delegators can still prefer active DReps.
+For each test we compare net benefit with the central case on the same ten seeds.
+We subtract the central score from the test score for each pair, then estimate the
+mean change and its 95% interval from those differences.
 
 The remaining four are about who shows up and what they own. `central_poor` and `central_rich`
 change only what DReps can afford to add as pledge, to `low`'s bound (traced holdings only, twice) and `high`'s (1% of voting power,

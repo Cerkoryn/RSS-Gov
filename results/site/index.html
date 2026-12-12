@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RSS-Gov results</title>
-<meta name="description" content="What happens if Cardano DReps are paid to vote? Every reward design simulated the same way and ranked by net benefit: participation, decentralisation, skin in the game, cost and Sybil risk.">
-<link rel="stylesheet" href="site.css?v=6869e74d21">
+<title>Researching governance incentives · RSS-Gov</title>
+<meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, cost and Sybil risk.">
+<link rel="stylesheet" href="site.css?v=2c54214977">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -32,8 +32,8 @@
   <header class="hero research">
     <canvas id="wave" width="1500" height="560" aria-hidden="true"></canvas>
     <a class="eyebrow phase" href="#roadmap">Phase 1 <span></span> Design exploration</a>
-    <h1>What if Cardano paid DReps?</h1>
-    <p class="lead">Explore simulations of rewards for Cardano’s delegated representatives. See how assumptions about voters and delegators change the results.</p>
+    <h1>Researching governance incentives</h1>
+    <p class="lead">Explore how rewards for Cardano’s delegated representatives (DReps) and their delegators could change who votes and who holds power.</p>
     <div id="meta"></div>
   </header>
   <div id="banner"></div>
@@ -98,7 +98,7 @@
     </div>
     <div id="view-rank" hidden>
       <p class="sub">Net benefit puts an ADA value on gains in voting, decentralisation and pledge backing, then subtracts spending and a penalty for splitting. Paying nothing scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
-      <p class="small">Ranks use medium reactions with paid outreach. Adjust the weights to explore your priorities. Filters hide rows without changing ranks.</p>
+      <p class="small">Ranks assume a medium response to rewards and that <a href="#outreach">promotion attracts delegators</a>. Adjust the weights to explore your priorities. Filters hide rows without changing ranks.</p>
       <div class="lead-grid">
         <div>
           <details class="more" id="sensitivity">
@@ -136,23 +136,20 @@
 
   <section class="block" id="scoring" aria-labelledby="measures-title">
     <div class="section-head">
-      <div class="title-row">
-        <h2 id="measures-title">The five measures</h2>
-        <button class="info" type="button" aria-label="Mainnet versus simulated values" data-info="The numbers below describe the mainnet snapshot.||Designs are compared with a simulation of the next year with no rewards (see the first three cards), not with mainnet directly. That way both sides of every comparison come from the same model."></button>
-      </div>
-      <p>These are mainnet values at the study snapshot. To isolate a rule’s effect, the simulations compare paid and unpaid governance under the same conditions. <a href="methods.html#how-the-five-measures-are-taken">How each is calculated</a></p>
+      <h2 id="measures-title">The five measures</h2>
+      <a href="methods.html#how-the-five-measures-are-taken">How we calculate each measure →</a>
     </div>
     <div class="measures" id="measures"></div>
   </section>
 
   <section class="block" id="outreach" aria-labelledby="outreach-title" hidden>
-    <h2 id="outreach-title">Does paid outreach change who leads?</h2>
-    <p class="sub">If awards buy publicity, paying large DReps can attract even more delegation to them. Excluding them can redirect that advantage. In both cases below, delegators can still favour active DReps.</p>
+    <h2 id="outreach-title">What if DReps use rewards to attract more delegators?</h2>
+    <p class="sub">A DRep could spend rewards on ads or hire someone to promote their work. If that brings in more delegators, DReps who earn the most could gain even more voting power. Which reward design has the highest estimated net benefit in each case?</p>
     <div id="outreach-leaders"></div>
     <p id="outreach-note" class="small"></p>
     <details class="more" id="outreach-expand">
-      <summary>Compare both top tens or explore every design</summary>
-      <p class="small">Scores are in millions of ADA per year relative to paying nothing (zero). Change means without minus with outreach, paired by seed. A positive change favours the design when publicity has no effect. Ranks exclude the unpaid option.</p>
+      <summary>Compare the top 10 in each case or browse all designs</summary>
+      <p class="small">Scores show net benefit in millions of ADA per year compared with paying nothing. A positive change means the design scores better when promotion has no effect. Both cases allow delegators to favour active DReps.</p>
       <div class="table-tools">
         <select id="outreach-set" aria-label="Designs to compare">
           <option value="top">Top ten in either case</option>
@@ -161,14 +158,14 @@
         <label class="control-group">Sort by
           <select id="outreach-sort">
             <option value="both">Best rank in either case</option>
-            <option value="on">With paid outreach</option>
-            <option value="off">Without paid outreach</option>
+            <option value="on">Promotion attracts delegators</option>
+            <option value="off">Promotion has no effect</option>
             <option value="delta">Largest increase</option>
             <option value="drop">Largest decrease</option>
-            <option value="default">Default ranking</option>
+            <option value="default">Main ranking</option>
           </select>
         </label>
-        <input type="search" id="outreach-find" aria-label="Search all designs in the outreach comparison" placeholder="Find a design or proposal">
+        <input type="search" id="outreach-find" aria-label="Search all designs in the promotion comparison" placeholder="Find a design or proposal">
         <span class="small count-note" id="outreach-count"></span>
       </div>
       <div class="tablewrap" id="outreach-table"></div>
@@ -179,7 +176,7 @@
   <section class="block" id="deeper" aria-labelledby="deeper-title">
     <div class="section-head">
       <h2 id="deeper-title">What if people react differently?</h2>
-      <p>History tells us how people behaved without rewards. We assume DReps might vote more, use rewards for outreach or pledge more ADA. Delegators might move for a higher return. The model tests each reaction separately and together. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
+      <p>History tells us how people behaved without rewards. We assume DReps might vote more, spend rewards on ads or pledge more ADA. Delegators might move for a higher return. The model tests each reaction separately and together. <a href="methods.html#what-is-assumed-four-response-channels">See the assumptions →</a></p>
       <div id="validation-status" class="meta"></div>
     </div>
     <details id="diagnostics" class="more card">
@@ -240,11 +237,11 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=a88ddd3fde"></script>
-<script src="common.js?v=9e4146ddd2"></script>
+<script src="data.js?v=762e660cb1"></script>
+<script src="common.js?v=6c32fbc2e5"></script>
 <script src="checks.js?v=c9efc46475"></script>
 <script src="ranking.js?v=7a72aeb794"></script>
 <script src="frontier.js?v=d20f4eba8f"></script>
-<script src="dashboard.js?v=c3554078c9"></script>
+<script src="dashboard.js?v=6ad7ef4e92"></script>
 </body>
 </html>

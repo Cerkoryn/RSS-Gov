@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How RSS-Gov works</title>
 <meta name="description" content="How RSS-Gov compares reward designs for Cardano governance: the building blocks, data, model, assumptions, validation and how to read the results.">
-<link rel="stylesheet" href="site.css?v=6869e74d21">
+<link rel="stylesheet" href="site.css?v=2c54214977">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -39,7 +39,6 @@
 <li><a href="#reading-the-frontier">Reading the frontier</a></li>
 </ul>
 </li>
-<li><a href="#phase-1">Phase 1</a></li>
 <li><a href="#the-question">The question</a></li>
 <li><a href="#how-a-simulation-works">How a simulation works</a><ul>
 <li><a href="#one-run">One run</a></li>
@@ -93,8 +92,8 @@ they stop and how delegation moves. We fit the unpaid model to that history and
 formula to the starting snapshot to see who would get paid.</p>
 <p><strong>What we assume.</strong> The history contains no DRep rewards. We test weak, medium
 and strong <a href="#what-is-assumed-four-response-channels">responses to pay</a>. DReps might
-vote more, spend rewards on outreach or increase their own stake. Delegators might
-move to earn more. Fees might deter proposals. If publicity draws people to DReps
+vote more, use rewards to advertise or increase their own stake. Delegators might
+move to earn more. Fees might deter proposals. If advertising draws people to DReps
 who already earn the most, a rule can increase voting and concentrate power at
 the same time.</p>
 <p><strong>How to read a result.</strong> Each paid run shares random events with an unpaid run.
@@ -169,40 +168,6 @@ designs, even when filters hide rows.</p>
 to question an assumption or calculation. A method review opens a discussion.
 A <a href="https://cerkoryn.github.io/RSS-Gov/propose.html#builder">reward proposal</a> enters
 the simulation queue.</p>
-<h2 id="phase-1">Phase 1<a class="headerlink" href="#phase-1" title="Permanent link">#</a></h2>
-<p><strong>Method R23.1, epoch 673.</strong> The purpose of this contribution cycle is to identify
-ideas worth testing. A low score applies under the selected assumptions. A high score
-alone cannot justify a treasury withdrawal or a ledger change.</p>
-<p><strong>Compare paid outreach both ways.</strong> The default ranking uses 100 central runs.
-The outreach comparison uses seeds 0–9 in both cases. In one, awards help a DRep
-attract new delegation through publicity or tools. In the other, that advantage is
-zero. Movers can still prefer active DReps. Paying the largest DReps can reinforce
-their lead in the first case. Without this effect, rules that include them can rise
-sharply. The number of identities holding over 67% of power matters to the score,
-and several identities could share an owner.</p>
-<p>For each design, compare each case with unpaid governance on the same seed, then
-subtract the two paired results before estimating the 95% interval for the change.
-The interval describes simulation noise. The two cases have no assigned probabilities.
-The results page shows both sets of leaders and lets readers sort all designs by
-either score or by the change. Never apply a ten-seed change to a 100-seed level.</p>
-<p><strong>What stays fixed.</strong> All entries use the same epoch-673 snapshot, model, behavioral
-settings, seed schedule, score values and group splitting penalty for this version.
-The sliders explore alternative judgements locally. A correction affecting scores
-requires a versioned change and re-evaluation of all affected entries together.
-Publish a change record before interpreting the new ranking. Pledge-sensitive
-comparisons remain provisional because credited opening pledge can diverge from
-the simulated balances of its owners.</p>
-<p><strong>Review schedule.</strong> Hold the yield response at 0.14, 0.28 and 0.56 for this cycle.
-At the next scheduled full rerun, review the evidence for separating the decision
-to leave from the choice of destination. For subsequent pool refreshes, keep epoch
-673 as the reference. Compare the full expected-yield choice estimate with 0.65984.
-For the common-account comparison, use the same accounts in the reference and
-both refreshes, preserve their reference weights and recompute their epoch-673
-estimate. Review the strengths if both estimates move at least 20% in the same
-direction from their respective baselines on two consecutive refreshes.
-This is an administrative trigger. Credible direct governance evidence can prompt
-an earlier review. Before changing settings, compare both versions on paired runs
-for all entries. A pool refresh alone never changes the ranking assumptions.</p>
 <h2 id="the-question">The question<a class="headerlink" href="#the-question" title="Permanent link">#</a></h2>
 <p>Every way of paying for governance participation buys something and risks something.
 Paying in proportion to voting power rewards the DReps who already hold the power. Paying
@@ -379,7 +344,7 @@ that moment; none builds up on its own.</p>
   minimum pledge thus draws more of those who have it, and none of the others.
   Where pledge must be held a while, a newcomer's own ADA waits too: it is paid as with no
   pledge during the wait and in full after it, averaged over the rounds left.</li>
-<li><strong>Buying reach</strong> (<code>reinvest_response</code>). A DRep can spend its award on promotion, tools or
+<li><strong>Attracting delegators</strong> (<code>reinvest_response</code>). A DRep can spend rewards on ads, tools or
   staff, which makes it more visible to delegators who are choosing. At the central
   strength, an award equal to the cost of voting on everything makes it 15% more likely to
   be chosen. Under a rule that pays by voting power this helps the largest DReps most,
@@ -610,7 +575,10 @@ would qualify.</p>
 <li><strong>Decentralisation.</strong> At the end of each epoch, DReps are lined up from the largest
    down, and the measure is how many it takes to hold over 67% of all DRep voting power
    (after any hard cap). It is averaged over the second half of the programme, when
-   rewards have had time to move delegation.</li>
+   rewards have had time to move delegation. We use 67% because it is the
+   <a href="https://developers.cardano.org/docs/governance/cardano-governance/governance-actions/">DRep threshold for treasury withdrawals</a>.
+   An actual vote uses active voting stake and also requires Constitutional Committee
+   approval. Our count measures concentration and cannot predict how DReps will vote.</li>
 <li><strong>Skin in the game.</strong> At the end of each epoch: for each DRep, the part of the ADA
    delegated to it (before any hard cap) covered by its pledge, including any top-ups; summed
    over DReps and divided by all ADA delegated to them. A DRep with more pledge than
@@ -1306,10 +1274,11 @@ rest (<code>more_seeds</code>, 20 against 10):</p>
 </ul>
 <p>Two more remove one assumed effect of pay at a time, each on ten seeds.
 <code>central_no_retention</code> leaves the voting and entry responses in place but removes the
-direct multiplier on stopping. <code>central_no_reach</code> removes only the extra attraction
-bought with awards. Movers still favour active DReps. The paired score changes in the
-report compare each with the same ten central seeds. These checks answer a different
-question from running each channel alone.</p>
+direct multiplier on stopping. <code>central_no_reach</code> assumes that promotion funded
+by rewards attracts no extra delegators. Delegators can still prefer active DReps.
+For each test we compare net benefit with the central case on the same ten seeds.
+We subtract the central score from the test score for each pair, then estimate the
+mean change and its 95% interval from those differences.</p>
 <p>The remaining four are about who shows up and what they own. <code>central_poor</code> and <code>central_rich</code>
 change only what DReps can afford to add as pledge, to <code>low</code>'s bound (traced holdings only, twice) and <code>high</code>'s (1% of voting power,
 seven times). <code>central_whale</code> adds a <em>wealthy newcomer</em> with <code>whale_ada</code> (100M ADA) of
@@ -1555,10 +1524,10 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=a88ddd3fde"></script>
+<script src="data.js?v=762e660cb1"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
-<script src="common.js?v=9e4146ddd2"></script>
+<script src="common.js?v=6c32fbc2e5"></script>
 </body>
 </html>

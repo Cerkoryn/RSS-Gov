@@ -64,7 +64,7 @@ DISPLAY = dict(
 CHANNELS = dict(
     voting_only="DReps vote more",
     yield_only="Delegators chase yield",
-    reinvest_only="Awards buy reach",
+    reinvest_only="Promotion attracts delegators",
     pledge_only="DReps add pledge",
 )
 FACTS = [
