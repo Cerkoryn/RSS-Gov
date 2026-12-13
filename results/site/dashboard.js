@@ -467,7 +467,6 @@ function syncControls() {
   const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.best)
     + Object.values(state.kinds).filter(x => !x).length;
   $("#filter-n").textContent = active || "";
-  $("#cost-pair").hidden = state.view !== "frontier";
   $("#reaction").hidden = state.view === "rank";
   for (const b of $("#measure-response").children) b.setAttribute("aria-pressed", b.value === state.scenario);
   $("#view-frontier").hidden = $("#front-note").hidden = state.view !== "frontier";

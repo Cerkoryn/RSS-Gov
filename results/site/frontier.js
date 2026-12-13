@@ -27,12 +27,6 @@ function setupFrontier() {
       frontier();
     };
   }
-  $("#cost-pair").onclick = () => {
-    plot.x = "annual_cost_ada";
-    plot.y = "participation";
-    plot.point = null;
-    frontier();
-  };
   $("#swap").onclick = () => { [plot.x, plot.y] = [plot.y, plot.x]; frontier(); };
   $("#extent").onclick = () => { plot.full = !plot.full; frontier(); };
   $("#view-details").onclick = () => openDesign(plot.point);
