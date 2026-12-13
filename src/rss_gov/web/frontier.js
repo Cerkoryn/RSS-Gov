@@ -213,11 +213,8 @@ function inspectPoint(s, index, count) {
     : s && title(s, true);
   h("h2", {}, host, s ? label : T("Unpaid governance", "無報酬ガバナンス"));
   if (grid?.[5]) h("p", { className: "small" }, host, T(`Delegators to the ${grid[5]} largest DReps receive no rewards.`, `上位${grid[5]}人のDRepへの委任者は報酬対象外です。`));
-  h("p", { className: "small" }, host, s ? pays(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : "") : T("Baseline: no governance rewards.", "基準ケース（ガバナンス報酬なし）"));
-  if (s) {
-    scoreSummary(host, s);
-    h("p", { className: "small" }, host, T("Measures · ", "指標 · ") + SCEN[state.scenario] + submissionDate(s));
-  }
+  h("p", { className: "small" }, host, s ? pays(s) + submissionDate(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : "") : T("Baseline: no governance rewards.", "基準ケース（ガバナンス報酬なし）"));
+  if (s) scoreSummary(host, s);
   const list = h("dl", {}, host);
   for (const a of D.axes) {
     const term = h("dt", {}, list);
