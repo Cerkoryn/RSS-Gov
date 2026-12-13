@@ -115,7 +115,7 @@ for (const ja of [false, true]) test(`offline ${ja ? "Japanese" : "English"} wal
   const support = t("Support further study as ADA holder", "ADA保有者として追加研究を支持する");
   await f.settle();
   assert.equal(f.win.Approvals.amount(f.d, "holder"), 0n);
-  await f.click(t("Community poll", "コミュニティアンケート"));
+  await f.click(t("Connect wallet", "ウォレット接続"));
   assert.match(f.text(), ja ? /運営者は選択内容を確認/ : /who can see your choices/);
   assert.equal(f.enabled(), 0);
   await f.click("Temporary wallet");

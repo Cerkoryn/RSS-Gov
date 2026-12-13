@@ -234,7 +234,7 @@ function drawDialog() {
   dialogStatus.textContent = busy || notice;
 }
 function redraw() {
-  if (nav) nav.textContent = connection ? tr("My approvals", "自分の賛同") : tr("Community poll", "コミュニティアンケート");
+  if (nav) nav.textContent = connection ? tr("My approvals", "自分の賛同") : tr("Connect wallet", "ウォレット接続");
   if (dialog.open) drawDialog();
   update();
 }
