@@ -66,9 +66,9 @@ window.RSS_JA = (() => {
     no_vote_minimum: "最低投票率の条件なし",
     pledge_hard_cap: "投票力自体をプレッジの1,000倍に制限（ハードフォーク要）",
     pledge_held: "3か月保有したプレッジのみ有効",
-    pledge_soft_cap: "投票力をプレッジのL倍まで計算（ソフトキャップ）",
+    pledge_soft_cap: "プレッジに比例（L=1・最低投票率なし）",
     pot_grows_with_pledge: "投票したプレッジ総額に応じて報酬枠を拡大",
-    proportional: "投票力に比例して配分",
+    proportional: "投票力に比例（最低投票率なし）",
     proposer_fee: "予算ではなく提案者手数料からDRepへ配分（ハードフォーク要）",
     proposer_fee_delegators: "提案者手数料からDRepと委任者へ配分（ハードフォーク要）",
     rationale: "根拠（Rationale）付き投票を2倍に評価",
@@ -76,11 +76,11 @@ window.RSS_JA = (() => {
     small_drep_floor: "一定の支持基盤があるDRepのみ対象",
     sqrt: "投票力の平方根に比例して配分",
     threshold_k: "投票力1%以上のDRepに均等配分",
-    threshold_k_proportional: "投票力1%以上のDRepに投票力比例で配分",
+    threshold_k_proportional: "投票力に比例（投票力1%以上）",
     top_100_gated: "投票率の高い上位100人のDRepに均等配分",
     top_haircut: "上位DRepの報酬を通常の4分の1に減額",
     top_m_equal: "上位100人のDRepに均等配分",
-    top_m_proportional: "上位100人のDRepに投票力比例で配分",
+    top_m_proportional: "投票力に比例（上位100人）",
   };
 
   const inputs = {
