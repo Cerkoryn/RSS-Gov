@@ -163,3 +163,42 @@ def test_ballot_version_preserves_v1_and_fails_closed_on_schema_changes(monkeypa
     del settings["alpha"]
     with pytest.raises(ValueError):
         website._ballot_id(settings)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_frontier_shares_axes_and_protects_outlying_frontiers_across_responses():
+    script = """
+        const assert = require("node:assert/strict");
+        const { frontierData } = require(process.argv[1]);
+        const x = { name: "tau67", better: "higher" };
+        const y = { name: "participation", better: "higher" };
+        const scenarios = ["low", "central", "high"];
+        const value = (d, key, sc) => d[key][scenarios.indexOf(sc)];
+        const ordinary = { tau67: [1, 2, 3], participation: [.01, .03, .06] };
+        const outlier = { tau67: [-1, -1, -1], participation: [-.15, -.1, 0] };
+        const designs = [...Array(20).fill(ordinary), outlier];
+        const data = (sc, full = false) =>
+          frontierData(designs, scenarios, sc, x, y, value, "", full);
+        for (const [i, sc] of scenarios.entries()) {
+          const d = data(sc);
+          assert.equal(d.canZoom, true);
+          assert.equal(d.shown.length, i === 2 ? 22 : 21);
+          assert.equal(d.edge[0].x, i + 1);
+          assert.deepEqual(d.scalePoints, data("low").scalePoints);
+          assert.equal(Math.max(...d.scalePoints.map(p => p.y)), .06);
+          assert.equal(Math.min(...d.scalePoints.map(p => p.y)), 0);
+          assert.equal(Math.min(...data(sc, true).scalePoints.map(p => p.y)), -.15);
+        }
+        // A point on even one response's frontier must prevent cropping for all.
+        outlier.tau67[0] = 4;
+        assert.equal(data("central").canZoom, false);
+        // The same protection applies if only the earlier frontier needs it.
+        outlier.tau67[0] = -1;
+        designs.push({ ...ordinary, tau67: [6, 6, 6], proposal: { submitted: "2026-08-02" } });
+        outlier.tau67[1] = 5;
+        const d = data("high");
+        assert.equal(d.canZoom, false);
+        assert.equal(d.prior[0].x, 3);
+        assert.equal(d.edge[0].x, 6);
+    """
+    subprocess.run(["node", "-e", script, str(website.WEB / "frontier.js")], check=True)

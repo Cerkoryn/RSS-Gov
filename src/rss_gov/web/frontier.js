@@ -11,7 +11,36 @@ function pareto(points, higherX, higherY) {
   }
   return higherX ? edge.reverse() : edge;
 }
-if (typeof module !== "undefined") module.exports = pareto;
+// Fit both axes to all three responses, but draw and inspect only the active one.
+function frontierData(designs, scenarios, active, a, b, value, before, full) {
+  const boundary = list => pareto(list, a.better === "higher", b.better === "higher");
+  const dates = new Set(designs.map(d => d.proposal?.submitted).filter(Boolean));
+  if (!dates.has(before)) before = [...dates].sort()[0] || "";
+  const unpaid = { x: 0, y: 0 };
+  const series = scenarios.map(sc => {
+    const points = designs.map(design => ({ design, x: value(design, a.name, sc), y: value(design, b.name, sc) }))
+      .filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    points.push(unpaid);
+    const edge = boundary(points);
+    const prior = before ? boundary(points.filter(p => !p.design?.proposal?.submitted || p.design.proposal.submitted < before)) : [];
+    return { points, edge, prior };
+  });
+
+  // A few hard caps can leave a large gap below the participation cloud.
+  // Only zoom if every current and historical frontier remains visible.
+  const outside = p => (a.name === "participation" ? p.x : b.name === "participation" ? p.y : 0) < -0.05;
+  const all = series.flatMap(s => s.points);
+  const canZoom = all.some(outside) && series.every(({ points, edge, prior }) =>
+    points.filter(outside).length < points.length * 0.05 && !edge.some(outside) && !prior.some(outside));
+  const inRange = list => canZoom && !full ? list.filter(p => !outside(p)) : list;
+  const current = series[scenarios.indexOf(active)];
+  return { ...current, unpaid, before, dates, canZoom, shown: inRange(current.points), scalePoints: inRange(all) };
+}
+
+if (typeof module !== "undefined") {
+  module.exports = pareto;
+  module.exports.frontierData = frontierData;
+}
 
 const plot = { x: "tau67", y: "participation", point: null, full: false, before: "" };
 
@@ -41,29 +70,26 @@ function setupFrontier() {
 
 // A thin historical line uses today's evaluator for both sets. A proposal can add a
 // new trade-off even if none of the earlier points drops out.
-function progress(points, edge, boundary) {
+function progress({ dates, before, edge, prior }) {
   const host = $("#progress");
   host.replaceChildren();
-  const dates = new Set(points.map(p => p.design?.proposal?.submitted).filter(Boolean));
+  plot.before = before;
   if (!dates.size) {
     h("a", { href: "propose.html" }, host, T("Improve the frontier →", "フロンティアを改善する提案を送る →"));
-    return [];
+    return;
   }
-  if (!dates.has(plot.before)) plot.before = [...dates].sort()[0];
   const select = h("select", { "aria-label": T("Compare with the frontier before a submission", "提案提出前のフロンティアと比較") }, host);
   for (const p of D.proposals) {
     if (dates.has(p.submitted)) h("option", { value: p.submitted }, select, T("Before " + pretty(p.name) + " · " + date(p.submitted, false), pretty(p.name) + " 以前 · " + date(p.submitted, false)));
   }
   select.value = plot.before;
   select.onchange = () => { plot.before = select.value; frontier(); $("#progress select").focus(); };
-  const prior = boundary(points.filter(p => !p.design?.proposal?.submitted || p.design.proposal.submitted < plot.before));
   const added = edge.filter(p => !prior.some(q => p.x === q.x && p.y === q.y));
   const count = new Set(added.map(p => [p.x, p.y].join(","))).size;
   h("span", {}, host, T(
     `Dashed line shows the earlier set under this method. ${count} new frontier ${count === 1 ? "point" : "points"} since then.`,
     `破線は同じ評価手法での過去のフロンティアです。それ以降に${count}件の新しいフロンティア点が加わりました。`
   ));
-  return prior;
 }
 
 function frontier() {
@@ -71,13 +97,9 @@ function frontier() {
   $("#cost-note").hidden = ![plot.x, plot.y].includes("annual_cost_ada");
   $("#axis-x").value = plot.x;
   $("#axis-y").value = plot.y;
-  const points = visible().map(design => ({ design, x: val(design, plot.x), y: val(design, plot.y) }))
-    .filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
-  const unpaid = { x: 0, y: 0 };
-  points.push(unpaid);
-  const boundary = list => pareto(list, a.better === "higher", b.better === "higher");
-  const edge = boundary(points);
-  const prior = progress(points, edge, boundary);
+  const data = frontierData(visible(), D.meta.scenarios, state.scenario, a, b, val, plot.before, plot.full);
+  const { points, edge, prior, unpaid, canZoom, shown, scalePoints } = data;
+  progress(data);
   const host = $("#scatter");
   host.replaceChildren();
   const empty = points.length === 1;
@@ -97,17 +119,15 @@ function frontier() {
       `${a.short}と${b.short}の比較。パレートフロンティア上に${edge.length}件あります。横のボタンで詳細を確認するか、「指標ごとの比較」で表を見られます。`
     ) }, host);
   const L = 53, R = W - 15, T_ = 14, B = H - 51;
-  // A few hard caps can leave a large gap below the entire participation cloud.
-  // Never crop the frontier or the reference comparison. Offer a full-scale view.
-  const outside = points.filter(p => (plot.x === "participation" ? p.x : plot.y === "participation" ? p.y : 0) < -0.05);
-  const canZoom = outside.length && outside.length < points.length * 0.05 && ![...edge, ...prior].some(p => outside.includes(p));
   const extent = $("#extent");
+  const omitted = points.length - shown.length;
   extent.hidden = !canZoom;
-  extent.textContent = plot.full ? T("Zoom in", "拡大表示") : T(`Show ${outside.length} off-scale · full range`, `範囲外の${outside.length}件を含めて全体表示`);
-  const shown = canZoom && !plot.full ? points.filter(p => !outside.includes(p)) : points;
+  extent.textContent = plot.full ? T("Zoom in", "拡大表示") : omitted
+    ? T(`Show ${omitted} off-scale · full range`, `範囲外の${omitted}件を含めて全体表示`)
+    : T("Full range", "全体表示");
   if (!shown.includes(current)) current = edge[0];
   const axes = (axis, key, start, end) => {
-    const values = shown.map(p => p[key] * axis.factor);
+    const values = scalePoints.map(p => p[key] * axis.factor);
     const lo = Math.min(...values), hi = Math.max(...values);
     const horizontal = key === "x";
     const ts = ticks(lo, hi === lo ? lo + 1 : hi, horizontal && W > 500 ? 7 : 5);
@@ -133,7 +153,7 @@ function frontier() {
   const x = axes(a, "x", L, R), y = axes(b, "y", B, T_);
   const dot = (p, r, cls) => el("circle", { cx: x(p), cy: y(p), r, class: cls }, svg);
   const path = (list, cls) => el("polyline", { points: list.map(p => x(p) + "," + y(p)).join(" "), class: cls }, svg);
-  for (const p of shown) if (p !== unpaid && !edge.includes(p)) dot(p, 3.7, "other");
+  for (const p of shown) if (p !== unpaid && !edge.includes(p)) dot(p, W < 520 ? 2.5 : 3.2, "other");
   if (prior.length) {
     path(prior, "prior");
     for (const p of prior) dot(p, 4.5, "prior");
