@@ -94,11 +94,13 @@ const older = {name:'old', submitted:'2026-12-10T00:00:00Z'};
 const newer = {name:'new', submitted:'2026-12-11T00:00:00Z'};
 D.proposals = [newer, older];
 plot.before = newer.submitted;
-const points = [{x:0,y:0}, {x:2,y:2,design:{proposal:older}},
-  {x:2,y:2,design:{proposal:newer}}, {x:3,y:3,design:{proposal:newer}}];
-const edge = list => pareto(list, false, true);
-const beforeSubmission = progress(points, edge(points), edge);
-assert.deepEqual(beforeSubmission.map(p => p.x), [0,2]);
+const submissions = [{x:2,y:2,proposal:older}, {x:2,y:2,proposal:newer},
+  {x:3,y:3,proposal:newer}];
+const comparison = frontierData(submissions, D.meta.scenarios, 'central',
+  {name:'x', better:'lower'}, {name:'y', better:'higher'}, (d, key) => d[key],
+  plot.before, false);
+progress(comparison);
+assert.deepEqual(comparison.prior.map(p => p.x), [0,2]);
 assert($('#progress').textContent.includes('1 new frontier point'));
 // Use paired means, even when the short display series was rounded.
 DES[0].results.central.d[3] = 99.9;
