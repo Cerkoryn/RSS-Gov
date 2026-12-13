@@ -144,7 +144,8 @@ function presets() {
     if (!list.length) continue;
     const g = h("optgroup", { label }, sel);
     for (const s of list) {
-      const optLabel = window.designTitle(s) + (s.scheme.pledge_leverage ? `, L = ${num(s.scheme.pledge_leverage, 0)}` : "");
+      const baseTitle = window.designTitle(s);
+      const optLabel = baseTitle + (s.scheme.pledge_leverage && !/\bL\s*=/.test(baseTitle) ? `, L = ${num(s.scheme.pledge_leverage, 0)}` : "");
       h("option", { value: s.rule }, g, optLabel);
     }
   }

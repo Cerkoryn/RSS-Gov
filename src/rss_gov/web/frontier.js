@@ -213,8 +213,8 @@ function inspectPoint(s, index, count) {
   $("#view-details").hidden = !s;
   const grid = s?.kind === "grid" && GRID.exec(s.rule);
   const label = grid ? (JA
-    ? [SPLIT_WORDS[grid[1]], grid[2] && `上位${grid[2]}人除外`, grid[3] && `次の${grid[3]}人対象`, grid[4] && `委任者${grid[4]}%`].filter(Boolean).join("・")
-    : [SPLIT_WORDS[grid[1]], grid[2] && "skip " + grid[2] + " largest",
+    ? [splitWord(s, grid[1]), grid[2] && `上位${grid[2]}人除外`, grid[3] && `次の${grid[3]}人対象`, grid[4] && `委任者${grid[4]}%`].filter(Boolean).join("・")
+    : [splitWord(s, grid[1]), grid[2] && "skip " + grid[2] + " largest",
       grid[3] && "pay next " + grid[3], grid[4] && grid[4] + "% to delegators"].filter(Boolean).join(", "))
     : s && title(s, true);
   h("h2", {}, host, s ? label : T("Unpaid governance", "無報酬ガバナンス"));

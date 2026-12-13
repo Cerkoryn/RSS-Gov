@@ -224,7 +224,7 @@ designs:
   # led). `base`: a grid rule the idea changes one thing in. `sources`: keys in `sources`.
   ideas:
     # Shapes anyone would think of first.
-    - {name: proportional, idea: Pay by voting power, rule: {alpha: 1}}
+    - {name: proportional, idea: "Proportional to voting power (no vote minimum)", rule: {alpha: 1}}
     - {name: equal, idea: Pay every DRep that votes the same, rule: {alpha: 0}}
     - {name: sqrt, idea: Pay by the square root of voting power, rule: {alpha: 0.5}}
     - {name: capped, idea: Count at most 20M ADA of any DRep's voting power,
@@ -237,24 +237,24 @@ designs:
     - {name: exclude_k_pay_n, idea: A fixed amount per vote for the next ranks down, sources: [ekpn],
        rule: {alpha: 0, k_exclude: 10, n_pay: 200, roll_down: true, per_vote_ada: 10}}
     - {name: top_m_equal, idea: Pay the largest 100 the same, sources: [io], rule: {alpha: 0, n_pay: 100}}
-    - {name: top_m_proportional, idea: Pay the largest 100 by voting power, sources: [io],
+    - {name: top_m_proportional, idea: "Proportional to voting power, largest 100", sources: [io],
        rule: {alpha: 1, n_pay: 100}}
     - {name: top_100_gated, idea: Pay the largest 100 that vote often the same, sources: [daostar],
        rule: {alpha: 0, n_pay: 100, activity_gate: 0.7}}
-    - {name: threshold_k, idea: Pay only DReps holding 1% of voting power, the same, sources: [threshold, io],
+    - {name: threshold_k, idea: "Equal pay for DReps holding 1%+ of voting power", sources: [threshold, io],
        rule: {alpha: 0, min_share: 0.01, max_award_share: 0.01}}
-    - {name: threshold_k_proportional, idea: Pay only DReps holding 1% of voting power, by power,
+    - {name: threshold_k_proportional, idea: "Proportional to voting power, 1%+ threshold",
        sources: [threshold, io], rule: {alpha: 1, min_share: 0.01}}
-    - {name: equal_plus_power, idea: Half the money split equally and half by power, sources: [cip1117],
+    - {name: equal_plus_power, idea: "Half equal pay, half proportional to voting power", sources: [cip1117],
        rule: {alpha: 1, equal_share: 0.5}}
     - {name: top_haircut, idea: Pay the largest DReps at a quarter of the rate, sources: [forum],
        rule: {alpha: 1, k_exclude: 20, top_weight: 0.25, activity_gate: 0.7, min_delegators: 10}}
-    - {name: delegators_first, idea: Most of the money to delegators, one yield for all, sources: [forum],
+    - {name: delegators_first, idea: "Most of the money to delegators, one yield for all", sources: [forum],
        rule: {alpha: 1, activity_gate: 0.7, max_award_share: 0.1, delegator_share: 0.9,
               delegator_mode: flat}}
     - {name: delegator_count_sqrt, idea: Pay by the number of delegators, sources: [forum],
        rule: {alpha: 0.5, basis: delegators, max_award_share: 0.05}}
-    - {name: pledge_soft_cap, idea: Count voting power only up to L times the DRep's pledge,
+    - {name: pledge_soft_cap, idea: "Proportional to pledge (L=1, no vote minimum)",
        sources: [pledge], rule: {alpha: 1, pledge_leverage: true}}
     # Its own L: a hard cap at 1 or 2 would take away about 99% of today's voting power.
     - {name: pledge_hard_cap, idea: Cap voting power itself at 1000 times pledge (hard fork),
@@ -280,7 +280,7 @@ designs:
        base: by_pledge_skip30_d80_not70, rule: {delegator_alpha: 0.5}}
     - {name: delegator_yield_cap, idea: No DRep's delegators earn more than twice the even yield,
        base: by_pledge_skip30_d80_not70, rule: {delegator_yield_cap: 2}}
-    - {name: delegator_even_yield, idea: One yield per ADA for delegators, whatever the pledge,
+    - {name: delegator_even_yield, idea: "One yield per ADA for delegators, whatever the pledge",
        base: by_pledge_skip30_d80_not70, rule: {delegator_mode: flat}}
     - {name: proposer_fee, idea: Pay from a fee on each governance action instead (hard fork),
        sources: [cip1117, fee], base: by_pledge_skip30, rule: {fee_ada: true}}
