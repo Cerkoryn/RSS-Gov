@@ -228,9 +228,11 @@ refundable.* History: L23, L25, L26, L30, L31, L34, L36, L43.
 - With `power_plus_pledge` listed (C22) that group is no longer first.
   `power_plus_pledge_2m` scores +4.26M ± 0.38M and only `power_plus_pledge_1m`
   (+3.72M ± 0.41M) meets the tie rule with it. Their paired leads over
-  `by_power_skip30_1m` are +1.13M ± 0.31M and +0.58M ± 0.31M, and each is ahead of
-  every one of the 617 other paid designs by more than its paired interval. Shaking
-  values puts the 2M design first in 71.6% of draws. The ten designs above stay as
+  `by_power_skip30_1m` are +1.13M ± 0.31M and +0.58M ± 0.31M. The 2M design is ahead of
+  every one of the 649 other paid designs by more than its paired interval (`issue_50_2m`,
+  the next, by 0.78M ± 0.38M); the 1M design is ahead of 648, and not clearly ahead of
+  `issue_50_2m` (+0.24M ± 0.37M). Shaking
+  values puts the 2M design first in 67.1% of draws. The ten designs above stay as
   close to each other as before, and the caution about selection applies to the new
   leader as well: it was chosen on other seeds (5000–5059, checked on 6000–6099)
   before it was run on these.
@@ -404,8 +406,9 @@ pledge is worth more than all of it in either, and more so the larger the budget
   The score rises with that newcomer, so the 1M, 2M and 5M designs carry the *capture raises
   score* mark, which `by_power_skip30` does not.
 - Paid outreach (C21): `power_plus_pledge_1m` is first with it (+4.38M ± 1.20M on the ten
-  matched seeds) and 13th without (+2.43M ± 1.26M). No design ranks better in its worse case
-  (`by_power_skip30_1m`: 9th and 24th), but the two top tens still share none.
+  matched seeds) and 19th without (+2.43M ± 1.26M). No design ranks better in its worse case
+  (`issue_47_fee_10k`: 5th and 20th; `by_power_skip30_1m`: 11th and 34th), but the two top
+  tens still share none.
 - Why: each reaction saturates on its own. The first ADA per vote buys the most voting and
   reach (C2), and DReps stop adding pledge once a pledge pot pays less than the return they ask
   on it. Half a pot on each buys more than a whole pot on one, and what is shared by voting
