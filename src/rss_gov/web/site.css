@@ -335,7 +335,7 @@ pre.yaml { background: var(--page); box-shadow: inset 0 0 0 1px var(--ring); bor
 .prose code { font-size: 0.86em; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
 .prose pre { background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
 .prose pre code { background: none; padding: 0; }
-.prose table { font-size: 14px; margin: 8px 0 16px; background: var(--surface); }
+.prose table { font-size: 14px; margin: 8px 0 16px; background: var(--surface); overflow-wrap: normal; }
 .prose .tablewrap { margin: 8px 0 16px; }
 .prose a.headerlink { color: var(--muted); text-decoration: none; margin-left: 6px; font-weight: 400; opacity: 0; }
 .prose h2:hover a.headerlink, .prose h3:hover a.headerlink { opacity: 1; }
