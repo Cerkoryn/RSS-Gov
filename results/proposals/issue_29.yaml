@@ -1,0 +1,38 @@
+- name: issue_29
+  budget_ada: 0.0
+  fee_ada: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.05
+  redistribute_cap: true
+  delegator_share: 0.5
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Pilot-testable treasury-funded twin (1M-20M ADA/year, no hard fork)
+    of the 5% cap + redistribution rule, testing whether capping and redistributing
+    fixes #14''s decentralisation loss while capturing larger participation and skin-in-the-game
+    gains.'
+  author: Cerkoryn
+  submitted: '2026-12-14T15:18:31Z'
+  source: 'issue #29'
