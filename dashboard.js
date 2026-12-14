@@ -763,7 +763,8 @@ function measureTable(host, list) {
       span.appendChild(document.createTextNode(measureValue(s, a, state.scenario)));
     }
     if ($("#show-approvals").checked) for (const [key, label] of Object.entries(approvalLabels)) {
-      const cell = h("td", { className: "num approval-total", "data-label": label }, tr, window.Approvals?.format(s, key) ?? "–");
+      const exact = window.Approvals?.format(s, key);
+      const cell = h("td", { className: "num approval-total", "data-label": label, ...(exact ? { title: exact } : {}) }, tr, window.Approvals?.format(s, key, true) ?? "–");
       const count = window.Approvals?.count(s, key);
       h("div", { className: "small" }, cell, count == null ? "–" : T(`${count} keys`, `${count}件の賛同キー`));
     }
