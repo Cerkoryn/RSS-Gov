@@ -1,0 +1,53 @@
+- name: issue_44
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 0.05
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 2.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Inspired by Rodrigo: aggressive log10-like diminishing returns (alpha=0.05,
+    ~0.995 correlation with log10 voting power) combined with a 70% recent-vote gate,
+    3x rationale bonus, top-100 active DRep cap (anti-Sybil guard), proposer fee,
+    and no pledge.
+
+
+    ```yaml
+
+    fee_ada: true
+
+    alpha: 0.05
+
+    n_pay: 100
+
+    activity_gate: 0.7
+
+    rationale_bonus: 2.0
+
+    ```'
+  author: Cerkoryn
+  submitted: '2026-12-14T20:50:15Z'
+  source: 'issue #44'
