@@ -70,6 +70,9 @@ it.
   direct Treasury cost. The splitting penalty still applies to all payouts.
   Both the report and browser use the same 2,000 draws for the sensitivity check.
 
+- **Two pots** (2026-12-14) adds a building block, `power_share`, and the idea
+  `power_plus_pledge` that uses it (C22). No other design's runs or scores change.
+
 Unless a round is specified, scores below use this valuation. A few are also given **without the splitting
 loss**: what the score would be if nothing were lost to splitting. They show what a rule buys
 from honest people.
@@ -97,6 +100,9 @@ from honest people.
   DReps.
 - Why: a DRep's reaction grows with the log of pay per vote against the effort of voting, and
   its vote rate cannot pass 1.
+- Narrowed by C22: this is what one pot buys. With the DReps' money in two pots the best
+  budget is still 2M, but a rule that pays DReps only stays well above zero at 5M
+  (`power_plus_pledge_5m`, +3.46M ± 0.45M against +0.87M) and falls below it from 10M.
 
 **C3. Paying delegators can spread power, but the best central score in this family
 uses a 5M budget.** History L4, L5, L45, L46, L50.
@@ -219,6 +225,15 @@ refundable.* History: L23, L25, L26, L30, L31, L34, L36, L43.
   `by_power_skip30_1m` first in 31.1% of resamples at fixed values
   (NumPy default generator, seed 0, multinomial seed counts). This measures
   simulation variability under the model. It gives no probability of winning on chain.
+- With `power_plus_pledge` listed (C22) that group is no longer first.
+  `power_plus_pledge_2m` scores +4.26M ± 0.38M and only `power_plus_pledge_1m`
+  (+3.72M ± 0.41M) meets the tie rule with it. Their paired leads over
+  `by_power_skip30_1m` are +1.13M ± 0.31M and +0.58M ± 0.31M, and each is ahead of
+  every one of the 617 other paid designs by more than its paired interval. Shaking
+  values puts the 2M design first in 71.6% of draws. The ten designs above stay as
+  close to each other as before, and the caution about selection applies to the new
+  leader as well: it was chosen on other seeds (5000–5059, checked on 6000–6099)
+  before it was run on these.
 
 **C12. Direct Treasury cost alone cannot distinguish fee designs.** The former
 Treasury premium comparison from R16 is retired.
@@ -362,3 +377,36 @@ or snapshot can justify restoring them.
 - Removing only direct retention reduces the 1M power score by 0.09M ± 0.69M.
   None of the five leaders has a resolved retention effect on ten matched seeds.
   The screen cannot rule out material effects.
+
+**C22. Two pots beat one: DReps' money split between a pot for voting and reach and a pot for
+pledge is worth more than all of it in either, and more so the larger the budget.** *New
+(2026-12-14); rests on the voting, reach and pledge reactions together.*
+- Evidence (`power_plus_pledge`: half by voting power, half by pledge, the 30 largest skipped;
+  against each parent at the same budget, paired, `central`, 100 seeds): against
+  `by_power_skip30` +0.58M ± 0.31M at 1M, +1.15M ± 0.39M at 2M, +3.05M ± 0.38M at 5M,
+  +4.22M ± 0.38M at 10M and +7.04M ± 0.39M at 20M; against `by_pledge_skip30` +0.87M ± 0.33M,
+  +1.17M ± 0.33M, +2.59M ± 0.40M, +2.51M ± 0.37M and +1.96M ± 0.43M.
+- The same with an equal pot in place of the power pot, which needs no new setting (proposal
+  `issue_38`: half split equally among the next 100, half by pledge, run on the same seeds):
+  against `equally_skip30_next100` +0.57M ± 0.31M, +1.30M ± 0.33M, +2.91M ± 0.35M,
+  +4.16M ± 0.42M and +6.69M ± 0.44M; against `by_pledge_skip30` +0.12M ± 0.30M (no clear
+  difference at 1M), +0.88M ± 0.39M, +2.52M ± 0.33M, +2.79M ± 0.43M and +2.61M ± 0.44M.
+- On each axis the mix sits between its parents or level with the better one. At 1M
+  `power_plus_pledge` adds 2.8 ± 0.4 DReps (2.9 ± 0.3 by power alone, 2.0 ± 0.3 by pledge
+  alone), 0.96 points of participation (1.11 and 0.56) and 0.13 points of pledge backing (none
+  and 0.24). Its group split exposure is 29.5% (54.3% and 24.1%), and unlike an equal pot's
+  it does not grow when 75 identities are tried (C20).
+- What it gives up. With weak reactions neither budget is clearly apart from
+  `by_power_skip30_1m` (−0.28M ± 0.46M at 2M, −0.07M ± 0.38M at 1M), and at 5M the mix is
+  3.05M ± 0.53M behind it. The pledge half is open to a wealthy holder: as one honest DRep, an
+  outsider with the ADA of the largest account could take 57.5% of the pay (17% by power
+  alone, 98% by pledge alone), and the newcomer of `central_whale_split` takes 33% to 42% (C10).
+  The score rises with that newcomer, so the 1M, 2M and 5M designs carry the *capture raises
+  score* mark, which `by_power_skip30` does not.
+- Paid outreach (C21): `power_plus_pledge_1m` is first with it (+4.38M ± 1.20M on the ten
+  matched seeds) and 13th without (+2.43M ± 1.26M). No design ranks better in its worse case
+  (`by_power_skip30_1m`: 9th and 24th), but the two top tens still share none.
+- Why: each reaction saturates on its own. The first ADA per vote buys the most voting and
+  reach (C2), and DReps stop adding pledge once a pledge pot pays less than the return they ask
+  on it. Half a pot on each buys more than a whole pot on one, and what is shared by voting
+  power or equally cannot be won with pledge alone.

@@ -202,6 +202,7 @@ CardanoのレジャーにはDRepプレッジという概念がないため、シ
 - `eligible`: 最低投票力（`min_power_ada`）、最低投票力シェア（`min_share`）、最低委任者数（`min_delegators`）、最低プレッジ（`min_pledge_ada`）、最低投票率（`activity_gate`）を判定します。
 - `rank`: 上位K人の除外（`k_exclude` または投票力シェア指定 `skip_share`）、除外上位への減額率（`top_weight`）、次のN人のみ対象（`n_pay`）、未投票時の繰り下げ（`roll_down`）を処理します。上位を完全除外する場合でも、適格者がいる限り少なくとも除外人数（または `min_paid`）と同じ人数には支給する下限保証があります。
 - `equal_share`: DRep枠のうちこの割合を投票率のみで均等配分します。
+- `power_share`: プレッジ・ソフトキャップと併用し、DRep枠のうちこの割合をキャップなしの投票力で配分します。残りはプレッジに応じて配分されるため、1つのルールに「投票・働きかけ向け」と「自己資金コミット向け」の2つの枠ができます。DRepがプレッジを追加するのは、プレッジ枠の報酬が見合う場合のみです。
 - `per_vote_ada`: 1票あたりの固定上限額（`alpha`, `delegator_share`, `equal_share`, `rationale_bonus` がすべて0の場合のみ有効）。予算は上限となり余剰は未支出になります。
 - `max_award_share`: 1人のDRepへの上限シェア。既定では超過分を未支出としますが、`redistribute_cap` を有効にすると上限に達していない他の対象DRepへ再配分します。
 - **委任者配分（`delegator_mode`）**: 同じDRepの委任者間は常に委任ADA比例です（口座分割による悪用を防ぐため）。DRep間の枠配分は `passthrough`（DRep報酬連動）、`flat`（全対象DRep一律利回り）、`per_drep`（計算投票力の `delegator_alpha` 乗）の3方式があり、`delegator_k_exclude`（上位K人の委任者除外）と `delegator_yield_cap`（一律利回りのk倍上限）を組み合わせられます。

@@ -18,6 +18,10 @@ const Checks = (() => {
     return null;
   }
 
+  // A pot by voting power beside the pledge pot means something only next to a pledge soft
+  // cap: mechanisms.Scheme refuses it elsewhere, and the form switches it off.
+  const powerPot = (s) => s.pledge_leverage > 0 && !s.hard_cap && s.alpha > 0 && s.basis === "power";
+
   function eligible(s, r) {
     const n = r.power.length, ok = new Array(n);
     const floor = s.min_share ? s.min_share * sum(r.power) : 0;
@@ -93,13 +97,19 @@ const Checks = (() => {
     const n = r.power.length, ok = eligible(s, r);
     if (!expected) expected = r.activity.map((a, i) => (ok[i] ? a : 0));
     const keep = ranked(s, r, ok, expected);
-    const votes = new Float64Array(n), w = new Float64Array(n);
+    const votes = new Float64Array(n), w = new Float64Array(n), plain = new Float64Array(n);
+    const cap = s.cap_ada === null || s.cap_ada === undefined ? Infinity : s.cap_ada;
     for (let i = 0; i < n; i++) {
       votes[i] = keep[i] * r.activity[i] * (1 + s.rationale_bonus * r.rationale[i]);
       const size = s.basis === "delegators" ? r.delegators[i] : counted(s, r, i);
       w[i] = votes[i] * (s.alpha === 0 ? 1 : Math.pow(size, s.alpha));
+      // the same weight without the pledge soft cap
+      if (s.power_share) plain[i] = votes[i] * Math.pow(Math.min(r.power[i], cap), s.alpha);
     }
-    return s.equal_share ? [[s.equal_share, votes], [1 - s.equal_share, w]] : [[1, w]];
+    const out = s.equal_share ? [[s.equal_share, votes]] : [];
+    if (s.power_share) out.push([s.power_share, plain]);
+    out.push([Math.max(1 - s.equal_share - (s.power_share || 0), 0), w]);
+    return out;
   }
 
   function weights(s, r) { const p = parts(s, r); return p[p.length - 1][1]; }
@@ -335,6 +345,7 @@ const Checks = (() => {
     if (!s.max_award_share) out.redistribute_cap = false;
     if (!(s.k_exclude || s.skip_share)) out.top_weight = 0;
     if (!(s.k_exclude || s.skip_share || s.n_pay)) out.min_paid = 0;
+    if (!powerPot(s)) out.power_share = 0;
     return out;
   }
 
@@ -406,11 +417,11 @@ const Checks = (() => {
   const wAda = (x) => (x >= 1e6 ? g6(x / 1e6) + "M" : x >= 1e3 ? g6(x / 1e3) + "k" : g6(x)) + " ADA";
   const wTimes = (x) => (x === 1 ? "" : x === 2 ? "twice " : g6(x) + " times ");
   const capped = (v) => v !== null && v !== undefined && Number.isFinite(v);
-  function wSize(s) {
+  function wSize(s, pledge = true) {
     let what = s.basis === "delegators" ? "the number of delegators" : "voting power";
     if (s.basis === "power") {
       const limits = [];
-      if (s.pledge_leverage) limits.push(`up to ${wTimes(s.pledge_leverage)}each DRep's pledge`);
+      if (s.pledge_leverage && pledge) limits.push(`up to ${wTimes(s.pledge_leverage)}each DRep's pledge`);
       if (capped(s.cap_ada)) limits.push(`up to ${wAda(s.cap_ada)}`);
       if (limits.length) what += " counted " + limits.join(" and ");
     }
@@ -443,7 +454,12 @@ const Checks = (() => {
     if (ranks.length) out.push(ranks.join("; ") + ".");
     const reps = s.delegator_share ? `${wPct(1 - s.delegator_share)} goes to DReps` : "All of it goes to DReps";
     let how = "split " + wBy(s.alpha, wSize(s));
-    if (s.equal_share) how = `${wPct(s.equal_share)} of it split equally and the rest ${wBy(s.alpha, wSize(s))}`;
+    const pots = s.equal_share ? [`${wPct(s.equal_share)} of it split equally`] : [];
+    if (s.power_share) {
+      const plain = wBy(s.alpha, wSize(s, false));
+      pots.push(`${wPct(s.power_share)} ` + (pots.length ? plain : `of it split ${plain}`));
+    }
+    if (pots.length) how = pots.join(", ") + ` and the rest ${wBy(s.alpha, wSize(s))}`;
     const extras = [];
     if (s.rationale_bonus) extras.push(`a vote with a published rationale counting ${g6(1 + s.rationale_bonus)} times`);
     if (s.per_vote_ada) extras.push(`at most ${wAda(s.per_vote_ada)} a vote`);
@@ -456,7 +472,7 @@ const Checks = (() => {
     if (s.delegator_share) {
       if (s.delegator_mode === "flat") how = "at the same yield per ADA through every paid DRep";
       else if (s.delegator_mode === "passthrough") how = "through each paid DRep in proportion to its own pay";
-      else if (s.delegator_alpha === s.alpha && s.basis === "power" && !s.equal_share) how = "split across the paid DReps the same way";
+      else if (s.delegator_alpha === s.alpha && s.basis === "power" && !s.equal_share && !s.power_share) how = "split across the paid DReps the same way";
       else how = "split across the paid DReps " + wBy(s.delegator_alpha, wSize({ ...s, basis: "power" }));
       let line = `${wPct(s.delegator_share)} goes to their delegators, ${how}`;
       if (s.delegator_k_exclude) line += `, but not through the ${s.delegator_k_exclude} largest`;
@@ -470,7 +486,7 @@ const Checks = (() => {
     return out.join(" ");
   }
 
-  return { weights, allocate, analyse, notes, sentence, actions, normalized, fixedPayError };
+  return { weights, allocate, analyse, notes, sentence, actions, normalized, fixedPayError, powerPot };
 })();
 if (typeof module !== "undefined") module.exports = Checks;
 

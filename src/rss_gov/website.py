@@ -161,7 +161,7 @@ _BALLOT_V1 = frozenset(
     delegator_share delegator_mode delegator_alpha delegator_k_exclude
     delegator_yield_cap pledge_leverage hard_cap pledge_rate pledge_hold_epochs""".split()
 )
-_BALLOT_NEUTRAL = {"redistribute_cap": False}
+_BALLOT_NEUTRAL = {"redistribute_cap": False, "power_share": 0.0}
 
 
 def _ballot_id(settings, *, version=1):
@@ -236,7 +236,7 @@ def build(study):
         # A different rule or funding level must never inherit an old approval.
         entry = dict(
             name=d.name,
-            voteId=_ballot_id(s.to_dict(), version=2 if s.redistribute_cap else 1),
+            voteId=_ballot_id(s.to_dict(), version=2 if s.redistribute_cap or s.power_share else 1),
             rule=d.rule,
             kind=d.kind,
             idea=d.idea,

@@ -244,6 +244,20 @@ FIELDS = [
         "fixed pay per vote.",
     ),
     dict(
+        name="power_share",
+        short="Split by voting power",
+        group="How the money is split",
+        kind="share",
+        min=0,
+        max=1,
+        step=0.05,
+        label="Share of the DReps' money split by voting power, beside a pledge soft cap",
+        help="With a pledge soft cap, this part is split as if there were none: by voting "
+        "power, which rewards DReps for voting and reaching delegators. The rest is split by "
+        "pledge, which rewards skin in the game. Needs a pledge leverage L above 0 and no hard "
+        "cap; together with the equal share it is at most 100%.",
+    ),
+    dict(
         name="per_vote_ada",
         short="Pay per vote",
         group="How the money is split",

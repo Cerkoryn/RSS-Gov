@@ -161,12 +161,13 @@ def _times(x):
     return {1.0: "", 2.0: "twice "}.get(x, f"{x:g} times ")
 
 
-def _size(s):
-    """What DReps are weighed by, as words: "voting power counted up to each DRep's pledge"."""
+def _size(s, pledge=True):
+    """What DReps are weighed by, as words: "voting power counted up to each DRep's pledge".
+    Without `pledge`, the same with no pledge soft cap."""
     what = "the number of delegators" if s.basis == "delegators" else "voting power"
     if s.basis == "power":
         limits = []
-        if s.pledge_leverage:
+        if s.pledge_leverage and pledge:
             limits.append(f"up to {_times(s.pledge_leverage)}each DRep's pledge")
         if s.cap_ada != float("inf"):
             limits.append(f"up to {_ada(s.cap_ada)}")
@@ -241,8 +242,12 @@ def sentence(s, period="a year"):
         else f"{_pct(1 - s.delegator_share)} goes to DReps"
     )
     how = "split " + _by(s.alpha, _size(s))
-    if s.equal_share:
-        how = f"{_pct(s.equal_share)} of it split equally and the rest {_by(s.alpha, _size(s))}"
+    pots = [f"{_pct(s.equal_share)} of it split equally"] if s.equal_share else []
+    if s.power_share:
+        plain = _by(s.alpha, _size(s, pledge=False))
+        pots.append(f"{_pct(s.power_share)} " + (plain if pots else f"of it split {plain}"))
+    if pots:
+        how = ", ".join(pots) + f" and the rest {_by(s.alpha, _size(s))}"
     extras = []
     if s.rationale_bonus:
         extras.append(f"a vote with a published rationale counting {1 + s.rationale_bonus:g} times")
@@ -260,7 +265,11 @@ def sentence(s, period="a year"):
             how = "at the same yield per ADA through every paid DRep"
         elif s.delegator_mode == "passthrough":
             how = "through each paid DRep in proportion to its own pay"
-        elif s.delegator_alpha == s.alpha and s.basis == "power" and not s.equal_share:
+        elif (
+            s.delegator_alpha == s.alpha
+            and s.basis == "power"
+            and not (s.equal_share or s.power_share)
+        ):
             how = "split across the paid DReps the same way"
         else:
             size = _size(replace(s, basis="power"))

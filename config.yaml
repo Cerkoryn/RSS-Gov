@@ -279,6 +279,9 @@ designs:
        base: by_pledge_skip30_d80_not70, rule: {delegator_yield_cap: 2}}
     - {name: delegator_even_yield, idea: "One yield per ADA for delegators, whatever the pledge",
        base: by_pledge_skip30_d80_not70, rule: {delegator_mode: flat}}
+    # Two pots in one rule, each aimed at another reaction: voting and reach, and pledge.
+    - {name: power_plus_pledge, idea: "Half by voting power, half by pledge", sources: [own],
+       base: by_pledge_skip30, rule: {power_share: 0.5}}
     - {name: proposer_fee, idea: Pay from a fee on each governance action instead (hard fork),
        sources: [cip1117, fee], base: by_pledge_skip30, rule: {fee_ada: true}}
     - {name: proposer_fee_delegators, idea: Pay DReps and delegators from a fee on each governance action (hard fork),

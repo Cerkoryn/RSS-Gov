@@ -173,6 +173,13 @@ def test_fixed_pay_combinations_are_rejected_on_submission(field):
         proposals.parse(dict(name="fixed", alpha=0, per_vote_ada=100, **{field: 0.5}))
 
 
+def test_a_power_pot_is_accepted_only_beside_a_pledge_soft_cap():
+    s, _ = proposals.parse(dict(name="two", alpha=1, pledge_leverage=1, power_share=0.5))
+    assert s.power_share == 0.5 and proposals.normalized(s).power_share == 0.5
+    with pytest.raises(ValueError, match="power_share"):
+        proposals.parse(dict(name="two", alpha=1, power_share=0.5))
+
+
 @pytest.mark.parametrize("rank", [dict(k_exclude=2), dict(skip_share=0.5), dict(n_pay=2)])
 def test_duplicate_detection_preserves_a_rank_floor(rank):
     s = mechanisms.scheme(min_paid=4, **rank)

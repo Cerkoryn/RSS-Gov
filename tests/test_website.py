@@ -155,6 +155,9 @@ def test_ballot_version_preserves_v1_and_fails_closed_on_schema_changes(monkeypa
     with pytest.raises(ValueError):
         website._ballot_id(settings | {"redistribute_cap": True})
     assert website._ballot_id(settings | {"redistribute_cap": True}, version=2) != original
+    assert website._ballot_id(settings | {"power_share": 0.0}) == original
+    with pytest.raises(ValueError):
+        website._ballot_id(settings | {"power_share": 0.5})
     for change in (dict(budget_ada=2e6), dict(fee_ada=1), dict(alpha=0.5)):
         assert website._ballot_id(settings | change) != original
     assert website._ballot_id(settings, version=2) != original

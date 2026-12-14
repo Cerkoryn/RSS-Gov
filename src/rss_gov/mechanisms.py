@@ -4,7 +4,7 @@ Rewards are paid for explicit votes only (Yes, No or Abstain all count): a DRep'
 is always proportional to the share of recently closed actions it voted on. A `Scheme` is
 a point in one parametric family that covers proportional, equal, power-law, capped,
 exclude-K/pay-N (middle-out, with or without roll-down), top-m and threshold-share,
-fixed pay per vote, equal-plus-power blends, activity-gated, rationale-bonus,
+fixed pay per vote, equal-plus-power and power-plus-pledge blends, activity-gated, rationale-bonus,
 delegator-count, pledge-weighted and delegator-sharing designs; designs.py builds the
 designs that are ranked from it and says each in words. Amounts are ADA (floats); a
 programme would round at payout.
@@ -55,6 +55,9 @@ class Scheme:
     rationale_bonus: float = 0.0  # weight multiplied by 1 + bonus * rationale share
     basis: str = "power"  # what alpha applies to: "power" or "delegators" (their count)
     equal_share: float = 0.0  # fraction of the DReps' pot split equally, the rest by weight
+    # Fraction of the DReps' pot split by voting power as if there were no pledge soft cap
+    # (0 = off); the rest follows the soft cap. Two pots, one for each thing a rule may want.
+    power_share: float = 0.0
     per_vote_ada: float = 0.0  # fixed pay per vote (0: the pot is always split in full)
     max_award_share: float = 0.0  # no DRep gets more than this share of the DReps' pot
     redistribute_cap: bool = False  # share excess above max_award_share among other paid DReps
@@ -102,6 +105,14 @@ class Scheme:
             raise ValueError("pay per vote is the same for every DRep: alpha 0, no delegator share")
         if self.per_vote_ada and self.equal_share:
             raise ValueError("fixed pay per vote requires equal_share 0: no separate equal pot")
+        if self.power_share and (self.pledge_leverage <= 0 or self.hard_cap):
+            raise ValueError(
+                "power_share needs a pledge soft cap: pledge_leverage > 0, no hard cap"
+            )
+        if self.power_share and (self.alpha == 0 or self.basis != "power"):
+            raise ValueError("power_share splits by voting power: alpha above 0, basis power")
+        if self.equal_share + self.power_share > 1 + 1e-9:
+            raise ValueError("equal_share and power_share together are at most 1")
         if self.per_vote_ada and self.rationale_bonus:
             raise ValueError("fixed pay per vote requires rationale_bonus 0: no rationale bonus")
         if self.redistribute_cap and not self.max_award_share:
@@ -109,8 +120,10 @@ class Scheme:
         if self.redistribute_cap and self.per_vote_ada:
             raise ValueError("fixed pay per vote cannot redistribute cap excess")
         shares = (self.min_share, self.top_weight, self.equal_share, self.max_award_share)
-        if not all(0 <= x <= 1 for x in shares):
-            raise ValueError("min_share, top_weight, equal_share and max_award_share are in [0, 1]")
+        if not all(0 <= x <= 1 for x in (*shares, self.power_share)):
+            raise ValueError(
+                "min_share, top_weight, equal_share, power_share and max_award_share are in [0, 1]"
+            )
         amounts = (
             self.budget_ada,
             self.fee_ada,
@@ -363,9 +376,11 @@ def _parts(s, r, keep=None):
     votes = keep * r.activity * (1 + s.rationale_bonus * r.rationale)
     size = r.delegators if s.basis == "delegators" else counted_power(s, r)
     base = np.ones_like(r.power) if s.alpha == 0 else np.power(size, s.alpha)
-    if s.equal_share:
-        return [(s.equal_share, votes), (1 - s.equal_share, votes * base)]
-    return [(1.0, votes * base)]
+    parts = [(s.equal_share, votes)] if s.equal_share else []
+    if s.power_share:  # the same weight without the pledge soft cap
+        plain = np.power(np.minimum(r.power, s.cap_ada), s.alpha)
+        parts.append((s.power_share, votes * plain))
+    return [*parts, (max(1 - s.equal_share - s.power_share, 0.0), votes * base)]
 
 
 def weights(s, r):

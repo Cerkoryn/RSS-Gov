@@ -38,7 +38,7 @@ const ctx = vm.createContext({
   JA: JAPANESE ? {fields:{},fixedPayError:()=>null} : null,
   T: (en,ja) => JAPANESE ? ja : en,
   document:{querySelector:()=>null}, window:{}, $, h,
-  Checks:{normalized:p=>p, fixedPayError:()=>null},
+  Checks:{normalized:p=>p, fixedPayError:()=>null, powerPot:()=>false},
   setting:(_,v)=>v, URLSearchParams, navigator:{},
 });
 vm.runInContext(fs.readFileSync(WEB + '/propose.js','utf8').replace(/start\(\);\s*$/, ''),ctx);

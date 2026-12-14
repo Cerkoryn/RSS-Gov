@@ -337,6 +337,60 @@ def test_equal_share_blends_equal_and_power_parts():
     assert award == pytest.approx(want)
 
 
+def test_power_share_splits_one_pot_by_power_and_the_rest_by_pledge():
+    r = make_round()
+    pledge = m.Scheme(budget_ada=1, alpha=1, pledge_leverage=1)
+    s = m.replace(pledge, power_share=0.4)
+    by_power = r.power * r.activity
+    by_pledge = np.minimum(r.power, r.pledge) * r.activity
+    want = 40 * by_power / by_power.sum() + 60 * by_pledge / by_pledge.sum()
+    award, _ = m.allocate(s, r, 100)
+    assert award == pytest.approx(want) and award.sum() == pytest.approx(100)
+    # All three pots together, and the weight the pledge pot is split by.
+    three = m.replace(s, equal_share=0.25, power_share=0.25)
+    votes = r.activity
+    want = 25 * votes / votes.sum() + 25 * by_power / by_power.sum()
+    want = want + 50 * by_pledge / by_pledge.sum()
+    assert m.allocate(three, r, 100)[0] == pytest.approx(want)
+    assert m.weights(three, r) == pytest.approx(by_pledge)
+    # More pledge moves only the pledge pot: at most 60 of the 100 can be won with it.
+    gain = m.pledge_gain(s, r, 100, np.full(5, 1e12))
+    assert (gain[:3] > 0).all() and gain.max() < 60  # the last has no power left to count
+    all_by_power = m.replace(pledge, power_share=1.0)
+    assert np.allclose(m.pledge_gain(all_by_power, r, 100, np.full(5, 1e6)), 0)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(alpha=1),  # no pledge soft cap: the two pots would be one
+        dict(alpha=1, pledge_leverage=2, hard_cap=True),
+        dict(alpha=0, pledge_leverage=1),
+        dict(alpha=1, pledge_leverage=1, basis="delegators"),
+        dict(alpha=1, pledge_leverage=1, equal_share=0.6),
+    ],
+)
+def test_power_share_needs_a_pledge_soft_cap_and_room_in_the_pot(options):
+    with pytest.raises(ValueError, match="power_share"):
+        m.Scheme(power_share=0.5, **options)
+
+
+@pytest.mark.parametrize("split", [2, 5])
+def test_power_share_pays_a_split_drep_what_it_paid_it_whole(split):
+    """With no rank cutoff both pots are linear in what a DRep splits: power and pledge."""
+    r = make_round()
+    s = m.Scheme(budget_ada=1, alpha=1, pledge_leverage=1, power_share=0.5)
+    whole = m.allocate(s, r, 100)[0]
+    parts = m.Round(
+        power=np.append(r.power[1:], np.full(split, r.power[0] / split)),
+        activity=np.append(r.activity[1:], np.full(split, r.activity[0])),
+        rationale=np.append(r.rationale[1:], np.full(split, r.rationale[0])),
+        delegators=np.append(r.delegators[1:], np.full(split, r.delegators[0] / split)),
+        pledge=np.append(r.pledge[1:], np.full(split, r.pledge[0] / split)),
+    )
+    assert m.allocate(s, parts, 100)[0][-split:].sum() == pytest.approx(whole[0])
+
+
 def test_delegator_basis_weighs_by_delegator_count():
     r = make_round()
     award, _ = m.allocate(m.Scheme(budget_ada=1, alpha=1, basis="delegators"), r, 100)
