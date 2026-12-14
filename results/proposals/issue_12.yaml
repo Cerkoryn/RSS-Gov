@@ -1,0 +1,36 @@
+- name: issue_12
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.5
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: Variant of top100_pledge_d50_not20_fee that also skips the top 20 DReps
+    themselves (paying ranks 21-120) to avoid reinforcing top-20 reach under paid
+    outreach, trading higher snapshot split gain (21.7% vs 14.9%) for stronger decentralisation.
+  author: Cerkoryn
+  submitted: '2026-12-14T13:38:43Z'
+  source: 'issue #12'
