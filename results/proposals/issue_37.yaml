@@ -33,6 +33,6 @@
     history via a 70% recent-vote gate (narrowing to ~102 consistently active DReps,
     matching his 70-130 active DRep expectation), with alpha=0.05 (~log10 power),
     6x rationale bonus, and proposer-fee funding.
-  author: Cerkoryn
+  author: Jurgen Proschinger
   submitted: '2026-12-14T16:20:29Z'
   source: 'issue #37'

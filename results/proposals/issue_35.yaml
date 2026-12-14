@@ -35,6 +35,6 @@
     correlation by alpha=0.05) with strong preference for published rationales (rationale_bonus=5.0,
     counting 6x). Tests whether small per-action rewards plus rationales sustain broad
     informed participation without whales dominating.'
-  author: Cerkoryn
+  author: Jurgen Proschinger
   submitted: '2026-12-14T16:17:46Z'
   source: 'issue #35'
