@@ -1,0 +1,37 @@
+- name: issue_32
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.02
+  redistribute_cap: true
+  delegator_share: 0.5
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Combine the 2% redistributed cap with the 70% recent-vote gate (max_award_share:
+    0.02, redistribute_cap: true, activity_gate: 0.7) to pair 20% top-10 concentration
+    and lower split risk (44.7% vs 48.1%) with strong activity-gated participation.'
+  author: Cerkoryn
+  submitted: '2026-12-14T16:16:58Z'
+  source: 'issue #32'
