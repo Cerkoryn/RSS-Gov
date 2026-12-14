@@ -120,7 +120,7 @@ state.tab = 'glossary'; state.view = 'rank'; rankSide(); state.selected = 'test'
 assert.equal(ranked().by.test.floorState, 'below');
 window.Approvals = {
   render(host) { host.textContent = 'POLL ACTION'; },
-  amount() { return 12500000n; }, format() { return '12.5 ₳'; }, count() { return 2; },
+  amount() { return 12500000n; }, format(_s, _r, short) { return short ? '12.5 ₳' : '12.50 ₳'; }, count() { return 2; },
   status() {return {asOf: 1000, offline: true};},
 };
 state.scenario = 'high'; detail();

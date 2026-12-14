@@ -747,6 +747,16 @@ html[lang="ja"] .rank-row { grid-template-columns: 24px minmax(0, 1fr) repeat(3,
 #poll-note, .vote-preview { padding: 10px 12px; background: var(--wash); border-radius: 8px; overflow-wrap: anywhere; }
 .vote-privacy { color: var(--ink-2); }
 #measure-table .approval-total { background: var(--wash); }
+@media (min-width: 761px) {
+  #measure-table table.compare:has(.approval-total) { font-size: 13px; }
+  #measure-table table.compare:has(.approval-total) th,
+  #measure-table table.compare:has(.approval-total) td { padding: 8px 6px; }
+  #measure-table table.compare:has(.approval-total) th.num { white-space: normal; }
+  #measure-table table.compare:has(.approval-total) th.num .th-sort { text-align: right; }
+  #measure-table table.compare:has(.approval-total) th .hint { white-space: nowrap; }
+  #measure-table table.compare:has(.approval-total) td.design { min-width: 185px; }
+  #measure-table table.compare:has(.approval-total) .cell { min-width: 0; padding: 3px 7px; gap: 4px; }
+}
 @media (max-width: 760px) {
   #measure-table td[data-label]::before { white-space: normal; }
   #measure-table .cell { white-space: normal; overflow-wrap: anywhere; }
