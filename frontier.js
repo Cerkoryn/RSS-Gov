@@ -213,7 +213,8 @@ function frontier() {
     if (!p) return hideTip();
     const s = p.design;
     showTip(e, s ? [{ value: title(s, true) }, { label: pays(s) },
-      ...[a, b].map(q => ({ label: q.short + " " + measureValue(s, q, state.scenario) }))] : [{ value: T("Unpaid governance", "無報酬ガバナンス") }]);
+      ...[a, b].map(q => ({ label: q.short + " " + measureValue(s, q, state.scenario) })),
+      ...(s.fee ? [{ label: proposerPayout(s, state.scenario) }] : [])] : [{ value: T("Unpaid governance", "無報酬ガバナンス") }]);
   };
   svg.onpointerleave = hideTip;
   svg.onclick = e => { hideTip(); const p = nearest(e); if (p) choose(p); };
@@ -234,6 +235,7 @@ function inspectPoint(s, index, count) {
   h("h2", {}, host, s ? label : T("Unpaid governance", "無報酬ガバナンス"));
   if (grid?.[5]) h("p", { className: "small" }, host, T(`Delegators to the ${grid[5]} largest DReps receive no rewards.`, `上位${grid[5]}人のDRepへの委任者は報酬対象外です。`));
   h("p", { className: "small" }, host, s ? pays(s) + submissionDate(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : "") : T("Baseline: no governance rewards.", "基準ケース（ガバナンス報酬なし）"));
+  if (s?.fee) h("p", { className: "small" }, host, proposerPayout(s, state.scenario));
   if (s) scoreSummary(host, s);
   const list = h("dl", {}, host);
   for (const a of D.axes) {
@@ -248,12 +250,12 @@ function inspectPoint(s, index, count) {
     const cost = a.name === "annual_cost_ada";
     const dd = h("dd", {}, list);
     if (value == null) { dd.textContent = "–"; continue; }
-    if (cost) dd.textContent = num(value, [plot.x, plot.y].includes(a.name) ? 2 : 0) + " ADA";
+    if (cost) dd.textContent = num(value, value !== 0 && [plot.x, plot.y].includes(a.name) ? 2 : 0) + " ADA";
     else dd.textContent = fmt(a.name, value).replace(" pts", " pp");
     if (!cost && !a.exact && ci != null && Math.abs(value) > ci && Math.abs(value * a.factor) >= a.threshold) {
       dd.className = value > 0 ? "gain" : "loss";
     }
-    if (ci != null && !a.exact) {
+    if (ci != null && !a.exact && !(cost && ci === 0)) {
       dd.title = T("95% interval ± ", "95%区間 ± ") + (cost ? num(ci, 2) + " ADA" : num(ci * a.factor, a.digits + 1));
       if (cost) {
         h("span", { className: "ci" }, dd, "±" + (ci > 0 && ci < 0.5 ? "<1" : num(ci, 0)));
