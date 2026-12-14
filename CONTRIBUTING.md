@@ -23,8 +23,8 @@ Within about a quarter of an hour it is ranked on the results page with every ot
 design, whether or not it beats them, and posted on the issue. [Recent submissions](https://rssgov.xyz/#community)
 lists your public issue title and GitHub handle. Pending entries link to the issue.
 Once results are published, the title opens your best-ranked funding level and the
-fee or budget menu links to every variant. Each person can submit three
-proposals a day, and the repository takes twenty; beyond that a proposal waits for a
+fee or budget menu links to every variant. Each person can submit 20
+proposals a day, and the repository takes 100; beyond that a proposal waits for a
 maintainer.
 
 **As a file.** Download the YAML from the form, or write it by hand:
@@ -41,7 +41,11 @@ min_delegators: 50
 
 Then run `rss-gov submit your.yaml` (checks it and stores it in `results/proposals/`) and
 `rss-gov run` (simulates it at every budget, about a quarter of an hour). To have it
-published, open a proposal issue with the YAML.
+published, open a proposal issue with the YAML. Opening a proposal issue via CLI or API
+(e.g., `gh issue create`) without triage rights also runs automatically as long as the title
+starts with `Proposal:` or `Scheme proposal:` and the body includes a `### Rule` YAML block—the
+workflow adds the `proposal` label and starts the simulation without needing maintainer
+approval.
 
 **With an AI agent.** Copy the [agent brief](https://rssgov.xyz/propose.html#agent)
 or start with [program.md](program.md). For a frontier claim, compare all designs

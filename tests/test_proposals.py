@@ -1,5 +1,8 @@
 from dataclasses import replace
+import json
 from pathlib import Path
+import shutil
+import subprocess
 
 import pytest
 import yaml
@@ -92,6 +95,43 @@ def test_a_github_issue_body_becomes_a_submission():
             proposals.from_text(text)
 
 
+@pytest.mark.skipif(not shutil.which("jq") or not shutil.which("bash"), reason="needs bash and jq")
+def test_opened_issue_must_look_like_a_proposal_and_still_hits_the_limit(tmp_path):
+    workflow = yaml.safe_load((CONFIG.parent / ".github/workflows/proposal.yml").read_text())
+    steps = workflow["jobs"]["simulate"]["steps"]
+    check = next(s["run"] for s in steps if s.get("id") == "limit")
+    mock = """
+        ISSUE=38 ACTION=opened AUTOMATIC=true ASSOC=NONE PER_AUTHOR=20 PER_DAY=100
+        RUNNER_TEMP=$PWD GITHUB_OUTPUT=/dev/stdout
+        gh() {
+            case "$1 $2" in
+                "issue view") cat fixture.json ;;
+                "issue list") echo 21 ;;
+                *) echo "$@" ;;
+            esac
+        }
+    """
+
+    def opened(title, body):
+        issue = dict(title=title, body=body, state="OPEN", labels=[], author=dict(login="tester"))
+        (tmp_path / "fixture.json").write_text(json.dumps(issue))
+        return subprocess.check_output(
+            ["bash", "-eo", "pipefail", "-c", mock + check], cwd=tmp_path, text=True
+        )
+
+    assert not opened("Method review: test", ISSUE)
+    assert not opened("Proposal: test", ISSUE.replace("### Rule", "### Example"))
+    assert not opened("Proposal: test", ISSUE.replace("```yaml", "```json"))
+    for title, body in [
+        ("Proposal: test", ISSUE),
+        ("  SCHEME proposal: test", ISSUE.replace("yaml", "yml")),
+    ]:
+        out = opened(title, body)
+        assert "issue edit 38 --add-label proposal" in out
+        assert "workflow run pages.yml --ref main" in out
+        assert "issue comment 38" in out and "run=false" in out
+
+
 def test_accept_refuses_a_rule_that_is_already_listed(tmp_path):
     config = {**yaml.safe_load(CONFIG.read_text()), "results": str(tmp_path)}
     with pytest.raises(ValueError, match="already listed as proportional"):
@@ -171,6 +211,17 @@ def test_duplicate_detection_normalizes_inactive_controls(tmp_path, inactive):
 def test_fixed_pay_combinations_are_rejected_on_submission(field):
     with pytest.raises(ValueError, match=field):
         proposals.parse(dict(name="fixed", alpha=0, per_vote_ada=100, **{field: 0.5}))
+
+
+def test_a_power_pot_is_accepted_only_beside_a_pledge_soft_cap():
+    rule = proposals.from_text("### Rule\n\n```yml\npledge_leverage: 1\npower_share: 0.5\n```")
+    s, _ = proposals.parse(rule)
+    assert s.power_share == 0.5 and proposals.normalized(s).power_share == 0.5
+    with pytest.raises(ValueError, match="power_share"):
+        proposals.parse(dict(name="two", alpha=1, power_share=0.5))
+    with pytest.raises(ValueError, match="power_share"):
+        proposals.parse(rule | dict(equal_share=0.5))
+    assert proposals.parse(rule | dict(delegator_share=1))[0].power_share == 0.5
 
 
 @pytest.mark.parametrize("rank", [dict(k_exclude=2), dict(skip_share=0.5), dict(n_pay=2)])

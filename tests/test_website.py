@@ -148,12 +148,16 @@ def test_frontier_matches_pairwise_dominance_in_all_directions():
 
 
 def test_ballot_version_preserves_v1_and_fails_closed_on_schema_changes(monkeypatch):
-    settings = website.mechanisms.Scheme(name="proportional_1m", budget_ada=1e6, alpha=1).to_dict()
+    scheme = website.mechanisms.Scheme(name="proportional_1m", budget_ada=1e6, alpha=1)
+    settings = scheme.to_dict()
     original = "proportional_1m@ca8bbcada7e3fc827fc6f767d9bb99fc"
+    assert website._vote_id(scheme) == original
     assert website._ballot_id(settings) == original
     assert website._ballot_id(settings | {"redistribute_cap": False}) == original
     with pytest.raises(ValueError):
         website._ballot_id(settings | {"redistribute_cap": True})
+    with pytest.raises(ValueError):
+        website._ballot_id(settings | {"power_share": 0.5})
     assert website._ballot_id(settings | {"redistribute_cap": True}, version=2) != original
     for change in (dict(budget_ada=2e6), dict(fee_ada=1), dict(alpha=0.5)):
         assert website._ballot_id(settings | change) != original
@@ -168,6 +172,36 @@ def test_ballot_version_preserves_v1_and_fails_closed_on_schema_changes(monkeypa
     del settings["alpha"]
     with pytest.raises(ValueError):
         website._ballot_id(settings)
+
+
+def test_v2_ballot_is_frozen_and_power_share_uses_v3():
+    scheme = website.mechanisms.Scheme(
+        name="issue_29_1m",
+        budget_ada=1e6,
+        fee_ada=False,
+        n_pay=100,
+        max_award_share=0.05,
+        redistribute_cap=True,
+        delegator_share=0.5,
+        delegator_mode="per_drep",
+        delegator_k_exclude=20,
+        pledge_leverage=1.0,
+    )
+    original = "issue_29_1m@0e945cd664c3a3b82e5c036a1a748ad6"
+    assert website._vote_id(scheme) == original
+    settings = scheme.to_dict()
+    del settings["power_share"]
+    assert website._ballot_id(settings, version=2) == original
+    with pytest.raises(ValueError):
+        website._ballot_id(settings | {"new_option": 0}, version=2)
+    for redistribute in (False, True):
+        mixed = website.mechanisms.replace(scheme, redistribute_cap=redistribute, power_share=0.5)
+        with pytest.raises(ValueError):
+            website._ballot_id(mixed.to_dict(), version=2)
+        assert website._vote_id(mixed) == website._ballot_id(mixed.to_dict(), version=3)
+    del settings["redistribute_cap"]
+    with pytest.raises(ValueError):
+        website._ballot_id(settings, version=2)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")

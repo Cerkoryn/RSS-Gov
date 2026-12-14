@@ -30,18 +30,33 @@ function h(tag, props, host, text) {
   if (e.id) nodes.set('#' + e.id, e);
   host.appendChild(e); return e;
 }
-const defaults = {alpha:1};
+const defaults = {alpha:1, basis:'power', power_share:0, pledge_leverage:0, equal_share:0};
+const fields = Object.keys(defaults).map(name =>
+  ({name, kind:name === 'basis' ? 'choice' : 'share', min:0, max:1}));
 const ctx = vm.createContext({
-  D: {form:{defaults,fields:[{name:'alpha',kind:'share',min:0,max:1}]},
+  D: {form:{defaults,fields},
       meta:{repository:'https://github.com/example/research'},
       designs:[{rule:'existing',scheme:defaults}]},
   JA: JAPANESE ? {fields:{},fixedPayError:()=>null} : null,
   T: (en,ja) => JAPANESE ? ja : en,
   document:{querySelector:()=>null}, window:{}, $, h,
-  Checks:{normalized:p=>p, fixedPayError:()=>null},
+  Checks:require(WEB + '/checks.js'),
   setting:(_,v)=>v, URLSearchParams, navigator:{},
 });
 vm.runInContext(fs.readFileSync(WEB + '/propose.js','utf8').replace(/start\(\);\s*$/, ''),ctx);
+const mixed = {...defaults, pledge_leverage:1, power_share:0.5};
+assert.equal(ctx.invalid(mixed), null);
+assert.equal(ctx.invalid({...defaults, equal_share:1}), null);
+for (const equal_share of [0.5 - 5e-10, 0.5, 0.6])
+  assert.match(ctx.invalid({...mixed, equal_share}), JAPANESE ? /100%未満/ : /less than 100%/);
+for (const delegator_mode of ['flat','per_drep'])
+  assert(ctx.invalid({...mixed, delegator_mode, delegator_share:1}));
+assert.equal(ctx.invalid({...mixed, delegator_mode:'passthrough', delegator_share:1}), null);
+vm.runInContext('values.power_share = 0.5',ctx);
+assert.equal(ctx.payload().power_share,0);
+vm.runInContext('values.pledge_leverage = 1',ctx);
+assert(ctx.yaml(ctx.payload()).includes('power_share: 0.5'));
+vm.runInContext('values.pledge_leverage = values.power_share = 0',ctx);
 vm.runInContext('actions()',ctx);
 const submit = $('#submit-proposal');
 assert(submit.href.startsWith('https://github.com/example/research/issues/new?'));

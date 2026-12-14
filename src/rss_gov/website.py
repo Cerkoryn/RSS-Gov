@@ -150,9 +150,9 @@ def _sources(config, design):
     return [dict(title=table[k][0], url=table[k][1]) for k in dict.fromkeys(keys) if k in table]
 
 
-# V1 hashes the original *resolved* settings, including name and funding.
+# Freeze each ballot's resolved settings, including name and funding.
 # Never infer neutral values from new defaults. Register only additions that
-# provably leave the V1 rule unchanged at that value. A changed interpretation
+# provably leave earlier rules unchanged at that value. A changed interpretation
 # of an existing rule must use a new version, even with identical settings.
 _BALLOT_V1 = frozenset(
     """name budget_ada fee_ada alpha cap_ada k_exclude skip_share top_weight n_pay
@@ -161,19 +161,25 @@ _BALLOT_V1 = frozenset(
     delegator_share delegator_mode delegator_alpha delegator_k_exclude
     delegator_yield_cap pledge_leverage hard_cap pledge_rate pledge_hold_epochs""".split()
 )
-_BALLOT_NEUTRAL = {"redistribute_cap": False}
+_BALLOT_V2 = _BALLOT_V1 | {"redistribute_cap"}
+_BALLOT_NEUTRAL = {"redistribute_cap": False, "power_share": 0.0}
+
+
+def _vote_id(s):
+    version = 3 if s.power_share > 0 else 2 if s.redistribute_cap else 1
+    return _ballot_id(s.to_dict(), version=version)
 
 
 def _ballot_id(settings, *, version=1):
-    if version == 1:
-        extra = settings.keys() - _BALLOT_V1
-        if not _BALLOT_V1 <= settings.keys() or any(
+    if version in (1, 2):
+        fields = _BALLOT_V1 if version == 1 else _BALLOT_V2
+        extra = settings.keys() - fields
+        if not fields <= settings.keys() or any(
             k not in _BALLOT_NEUTRAL or settings[k] != _BALLOT_NEUTRAL[k] for k in extra
         ):
             raise ValueError("Review changed ballot fields and assign a new version")
-        payload = {k: settings[k] for k in _BALLOT_V1}
-    else:
-        payload = {"version": version, "settings": settings}
+        settings = {k: settings[k] for k in fields}
+    payload = settings if version == 1 else {"version": version, "settings": settings}
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     return f"{settings['name']}@{digest[:32]}"
 
@@ -236,7 +242,7 @@ def build(study):
         # A different rule or funding level must never inherit an old approval.
         entry = dict(
             name=d.name,
-            voteId=_ballot_id(s.to_dict(), version=2 if s.redistribute_cap else 1),
+            voteId=_vote_id(s),
             rule=d.rule,
             kind=d.kind,
             idea=d.idea,

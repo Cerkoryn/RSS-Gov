@@ -189,6 +189,12 @@ none, one offering 10 points 6.4 times and one offering 50 points 25 times. When
 a fixed award with its delegators, each newcomer lowers the yield for the next, so movers are
 taken in small batches and the yields are updated in between.
 
+In frozen R23.1, the reference yield that makes accounts more likely to move is the average
+yield among *paying* DReps only, weighted by their own voting power. For rules that pay
+delegators through a narrow set of small DReps, this can overstate how much ADA leaves
+always-abstain even when most movers land on non-paying DReps; check the
+`central_abstainers_stay` stress test for sensitivity.
+
 Delegators do not react to what a DRep itself is paid, except through the reach the DRep
 buys with it.
 
@@ -331,9 +337,11 @@ ADA a DRep adds counts as its pledge from then on and joins its voting power, so
 votes. The model treats it as new ADA brought into governance, not taken from another
 DRep, and it leaves with the DRep if the DRep retires.
 
-A minimum pledge does not trigger top-ups: a DRep below it is taken to stay below it. A
-real DRep close to the minimum might add the rest, so the model understates how many
-would qualify.
+Under frozen R23.1, a minimum pledge (`min_pledge_ada`) triggers top-ups only when the rule
+also has a pledge soft cap (`pledge_leverage` > 0): a DRep below the minimum tops up over it
+whenever its single-epoch top-up step covers the shortfall and clears the return hurdle
+(within its wealth limit). Smaller DReps whose one-epoch step falls short, and rules with
+`min_pledge_ada` but no `pledge_leverage`, do not trigger top-ups.
 
 ### How the five measures are taken
 
@@ -523,7 +531,13 @@ rate, so every vote earns the same increment.
   `min_paid` raises the floor above the number skipped.
 
 The weights split the DReps' pot. `equal_share` splits that fraction of it by vote rate
-alone, and the rest by the full weight. Two settings stop the pot being spent in full;
+alone, and the rest by the full weight. Beside a pledge soft cap (`pledge_leverage` > 0, no
+hard cap, `alpha` > 0, `basis: power`), `power_share` splits that fraction of the DReps' pot
+by voting power (still subject to `cap_ada`, `alpha` and vote rate) without the pledge soft
+cap, leaving a positive remainder (`equal_share + power_share < 1`) split by pledge: two pots
+in one rule, one for voting and reach and one for skin in the game. A DRep adds pledge for
+the extra award from the pledge pot (though a minimum pledge or `pledge_rate` can still
+motivate top-ups across both pots). Two settings stop the pot being spent in full;
 the unspent ADA is never paid:
 
 - `per_vote_ada` pays a fixed amount per vote instead of a share. Votes are the vote rate
@@ -872,7 +886,7 @@ on. With every channel at zero, paying changes nothing (the tests check this).
 | Channel | What it does | Trade-off it drives |
 |---|---|---|
 | `drep_response` | A DRep's log-odds of voting rise by `response × log(1 + average award per vote at full activity / vote cost)`, and its stopping probability falls by the inverse odds multiplier. The same strength scales rationale publishing and new registrations. | Participation |
-| `delegator_response` | A mover's log-weight for a DRep rises by `response` per point of annual yield; accounts earning less than a typical paying DRep offers become more likely to move. Yield falls as delegation arrives. | Mobilising idle ADA; where it goes |
+| `delegator_response` | A mover's log-weight for a DRep rises by `response` per point of annual yield; accounts earning less than the reference yield—in frozen R23.1, the average yield among *paying* DReps only, weighted by their own voting power—become more likely to move. Yield falls as delegation arrives. For rules that pay delegators through a narrow set of small DReps, this paying-only reference can overstate ADA leaving always-abstain even when most movers land on non-paying DReps (check `central_abstainers_stay`). | Mobilising idle ADA; where it goes |
 | `reinvest_response` | A DRep's pull on movers is multiplied by `(1 + award / upkeep)^response`: awards pay for reach. Under a power-proportional rule this adds about `response` to the exponent with which movers already favour large DReps. | Concentration under proportional pay |
 | `pledge_response` | Under a rule that ties rewards or voting power to pledge, a DRep closes this share of its missing pledge over the programme. Under a pledge soft cap, only the pledge that would count for rewards is missing (no more than any cap on counted power allows), and a DRep adds each part only while the extra award it brings is at least `pledge_min_return` a year on that ADA. Under a pledge hard cap a DRep adds it to keep its voting power, whatever it earns. Either way its pledge grows to at most `pledge_wealth_multiple` times its holdings (the ADA in its linked accounts, or `untraced_wealth_share` of its voting power if more), a bound on what it could buy, and the ADA it adds joins its voting power. Under a soft cap it takes added pledge back at the same pace once it earns less than that return. | Skin in the game |
 
@@ -972,8 +986,11 @@ dominates.
 A DRep reacts to the average award per vote at full activity at its current size. It does not campaign
 for delegation to reach a threshold. Rules that pay only above a size (`threshold_k`,
 top-m) are therefore judged without the climb they are meant to cause, beyond what movers
-already give DReps that vote more. Nor does it add pledge to reach a minimum pledge: DReps add
-pledge only where counted voting power grows with it.
+already give DReps that vote more. For a minimum pledge (`min_pledge_ada`), frozen R23.1
+triggers top-ups only when the rule also has a pledge soft cap (`pledge_leverage` > 0) and a
+DRep's single-epoch top-up step covers the shortfall and clears the return hurdle within its
+wealth limit; smaller DReps whose one-epoch step falls short, and rules with `min_pledge_ada`
+but no `pledge_leverage`, do not top up to cross the minimum.
 
 ## Comparing designs fairly (`experiment.py`)
 

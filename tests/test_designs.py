@@ -101,6 +101,16 @@ def test_sentence():
         "up to each DRep's pledge. 80% goes to their delegators, split across the paid DReps "
         "the same way, but not through the 70 largest."
     )
+    two_pots = by["power_plus_pledge_2m"]
+    assert designs.sentence(two_pots) == (
+        "Pays 2M ADA a year. DReps that voted on at least 70% of recent actions qualify. "
+        "The 30 largest DReps are not paid. All of it goes to DReps, 50% of it split by voting "
+        "power and the rest by voting power counted up to each DRep's pledge."
+    )
+    three_pots = mechanisms.replace(two_pots, equal_share=0.25, power_share=0.25)
+    assert "25% of it split equally, 25% by voting power and the rest by" in (
+        designs.sentence(three_pots)
+    )
     assert designs.sentence(mechanisms.Scheme()) == "Pays nothing."
 
 
@@ -111,6 +121,14 @@ RULES = [
     dict(alpha=0.0, k_exclude=2, n_pay=15, roll_down=True, per_vote_ada=3.0),
     dict(alpha=0.5, equal_share=0.3, min_share=0.002, max_award_share=0.05),
     dict(alpha=1.0, fee_ada=10_000.0, max_award_share=0.05, redistribute_cap=True),
+    dict(alpha=0.5, pledge_leverage=2.0, cap_ada=3e6, equal_share=0.2, power_share=0.3),
+    dict(
+        alpha=1.0,
+        pledge_leverage=1.0,
+        power_share=0.5,
+        delegator_share=0.4,
+        delegator_mode="per_drep",
+    ),
     dict(alpha=0.75, basis="delegators", delegator_share=0.4, rationale_bonus=1.0),
     dict(alpha=0.5, fee_ada=20_000.0, max_award_share=0.05),
     dict(alpha=1.0, n_pay=30, pledge_leverage=2.0, pledge_rate=0.1, pledge_hold_epochs=18),
@@ -135,3 +153,21 @@ def test_browser_sentence_matches_python(tmp_path):
     out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
     for scheme, words in zip(schemes, out):
         assert words == designs.sentence(scheme, "over 36 epochs"), scheme.name
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_japanese_power_and_pledge_sentence():
+    script = """
+        global.window = {};
+        require(process.argv[1]);
+        const ja = window.RSS_JA;
+        const s = {budget_ada: 1e6, basis: "power", alpha: 1, pledge_leverage: 1, power_share: 0.5};
+        console.log(ja.ideas.power_plus_pledge, ja.sentence(s));
+        console.log(ja.sentence({...s, equal_share: 0.2, delegator_share: 0.5,
+            delegator_mode: "per_drep", delegator_alpha: 1}));
+    """
+    out = subprocess.check_output(["node", "-e", script, website.WEB / "ja.js"], text=True)
+    assert "半分を投票力に比例、半分をプレッジに比例配分" in out
+    assert "50%を投票力に比例して、残りを投票力（自己プレッジと同額までを上限に計算）" in out
+    assert "20%を均等に、50%を投票力に比例して" in out
+    assert "DRep枠と同じ方式で" not in out

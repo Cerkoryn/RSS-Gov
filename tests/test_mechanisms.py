@@ -337,6 +337,44 @@ def test_equal_share_blends_equal_and_power_parts():
     assert award == pytest.approx(want)
 
 
+def test_power_share_keeps_the_ada_cap_and_only_the_pledge_pot_rewards_more_pledge():
+    r = make_round()
+    r.pledge[1] = 0  # still earns from voting power
+    pledge = m.Scheme(pledge_leverage=1, cap_ada=30e6)
+    s = m.replace(pledge, equal_share=0.2, power_share=0.3)
+    votes = r.activity
+    power = np.minimum(r.power, 30e6) * votes
+    backed = r.pledge * votes
+    want = 20 * votes / votes.sum() + 30 * power / power.sum() + 50 * backed / backed.sum()
+    assert m.allocate(s, r, 100)[0] == pytest.approx(want)
+    assert m.weights(s, r) == pytest.approx(backed)
+    extra = np.full(len(votes), 1e6)
+    gain = m.pledge_gain(pledge, r, 100, extra)
+    assert (gain[:3] > 0).all()
+    assert m.pledge_gain(s, r, 100, extra) == pytest.approx(0.5 * gain)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(pledge_leverage=0),
+        dict(hard_cap=True),
+        dict(alpha=0),
+        dict(basis="delegators"),
+        dict(power_share=-0.1),
+        dict(power_share=1),
+        dict(equal_share=0.6),
+        dict(equal_share=0.5),
+        dict(equal_share=0.5 - 5e-10),
+        dict(delegator_share=1, delegator_mode="flat"),
+        dict(delegator_share=1 - 5e-10, delegator_mode="per_drep"),
+    ],
+)
+def test_power_share_needs_distinct_power_and_pledge_pots(change):
+    with pytest.raises(ValueError, match="power_share"):
+        m.Scheme(**(dict(pledge_leverage=1, power_share=0.5) | change))
+
+
 def test_delegator_basis_weighs_by_delegator_count():
     r = make_round()
     award, _ = m.allocate(m.Scheme(budget_ada=1, alpha=1, basis="delegators"), r, 100)

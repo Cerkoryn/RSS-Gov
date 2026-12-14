@@ -68,6 +68,7 @@ window.RSS_JA = (() => {
     pledge_held: "3か月保有したプレッジのみ有効",
     pledge_soft_cap: "プレッジに比例（L=1・最低投票率なし）",
     pot_grows_with_pledge: "投票したプレッジ総額に応じて報酬枠を拡大",
+    power_plus_pledge: "半分を投票力に比例、半分をプレッジに比例配分",
     proportional: "投票力に比例（最低投票率なし）",
     proposer_fee: "予算ではなく提案者手数料からDRepへ配分（ハードフォーク要）",
     proposer_fee_delegators: "提案者手数料からDRepと委任者へ配分（ハードフォーク要）",
@@ -248,6 +249,11 @@ window.RSS_JA = (() => {
       label: "DRep枠のうち均等配分する割合",
       help: "この割合は規模にかかわらず投票率のみで分け、残りを上のルールで配分します。50%と投票力比例の組み合わせはハイブリッド型になります。1票定額報酬とは併用できません。",
     },
+    power_share: {
+      short: "投票力比例の割合",
+      label: "DRep枠のうち、プレッジ上限を適用せず投票力で配分する割合",
+      help: "この部分はプレッジのソフトキャップを適用せず、残りには適用します。プレッジレバレッジと投票力の指数はともに0より大きく、ハードキャップは無効にします。均等配分の割合との合計は100%未満にしてください。全額を委任者に支払う場合は「DRep報酬に連動」を選びます。",
+    },
     per_vote_ada: {
       short: "1票あたり定額",
       label: "1票あたりの固定報酬（0で予算全額を配分）",
@@ -276,7 +282,7 @@ window.RSS_JA = (() => {
     min_pledge_ada: {
       short: "最低プレッジ額",
       label: "対象になるための最低プレッジ額（ADA）",
-      help: "プレッジがこの額未満のDRepとその委任者は対象外になります。ダミーDRepを作るたびにこの額の自己ADAが必要になります。口座申告が必要です。",
+      help: "プレッジがこの額未満のDRepとその委任者は対象外になります。ダミーDRepを作るたびにこの額の自己ADAが必要になります。口座申告が必要です。R23.1ではソフトキャップを併用すると、最低額未満のDRepでも1エポック分の追加で最低額に達することがあります。プレッジレバレッジが0なら追加しません。",
     },
     pledge_rate: {
       short: "プレッジ連動の報酬枠",
@@ -319,11 +325,11 @@ window.RSS_JA = (() => {
   const wPct = (x) => g6(Math.round(x * 10000) / 100) + "%";
   const capped = (v) => v !== null && v !== undefined && Number.isFinite(v);
 
-  function jaSize(s) {
+  function jaSize(s, pledge = true) {
     let what = s.basis === "delegators" ? "委任者数" : "投票力";
     if (s.basis === "power") {
       const limits = [];
-      if (s.pledge_leverage) limits.push(s.pledge_leverage === 1 ? "自己プレッジと同額まで" : `自己プレッジの${g6(s.pledge_leverage)}倍まで`);
+      if (s.pledge_leverage && pledge) limits.push(s.pledge_leverage === 1 ? "自己プレッジと同額まで" : `自己プレッジの${g6(s.pledge_leverage)}倍まで`);
       if (capped(s.cap_ada)) limits.push(`${jaAda(s.cap_ada)}まで`);
       if (limits.length) what += `（${limits.join("、かつ")}を上限に計算）`;
     }
@@ -367,7 +373,9 @@ window.RSS_JA = (() => {
 
     const reps = s.delegator_share ? `報酬の${wPct(1 - s.delegator_share)}をDRepへ` : "報酬の全額をDRepへ";
     let how = jaBy(s.alpha, jaSize(s)) + "配分します";
-    if (s.equal_share) how = `${wPct(s.equal_share)}を均等に、残りを${jaBy(s.alpha, jaSize(s))}配分します`;
+    const pots = s.equal_share ? [`${wPct(s.equal_share)}を均等に`] : [];
+    if (s.power_share) pots.push(`${wPct(s.power_share)}を${jaBy(s.alpha, jaSize(s, false))}`);
+    if (pots.length) how = `${pots.join("、")}、残りを${jaBy(s.alpha, jaSize(s))}配分します`;
     const extras = [];
     if (s.rationale_bonus) extras.push(`根拠公開付きの投票は${g6(1 + s.rationale_bonus)}倍に評価`);
     if (s.per_vote_ada) extras.push(`1票あたり上限${jaAda(s.per_vote_ada)}`);
@@ -378,7 +386,7 @@ window.RSS_JA = (() => {
       let dHow;
       if (s.delegator_mode === "flat") dHow = "対象DRep全体で一律の利回りとなるよう";
       else if (s.delegator_mode === "passthrough") dHow = "各対象DRepの報酬額に比例させて";
-      else if (s.delegator_alpha === s.alpha && s.basis === "power" && !s.equal_share) dHow = "DRep枠と同じ方式で";
+      else if (s.delegator_alpha === s.alpha && s.basis === "power" && !s.equal_share && !s.power_share) dHow = "DRep枠と同じ方式で";
       else dHow = jaBy(s.delegator_alpha, jaSize({ ...s, basis: "power" }));
       let line = `残りの${wPct(s.delegator_share)}は対象DRepの委任者へ${dHow}配分します`;
       if (s.delegator_k_exclude) line += `（ただし上位${s.delegator_k_exclude}人のDRepの委任者は対象外）`;

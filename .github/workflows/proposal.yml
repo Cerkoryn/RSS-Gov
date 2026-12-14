@@ -1,7 +1,7 @@
 # Simulate a community proposal on GitHub's runners and publish it, with no human step.
 #
-# A proposal arrives as an issue labelled `proposal` (the issue form adds the label, usually
-# from the site's "Submit on GitHub" button). The label starts this workflow: it checks the
+# The issue form adds the proposal label. For CLI and API submissions we recognise
+# the proposal title and fenced Rule section and add the label here. This workflow checks the
 # rule, runs `rss-gov run` (which simulates only the new rule, at every budget, on the same
 # runs as every other design) and `rss-gov report` (which writes the site too), commits the result to main, has the site
 # republished and comments on the issue. Any proposal can be undone by reverting its commit.
@@ -20,7 +20,7 @@ name: Simulate a proposal
 
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
   workflow_dispatch:
     inputs:
       issue:
@@ -49,44 +49,54 @@ jobs:
   simulate:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (contains(fromJSON('["proposal", "approved"]'), github.event.label.name) &&
+      (github.event.action == 'opened' && !contains(github.event.issue.labels.*.name, 'proposal')) ||
+      (github.event.action == 'labeled' &&
+       contains(fromJSON('["proposal", "approved"]'), github.event.label.name) &&
        contains(github.event.issue.labels.*.name, 'proposal'))
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number || inputs.issue }}
-      LABEL: ${{ github.event.label.name }}
+      ACTION: ${{ github.event.action }}
+      AUTOMATIC: ${{ github.event_name == 'issues' && github.event.label.name != 'approved' }}
       ASSOC: ${{ github.event.issue.author_association }}
       PER_AUTHOR: 20
       PER_DAY: 100
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-
-      - name: Install
+      - name: Recognise proposals and check the daily limits
+        id: limit
+        env:
+          GH_REPO: ${{ github.repository }}
         run: |
           [[ $ISSUE =~ ^[0-9]+$ ]] || { echo "not an issue number: $ISSUE" >&2; exit 1; }
-          uv sync --frozen
-
-      - name: Check the daily limits
-        id: limit
-        run: |
-          gh issue view "$ISSUE" --json body,author,labels,state > "$RUNNER_TEMP/issue.json"
+          gh issue view "$ISSUE" --json title,body,author,labels,state > "$RUNNER_TEMP/issue.json"
+          if [[ $ACTION == opened ]]; then
+            # A label added since opening has its own event. Check the same text we submit.
+            jq -e '
+              all(.labels[]; .name != "proposal") and
+              (.title | test("^\\s*(scheme )?proposal:"; "i")) and
+              (.body // "" |
+                test("(^|\n)###[ \t]+Rule[ \t]*\r?\n") and
+                test("(^|\n)```ya?ml[ \t]*\r?\n.*?\n```[ \t]*\r?(\n|$)"; "m"))
+            ' "$RUNNER_TEMP/issue.json" > /dev/null || exit 0
+          fi
           jq -r .body "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/issue.md"
           author=$(jq -r .author.login "$RUNNER_TEMP/issue.json")
           state=$(jq -r .state "$RUNNER_TEMP/issue.json")
           echo "author=$author" >> "$GITHUB_OUTPUT"
-          if [[ $LABEL == proposal && $state != OPEN ]]; then
+          if [[ $AUTOMATIC == true && $state != OPEN ]]; then
             echo "Issue #$ISSUE is already $state; skipping."
             echo "run=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if [[ $ACTION == opened ]]; then
+            # Bot labels do not trigger another proposal run or a Pages update.
+            gh issue edit "$ISSUE" --add-label proposal
+            gh workflow run pages.yml --ref main
+          fi
           # Maintainers, an `approved` label, or a run by hand are never limited.
-          if [[ $LABEL == proposal && ! $ASSOC =~ ^(OWNER|MEMBER|COLLABORATOR)$ ]]; then
+          if [[ $AUTOMATIC == true && ! $ASSOC =~ ^(OWNER|MEMBER|COLLABORATOR)$ ]]; then
             since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             count() { gh issue list --label proposal --state all -L 200 --search "created:>$since" "$@" --json number --jq length; }
             mine=$(count --author "$author")
@@ -98,6 +108,18 @@ jobs:
             fi
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.limit.outputs.run == 'true'
+        with:
+          ref: main
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: steps.limit.outputs.run == 'true'
+
+      - name: Install
+        if: steps.limit.outputs.run == 'true'
+        run: uv sync --frozen
 
       - name: Simulate and commit the result
         id: proposal
@@ -212,7 +234,9 @@ jobs:
           gh issue close "$ISSUE" --reason completed
 
       - name: Report a failure
-        if: failure()
+        if: failure() && (github.event.action != 'opened' || steps.limit.outputs.author)
+        env:
+          GH_REPO: ${{ github.repository }}
         run: |
           {
             echo "The simulation did not finish."

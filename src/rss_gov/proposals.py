@@ -244,6 +244,20 @@ FIELDS = [
         "fixed pay per vote.",
     ),
     dict(
+        name="power_share",
+        short="Split by voting power",
+        group="How the money is split",
+        kind="share",
+        min=0,
+        max=1,
+        step=0.05,
+        label="Share of the DReps' money split by voting power without the pledge soft cap",
+        help="The rest keeps the pledge soft cap. Set pledge leverage and the exponent on "
+        "voting power above zero and leave the hard cap off. "
+        "This share and the equal share must total less than 100%. If all pay goes to "
+        "delegators, choose “Share the DRep's award”.",
+    ),
+    dict(
         name="per_vote_ada",
         short="Pay per vote",
         group="How the money is split",
@@ -316,7 +330,8 @@ FIELDS = [
         label="Minimum pledge to be paid",
         help="DReps with less pledge than this are not paid, nor are their delegators. Every "
         "extra (fake) DRep then needs this much of its owner's own ADA. Needs DReps to declare "
-        "their accounts.",
+        "their accounts. In R23.1, DReps below the minimum can reach it with a pledge soft cap "
+        "and a large enough top-up in one epoch. Without pledge leverage, they never top up.",
     ),
     dict(
         name="pledge_rate",
