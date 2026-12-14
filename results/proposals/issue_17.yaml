@@ -1,0 +1,36 @@
+- name: issue_17
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.05
+  delegator_share: 0.5
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Variant of #8 capping any single DRep at 5% of the DRep pot (max_award_share:
+    0.05) without excluding any top-100 DRep, preventing the 3 highest-pledge DReps
+    from taking 47% of the pot and dominating outreach (excess stays unspent).'
+  author: Cerkoryn
+  submitted: '2026-12-14T14:13:14Z'
+  source: 'issue #17'
