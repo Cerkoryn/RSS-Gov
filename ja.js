@@ -256,7 +256,12 @@ window.RSS_JA = (() => {
     max_award_share: {
       short: "1人あたり上限シェア",
       label: "1人のDRepが受け取れる最大シェア（0で上限なし）",
-      help: "DRep枠のうち1人が受け取れる割合の上限です。上限を超えた分は他者に回さず未支出として残します。",
+      help: "DRep枠のうち1人が受け取れる割合の上限です。既定では上限超過分は未支出として残しますが、下の再配分を有効にすると他の対象DRepへ回せます。",
+    },
+    redistribute_cap: {
+      short: "上限超過分の再配分",
+      label: "1人あたり上限を超えた分を他の対象DRepへ配分する",
+      help: "無効の場合は上限超過分が未支出のまま残ります。有効にすると、上限に達していない他の対象DRepへ元の配分比に応じて再配分し、対象DRepが十分いれば枠を全額支給します。1人あたり上限シェアが0より大きく、1票定額報酬が無効のときのみ使えます。",
     },
     cap_ada: {
       short: "計算投票力の上限",
@@ -366,7 +371,7 @@ window.RSS_JA = (() => {
     const extras = [];
     if (s.rationale_bonus) extras.push(`根拠公開付きの投票は${g6(1 + s.rationale_bonus)}倍に評価`);
     if (s.per_vote_ada) extras.push(`1票あたり上限${jaAda(s.per_vote_ada)}`);
-    if (s.max_award_share) extras.push(`1人あたり上限はDRep枠の${wPct(s.max_award_share)}`);
+    if (s.max_award_share) extras.push(`1人あたり上限はDRep枠の${wPct(s.max_award_share)}${s.redistribute_cap ? "（超過分は他の対象DRepへ再配分）" : ""}`);
     out.push(`${reps}${how}${extras.length ? `（${extras.join("、")}）` : ""}。`);
 
     if (s.delegator_share) {
@@ -406,6 +411,7 @@ window.RSS_JA = (() => {
     if (s.alpha !== 0 || s.delegator_share) return "1票あたり定額報酬は全DRep一律のため、投票力への比例度（α）と委任者への配分比率を0にしてください。";
     if (s.equal_share) return "1票あたり定額報酬では、均等配分枠を0にしてください。";
     if (s.rationale_bonus) return "1票あたり定額報酬では、根拠公開ボーナスを0にしてください。";
+    if (s.redistribute_cap) return "1票あたり定額報酬では、上限超過分の再配分を無効にしてください。";
     return null;
   }
 
