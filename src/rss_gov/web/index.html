@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Researching governance incentives · RSS-Gov</title>
-<meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, cost and Sybil risk.">
+<meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, Treasury cost and Sybil risk.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -57,8 +57,9 @@
           <p>Each dot is a reward rule at one budget or fee. The diamond is unpaid governance. Select a dot to inspect all five measures, or use the arrows to step along the frontier.</p>
           <p>A design sits on the frontier when no other option beats it on one measure without doing worse on the other. Filters recalculate the frontier. Lines connect tested designs only.</p>
           <p>The ± ranges reflect simulation noise only. Because DReps have not been paid historically, how they respond to rewards is assumed rather than measured. <a href="methods.html#reading-the-frontier">How we compare designs</a></p>
-          <p class="axis-limit"><strong>Only X and Y set this line.</strong> A design on it can still score poorly overall. <span id="cost-note" hidden>Tiny delivery costs can also shift it.</span></p>
+          <p class="axis-limit"><strong>Only X and Y set this line.</strong> A design on it can still score poorly overall. Small delivery costs can shift the line for Treasury-funded designs.</p>
         </div>
+        <p class="small axis-limit" id="cost-note" hidden>Proposers fund the reward pot in fee designs, so direct Treasury cost is zero. Fees can deter proposals. See design details.</p>
         <div id="scatter"></div>
         <div class="plot-key">
           <span><i class="key-line"></i>Frontier <b id="edge-count"></b></span>
@@ -86,7 +87,7 @@
       <div id="progress"></div>
     </div>
     <div id="view-rank" hidden>
-      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a penalty for Sybil risk. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
+      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury cost and a Sybil penalty on total payouts. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
       <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs. Filters only hide rows.</p>
       <div class="lead-grid">
         <div>

@@ -56,7 +56,7 @@ const RSS = {designs:[a,b], axes, form:{defaults:{}},
   baseline:{participation:.2,tau67:20,backing:.0079},
   meta:{epochs:73, epochs_per_year:73, scenarios:['low','central','high'], check_seeds:10,
     scenario_seeds:{central:100},channels},
-  ranking:{treasury:1, value:[1e8,1.25e6,4.5e8], gains:axes.slice(0,3).map(a=>a.name),
+  ranking:{value:[1e8,1.25e6,4.5e8], gains:axes.slice(0,3).map(a=>a.name),
     sybil_loss:0, designs:Object.fromEntries([a,b].map(s=>[s.name,{
       m:[s.results.low.d,s.results.central.d,s.results.central.d],t:1,s:0}]))},
 };
@@ -80,6 +80,17 @@ state.rank.pos[0] = 1;
 assert(Math.abs(restsOn(s).all + 1.8e6) < 1e-7);
 state.rank.pos[0] = 0;
 s.fee = 100;
+NET.designs.A.t = 0;
+NET.designs.A.s = 0.2;
+s.results.central.payout = 1e5;
+s.results.central.payoutCi = 1234;
+s.results.central.c[3] = 0;
+const feeNote = effect(s, 'annual_cost_ada');
+assert(feeNote.includes('0 ADA') && feeNote.includes('100,000 ± 1,234 ADA'));
+assert(feeNote.includes(JA ? '提案者負担' : 'paid by proposers'));
+assert(feeNote.includes(JA ? 'トレジャリー支出' : 'Treasury'));
+NET.designs.A.t = 1;
+NET.designs.A.s = 0;
 assert(restsOn(s).caveat.includes(JA ? '提案抑止' : 'deterrence'));
 assert(restsOn(s).caveat.includes(JA ? '比較はない' : 'unavailable'));
 s.fee = 0;

@@ -94,7 +94,19 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
     fee = [d for d in data["designs"] if d["fee"]]
+    assert "treasury" not in data["ranking"]
     assert len(fee) == fees
+    assert data["axes"][3]["short"] == "Treasury cost"
+    for d in fee:
+        result = d["results"]["central"]
+        assert result["d"][3] == result["c"][3] == 0
+        assert d["marks"]["annual_cost_ada"] == ""
+        ranked = data["ranking"]["designs"][d["name"]]
+        assert ranked["t"] == 0
+        raw = runs[(runs.scheme == d["name"]) & (runs.scenario == "central")].annual_cost_ada
+        assert ranked["m"][1][3] == pytest.approx(raw.mean(), rel=1e-5)
+        assert result["payout"] == pytest.approx(raw.mean(), rel=1e-5)
+        assert result["payoutCi"] == pytest.approx(1.96 * raw.sem(), rel=1e-5)
     assert all(d["fork"] for d in fee)
     assert all(
         "methods.html#paying-from-a-proposer-fee" in [r["url"] for r in d["refs"]] for d in fee
@@ -111,7 +123,7 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     text = report.write(study).read_text()
     assert "## Ranking by net benefit" in text and "## Every idea at every budget" in text
 
-    # the report's tables by scenario use the ranking's own score, the treasury's weight too
+    # the report's tables by scenario use the ranking's own score, including the split penalty on fee payouts
     runs = runs.fillna(0.3)  # six epochs may close no action
     few = experiment.few_seeds(runs, 3).xs("central", level=1).loc[sorted(names)]
     table = ranking.ranking_table(study, runs).set_index("scheme")

@@ -331,7 +331,7 @@ function renderChecks(r) {
   kpi(T("Largest award per epoch", "1エポック最大支給額"), c.max_award === null ? "–" : ada(c.max_award) + " ADA");
   const points = (q) => num(q * 100, 1) + T(" pp", " pt");
   kpi(T("Sybil split risk", "シビル分裂リスク"), c.splits_computed ? points(c.split_gain) : T("Not computed", "未計算"));
-  h("p", { className: "small" }, host, T("Simulated costs can change as voting and delegation respond to rewards.", "シミュレーション上のコストは、報酬に対する投票・委任の変化で変動します。"));
+  h("p", { className: "small" }, host, T("Simulated payouts can vary with voting and delegation. Only the Treasury-funded share counts as Treasury cost.", "シミュレーション上の総支給額は投票・委任の変化で変動します。トレジャリーが負担する分だけをトレジャリー支出に計上します。"));
   if (!c.splits_computed) {
     const run = h("button", { type: "button", className: "ghost" }, host, T("Run all split checks", "全分裂チェックを実行"));
     run.addEventListener("click", () => runSplits(r, run));

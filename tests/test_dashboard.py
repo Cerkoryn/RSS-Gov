@@ -33,7 +33,7 @@ const document = {
   createTextNode: t => { const e = new Element(); e.textContent = t; return e; },
 };
 const cov = [0,0,0,0,0,0,0,0,0,0];
-const m = [[0.52,0,0,100],[2,0,0,100],[3,0,0,100]];
+const m = [[0.27,0,0,100],[2,0,0,100],[3,0,0,100]];
 const names = ['participation','tau67','backing','annual_cost_ada','split_gain'];
 const s = { name: 'test', rule: 'test', kind: 'idea', idea: 'Test', scheme: {}, fee: 10,
   budget: 0, facts: { top10_award_share: 0.56, paid_dreps: 2, max_award: 4,
@@ -42,16 +42,18 @@ const s = { name: 'test', rule: 'test', kind: 'idea', idea: 'Test', scheme: {}, 
     newcomer_capture: 0.8, newcomer_extra: 0.54, incumbent_extra: 0, power_kept: 1 },
   results: {}, few: {10: {central: m[1]}}, inputs: [], refs: [], marks: {}, forgone: 2 };
 for (const [i, sc] of ['low','central','high'].entries()) s.results[sc] = { d: [...m[i], 0.54], c: [0,0,0,0,0] };
-s.results.central.c[3] = 24.6;
+for (const r of Object.values(s.results)) {
+  r.payout = r.d[3]; r.d[3] = 0; r.payoutCi = 24.6;
+}
 s.results.central_whale = { take: 0.6, d: [...m[1], 0.54] };
 s.results.central_whale_split = { take: 0.71, d: [...m[1], 0.54] };
 s.few[20] = {central: m[1]};
 const RSS = { designs: [s], axes: names.map(name => ({name, short: name, family: name,
   exact: name === 'split_gain', factor: 1, threshold: 0.01,
   digits: 1, unit: '', better: 'higher'})),
-  ranking: { treasury: 1.2, gains: names.slice(0,3), value: [100,1,1], sybil_loss: 1,
+  ranking: { gains: names.slice(0,3), value: [100,1,1], sybil_loss: 1,
     shake: 0.5, rule: {score: 1, floor: 0, share: 0.5}, floor: {cost_share: 0.5},
-    score_scenario: 'central', designs: {test: {m, c:[cov,cov,cov], s:0.54, t:1,
+    score_scenario: 'central', designs: {test: {m, c:[cov,cov,cov], s:0.54, t:0,
       outreach:{m:[m[1],m[2],[1,0,0,0]],c:[cov,cov,[0.01,...cov.slice(1)]],n:10}}} },
   baseline: {participation: 0.2, tau67: 20, backing: 0.01},
   form: {defaults: {}, fields: []},
@@ -78,7 +80,7 @@ const domains = D.meta.scenarios.map(sc => {
   state.scenario = sc;
   return domainFor(AX.participation, DES);
 });
-assert(domains[0].lo <= 0.52 - 3 && domains[0].hi >= 3 + 5);
+assert(domains[0].lo <= 0.27 - 3 && domains[0].hi >= 3 + 5);
 assert.deepEqual(domains[0], domains[1]);
 assert.deepEqual(domains[1], domains[2]);
 state.scenario = 'central';
@@ -103,9 +105,17 @@ progress(comparison);
 assert.deepEqual(comparison.prior.map(p => p.x), [0,2]);
 assert($('#progress').textContent.includes('1 new frontier point'));
 // Use paired means, even when the short display series was rounded.
+NET.designs.test.t = 1;
 DES[0].results.central.d[3] = 99.9;
 assert.equal(val(DES[0], 'annual_cost_ada'), 100);
-assert.equal(val(DES[0], 'participation', 'low'), 0.52);
+NET.designs.test.t = 0;
+DES[0].results.central.d[3] = 0;
+assert.equal(val(DES[0], 'annual_cost_ada'), 0);
+assert.equal(responseMean(DES[0], 'annual_cost_ada', 'central'), 0);
+assert.equal(annualCost(DES[0], 'central'), '0 ADA');
+assert.equal(netIn(DES[0], 'central'), 146);
+assert.equal(netParts(ranked().by.test).cost, 54);
+assert.equal(val(DES[0], 'participation', 'low'), 0.27);
 state.tab = 'glossary'; state.view = 'rank'; rankSide(); state.selected = 'test'; renderAll();
 assert.equal(ranked().by.test.floorState, 'below');
 window.Approvals = {
@@ -135,7 +145,7 @@ assert($('#rank-list').textContent.includes('Group split gain: 54.0 pp'));
 assert(weakSummary().includes('1 with large losses'));
 assert($('#detail').textContent.includes('40 weak, 100 medium, 40 strong'));
 assert($('#detail').textContent.includes('2.0 expected actions a year'));
-assert($('#detail').textContent.includes('Harm of 8 ADA per forgone action'));
+assert($('#detail').textContent.includes('Harm of 73 ADA per forgone action'));
 assert($('#detail').textContent.includes('100 ± 25 ADA'));
 assert($('#detail').textContent.includes('44.2 pp'));
 assert($('#detail').textContent.includes('20.6% → 64.9%'));
@@ -149,14 +159,14 @@ assert.equal(ranked().outreach.test.half[2],39.2);
 assert.equal(ranked().by.test.floorState, 'overlap');
 assert($('#detail').textContent.includes('Uncertain if responses are weak'));
 assert(weakSummary().includes('1 uncertain'));
-assert($('#detail').textContent.includes('Harm of 108 ADA per forgone action'));
+assert($('#detail').textContent.includes('Harm of 173 ADA per forgone action'));
 gain.value = 2; gain.events.input();
 assert.equal(ranked().by.test.floorState, 'above');
-const before = ranked().by.test.floorMargin;
-const treasury = sliders[4].children.find(c => c.tag === 'input');
-treasury.value = 2; treasury.events.input();
-assert($('#detail').textContent.includes('100 ± 25 ADA'));
-assert.equal(ranked().by.test.floorMargin, before);
+assert.equal(sliders.length, 4);
+assert($('#detail').textContent.includes('0 ADA/yr from the Treasury'));
+assert($('#detail').textContent.includes('100 ± 25 ADA/yr paid by proposers'));
+assert($('#detail').textContent.includes('higher fees deter more proposals'));
+assert($('#detail').textContent.includes('Lower fees allow more proposals'));
 assert($('#detail').textContent.includes('Passes weak-response check'));
 assert(weakSummary().includes('1 pass'));
 `, ctx);

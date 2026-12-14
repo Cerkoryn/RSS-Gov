@@ -38,7 +38,7 @@ EVIDENCE = dict(
         "needs DReps to declare their accounts and sign for them",
     ),
     annual_cost_ada=(
-        "simulated payouts and delivery costs, within the available funding",
+        "Treasury share of simulated payouts including delivery",
         "the programme's own books",
     ),
     split_gain=(
@@ -332,11 +332,8 @@ def _net(study, view):
     against unpaid: the ranking's score, there on every seed."""
     value, loss = ranking.values(study.config)
     facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").loc[view.index]
-    weight = ranking.cost_weight(
-        dict(treasury=1 - facts.fee_share), ranking.treasury_weight(study.config)
-    )
     gains = view[[f"{g}_diff" for g in ranking.GAINS]] @ np.array(value)
-    return gains - weight * view.annual_cost_ada_diff * (1 + loss * facts.split_gain)
+    return gains - view.annual_cost_ada_diff * (1 - facts.fee_share + loss * facts.split_gain)
 
 
 def _ranking(study, table, info):
@@ -344,7 +341,7 @@ def _ranking(study, table, info):
     scenarios = study.ranking_scenarios
     score = study.config["ranking"]["score"]
     floor = study.config["ranking"]["floor"]
-    value, loss = ranking.values(study.config)
+    _, loss = ranking.values(study.config)
     worth = study.config["ranking"]["value"]
     rows = pd.concat([table.head(TOP), table[table.scheme == BASELINE]]).drop_duplicates("scheme")
     shown = pd.DataFrame(
@@ -388,18 +385,18 @@ def _ranking(study, table, info):
         "paid-outreach comparison below uses a separate, common subset of seeds on both sides.",
         "",
         "One score per design: what its gains are worth at the values in `config.yaml` "
-        "(`ranking`), minus cost and a penalty for the extra group share found by splitting into several "
+        "(`ranking`), minus direct Treasury cost and a penalty for the extra group share found by splitting into several "
         f"DReps, in ADA a year, with the `{score}` reactions, over the programme "
         f"({study.epochs} epochs). *Big loss if weak* marks a design that with the weakest "
         f"reactions (`{floor['scenario']}`) loses more than {floor['cost_share']:.0%} of its "
-        "yearly cost. A 95% interval touching the threshold is uncertain. The warning has no effect on rank. Values are judgements, not "
+        "annual Treasury cost. For fee-only designs the loss limit is zero. A 95% interval touching the threshold is uncertain. The warning has no effect on rank. Values are judgements, not "
         "measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
         f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding over 67% of the power, "
         f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing. Each ADA paid from "
-        f"the treasury counts as {ranking.treasury_weight(study.config):g} ADA of cost, each "
-        f"ADA from a proposer fee as one (the mark counts every ADA as one); ADA lost to "
-        f"splitting counts {loss:g}× on top of the cost. Paying nothing scores 0; ± is the 95% "
+        "the Treasury counts as one ADA of cost. Proposer fees contribute zero direct "
+        f"Treasury cost. The Sybil penalty is {loss:g} × split gain × total annual payouts "
+        "including delivery, whoever pays. Paying nothing scores 0. ± is the 95% "
         "interval over the same seeds for every design.",
         "",
         f"*First {study.short_epochs} epochs*: the same runs read after their first "
@@ -407,7 +404,7 @@ def _ranking(study, table, info):
         "short of the first by no more than the luck of both their runs (their ± combined), so "
         "which of the two is better is not known. *Behind the best*: "
         "the most it falls short of the best design in any one scenario. *Pays off from*: the "
-        f"share of these values at which its gains cover its cost with the `{score}` reactions. "
+        f"share of these values at which its gains cover Treasury cost and the penalty with the `{score}` reactions. "
         f"*First*: how often it ranks first when every value moves by up to {ranking.SHAKE:.0%} "
         "either way.",
         "",
@@ -429,9 +426,7 @@ def _outreach(study, runs, official, info):
     value, loss = ranking.values(study.config)
     scores = {}
     for name, design in inputs.items():
-        mean, half = ranking.score(
-            design, value, loss, treasury=ranking.treasury_weight(study.config)
-        )
+        mean, half = ranking.score(design, value, loss)
         scores[name] = dict(mean=mean, half=half)
     ordered = [sorted(scores, key=lambda n: (-scores[n]["mean"][i], n)) for i in (0, 1)]
     ranks = [{name: i + 1 for i, name in enumerate(names)} for names in ordered]
@@ -616,15 +611,20 @@ def forgone(study, scheme):
     )
 
 
-def _fees(study, table, info):
+def _fees(study, table, info, summary):
+    central = summary[summary.scenario == study.config["ranking"]["score"]].set_index("scheme")
     rows = []
     for r in table.itertuples():
         if r.scheme not in info or not (scheme := info[r.scheme].scheme).fee_ada:
             continue
         lost = forgone(study, scheme)
+        payout = central.loc[r.scheme]
         rows.append(
             {
                 "design": f"`{r.scheme}`",
+                "paid by proposers incl. delivery (ADA/year, 95% interval)": (
+                    f"{payout.annual_cost_ada_diff:,.0f} ± {payout.annual_cost_ada_diff_ci:,.0f}"
+                ),
                 "expected actions forgone / year": f"{lost:.1f}",
                 "break-even loss per action (ADA)": f"{max(r.score, 0) / lost:,.0f}"
                 if lost
@@ -636,9 +636,13 @@ def _fees(study, table, info):
     return [
         "## Proposer fees and missing actions",
         "",
-        "A fee requires a ledger change. The model drops proposals at random and assigns "
-        "no social value to the missing actions. A proposer's willingness to pay cannot "
-        "tell us that value. The table divides positive central scores by the expected "
+        "Proposers fund these payouts. Direct Treasury cost is 0 ADA for every row. "
+        "A fee requires a ledger change. In the model, higher fees deter more proposals. "
+        "Lower fees allow more governance actions but leave a smaller reward pot. "
+        "Proposers could include fees in withdrawal requests. Ratified Treasury Withdrawals "
+        "accounted for 70 of 167 actions at epoch 673 (42%). The score excludes this possible "
+        "pass-through and the value of deterred proposals, including non-Treasury actions. "
+        "The table divides positive central scores by the expected "
         "number deterred. At this average harm per missing action the score would reach "
         "zero. Zero means the design already scores at or below zero.",
         "",
@@ -662,10 +666,9 @@ def _paired_stress(study, runs, leaders):
     rows = []
     for name in leaders:
         r = facts.loc[name]
-        weight = ranking.cost_weight(
-            {"treasury": 1 - r.fee_share}, ranking.treasury_weight(study.config)
+        weights = ranking._weights(
+            {"treasury": 1 - r.fee_share, "split": r.split_gain}, value, loss
         )
-        weights = np.array([*value, -weight * (1 + loss * r.split_gain)])
         row = {"design": f"`{name}`"}
         for case in cases:
             changed = data.loc[(name, case), experiment.RANKED].astype(float)
@@ -793,8 +796,8 @@ def write(study):
         "",
         f"Method {study.config.get('method_version', '')} · Epoch {data.tip_epoch} · "
         f"{study.epochs} epochs per run. Treasury rules have annual ceilings of {budgets} ADA. "
-        "Fee rules use a charge per action. Simulated expense includes delivery and may "
-        "differ from available funding. See [the method](../METHODS.md) and "
+        "Fee rules charge proposers per action and have zero direct Treasury cost. "
+        "Total simulated payouts include delivery and may differ from available funding. See [the method](../METHODS.md) and "
         "[interactive results](site/index.html).",
         "",
         "## The chain today",
@@ -900,7 +903,7 @@ def write(study):
         text += _stress(study, summary, runs, leaders)
         text += _paired_stress(study, runs, leaders)
         text += _facts(study, leaders)
-        text += _fees(study, table, info)
+        text += _fees(study, table, info, summary)
 
     text += [
         "## How to read this",

@@ -60,7 +60,7 @@ DISPLAY = dict(
         "Skin in the game", "How much of the ADA delegated to DReps is their own pledge",
         "change in points", " pts", 2,
     ),
-    annual_cost_ada=("Cost", "Simulated spending including delivery, in ADA a year", "M ADA a year", "M", 3),
+    annual_cost_ada=("Treasury cost", "Annual Treasury spending including delivery, in ADA", "M ADA a year", "M", 3),
     split_gain=(
         "Sybil risk", "Largest extra group share in the tested splits",
         "extra share in pp", " pp", 1,
@@ -178,6 +178,19 @@ def _ballot_id(settings, *, version=1):
     return f"{settings['name']}@{digest[:32]}"
 
 
+def _treasury_costs(summary, facts, axis):
+    """Scale only the display table. Rankings and matched comparisons use gross payouts."""
+    t = 1 - summary.scheme.map(facts.fee_share)
+    for suffix in ("diff", "diff_ci"):
+        column = f"annual_cost_ada_{suffix}"
+        summary[f"payout_{suffix}"] = summary[column]
+        summary[column] = t * summary[column]
+    summary["annual_cost_ada_verdict"] = [
+        axis.verdict(mean, half)
+        for mean, half in zip(summary.annual_cost_ada_diff, summary.annual_cost_ada_diff_ci)
+    ]
+
+
 def build(study):
     """Everything the pages show, as one JSON-ready dictionary."""
     out = study.results
@@ -185,7 +198,7 @@ def build(study):
     names = [a.name for a in study.axes]
     ranked = study.ranking_scenarios
     runs, summary = experiment.stored(study)
-    net = scoring.designs(study, runs)
+    whole, short = scoring.designs(study, runs)
     outreach = scoring.outreach_inputs(study, runs)
     tests = report.stress(study)
     few = {
@@ -193,11 +206,12 @@ def build(study):
         for n in sorted({int(config["designs"]["check_seeds"])} | {t["seeds"] for t in tests})
     }
     ranking_axes = [f"{a}_diff" for a in scoring.COLUMNS]
+    facts = pd.read_csv(out / experiment.STATIC).set_index("scheme")
+    _treasury_costs(summary, facts, next(a for a in study.axes if a.name == "annual_cost_ada"))
     summary = summary.set_index(["scheme", "scenario"])
     simulated = set(summary.index.unique(level=0))
     listed = study.designs()
-    shown = [d for d in listed if d.name in simulated and d.name in net[0]]
-    facts = pd.read_csv(out / experiment.STATIC).set_index("scheme")
+    shown = [d for d in listed if d.name in simulated and d.name in whole]
     score = config["ranking"]["score"]
     base = summary.loc[(BASELINE, score)]
     whales = {name for name, sc in study.scenarios.items() if sc.whale_ada}
@@ -213,6 +227,8 @@ def build(study):
             r = dict(d=_short((row[f"{a}_diff"] for a in names), 6))
             if scenario in ranked:
                 r["c"] = _short((row[f"{a}_diff_ci"] for a in names), 6)
+            if whole[d.name]["treasury"] < 1:
+                r["payout"], r["payoutCi"] = _short([row.payout_diff, row.payout_diff_ci], 6)
             if scenario in whales:
                 r["take"] = _short([row["whale_take"]], 3)[0]
             results[scenario] = r
@@ -264,7 +280,6 @@ def build(study):
             bands["panels"].append(dict(label=label, **series))
 
     value, loss = scoring.values(config)
-    whole, short = net
     upper = np.triu_indices(len(scoring.COLUMNS))
 
     def spread(design):
@@ -323,7 +338,6 @@ def build(study):
                 gains=list(scoring.GAINS),
                 value=value,  # ADA a year per unit of each gain, in the axis's own units
                 sybil_loss=loss,
-                treasury=scoring.treasury_weight(config),  # an ADA from the treasury counts as
                 shake=scoring.SHAKE,
                 rule=scoring.rule(config, ranked),
                 floor=config["ranking"]["floor"],

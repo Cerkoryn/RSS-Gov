@@ -6,6 +6,7 @@ import shutil
 import subprocess
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from rss_gov import designs, experiment, website
@@ -206,3 +207,46 @@ def test_frontier_shares_axes_and_protects_outlying_frontiers_across_responses()
         assert.equal(d.edge[0].x, 6);
     """
     subprocess.run(["node", "-e", script, str(website.WEB / "frontier.js")], check=True)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_fee_frontier_keeps_zero_cost_ties_and_unpaid_on_either_axis():
+    script = """
+        const assert = require("node:assert/strict");
+        const {frontierData} = require(process.argv[1]);
+        const cost = {name: "annual_cost_ada", better: "lower"};
+        const gain = {name: "participation", better: "higher"};
+        const fees = Array.from({length:54}, (_, i) => ({annual_cost_ada:0, participation:i%3}));
+        for (const [x,y,key] of [[cost,gain,"x"],[gain,cost,"y"]]) {
+          for (const full of [false,true]) {
+            const d = frontierData(fees, ["low","central","high"], "central",
+              x,y,(s,k) => s[k],"",full);
+            assert.equal(d.shown.length,55);
+            assert.deepEqual(d.unpaid,{x:0,y:0});
+            assert(d.shown.includes(d.unpaid));
+            assert(d.scalePoints.every(p => p[key] === 0));
+            assert.equal(d.edge.length,18);
+            assert(d.edge.every(p => p.design.participation === 2));
+          }
+        }
+    """
+    subprocess.run(["node", "-e", script, str(website.WEB / "frontier.js")], check=True)
+
+
+def test_display_cost_scales_estimate_interval_and_verdict_but_keeps_payouts():
+    axis = experiment.Axis("annual_cost_ada", "Treasury cost", "ADA/year", "lower", 500_000)
+    facts = pd.DataFrame({"fee_share": [0, 0.5, 1]}, index=["budget", "mixed", "fee"])
+    summary = pd.DataFrame(
+        dict(
+            scheme=facts.index,
+            annual_cost_ada_diff=800_000,
+            annual_cost_ada_diff_ci=20_000,
+            annual_cost_ada_verdict=-1,
+        )
+    )
+    website._treasury_costs(summary, facts, axis)
+    assert summary.annual_cost_ada_diff.tolist() == [800_000, 400_000, 0]
+    assert summary.annual_cost_ada_diff_ci.tolist() == [20_000, 10_000, 0]
+    assert summary.annual_cost_ada_verdict.tolist() == [-1, 0, 0]
+    assert summary.payout_diff.eq(800_000).all()
+    assert summary.payout_diff_ci.eq(20_000).all()

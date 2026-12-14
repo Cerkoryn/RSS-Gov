@@ -1,7 +1,7 @@
 # A contribution brief for an AI agent
 
 RSS-Gov is in **Phase 1**: broad exploration of Cardano governance reward designs across
-participation, decentralisation, skin in the game, cost and Sybil risk. Later phases will
+participation, decentralisation, skin in the game, Treasury cost and Sybil risk. Later phases will
 stress-test a shortlist, evaluate a potential treasury-funded mainnet multisig pilot, and
 (only far in the future, if validated) consider protocol changes. Keep that goal in mind:
 pilot-testable rules (no hard fork) are directly actionable, while hard-fork rules are still
@@ -53,7 +53,9 @@ frontier improvement. State whether the new design adds a trade-off point or dom
 an existing frontier point.
 
 Inspect all five axes even when targeting two. Participation, decentralisation and
-pledge backing prefer higher values. Cost and split exposure prefer lower values.
+pledge backing prefer higher values. Treasury cost and split exposure prefer lower values.
+The stored `annual_cost_ada` includes all payouts and delivery. Multiply by
+`1 − fee_share` for direct Treasury cost. Apply the Sybil penalty to the full amount.
 A two-axis frontier can conceal losses on the other three and need not improve net
 benefit. Report those losses and whether the result persists across the configured
 response scenarios, single-reaction diagnostics and stress tests.

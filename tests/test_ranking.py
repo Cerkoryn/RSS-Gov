@@ -123,19 +123,23 @@ def test_a_design_ties_with_the_first_when_the_gap_is_within_the_luck_of_both():
     assert table.loc["buys", "ties"] == (gap <= luck) and table.loc["buys", "ties"]
 
 
-def test_treasury_money_counts_for_more_than_a_fee_but_not_in_the_floor():
-    designs = inputs()
-    designs["gamed"]["treasury"] = 0.0  # paid by a proposer fee
-    for name, weight in [("buys", 1.5), ("gamed", 1.0)]:
-        plain, _ = ranking.score(designs[name], VALUE, 1.0)
-        dear, _ = ranking.score(designs[name], VALUE, 1.0, treasury=1.5)
-        spent = designs[name]["mean"][:, 3] * (1 + designs[name]["split"])
-        assert dear == pytest.approx(plain - (weight - 1) * spent)
-    table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE, treasury=1.5).set_index("scheme")
-    plain = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
-    assert (table.floor == plain.floor).all()  # the floor counts every ADA as one
-    assert table.loc["buys", "score"] < plain.loc["buys", "score"]
-    assert table.loc["gamed", "score"] == pytest.approx(plain.loc["gamed", "score"])
+@pytest.mark.parametrize("t", [0, 0.5, 1])
+def test_only_treasury_spending_counts_toward_cost_and_the_loss_allowance(t):
+    d = dict(inputs()["gamed"], treasury=t)
+    floor = dict(RULE, share=0.5)
+    # 1M of gains, 2M of payouts and 40% split gain. Even at t=0, the
+    # 1.5x split penalty puts net benefit below zero, with no fee allowance.
+    value = [1e8, 0, 0]
+    expected = 1e6 - 2e6 * (t + 1.5 * 0.4)
+    assert ranking.score(d, value, 1.5)[0] == pytest.approx([expected] * 3)
+    margin, _, state = ranking.floor_margin(d, value, 1.5, floor)
+    assert margin == pytest.approx(expected + 0.5 * t * 2e6)
+    assert state == "below"
+    row = ranking.table({"d": d}, value, 1.5, SCENARIOS, floor).set_index("scheme").loc["d"]
+    assert row.worth_from == pytest.approx(2 * (t + 1.5 * 0.4))
+    d["split"] = 0
+    row = ranking.table({"d": d}, value, 1.5, SCENARIOS, floor).set_index("scheme").loc["d"]
+    assert row.worth_from == pytest.approx(2 * t)
 
 
 def test_the_interval_comes_from_the_paired_seeds():
@@ -249,11 +253,11 @@ def test_outreach_uses_shared_seeds_unpaid_pairs_and_covariance_of_within_seed_c
             np.array([samples[name, scenario, seed] for seed in [2, 7, 9]])
             for scenario in ranking.OUTREACH_SCENARIOS
         )
-        scores, half = ranking.score(design, VALUE, 1.4, treasury=1.3)
+        scores, half = ranking.score(design, VALUE, 1.4)
         for i, values in enumerate([on, off, off - on]):
             np.testing.assert_allclose(design["mean"][i], values.mean(axis=0), atol=1e-10)
             np.testing.assert_allclose(design["cov"][i], np.cov(values, rowvar=False) / 3)
-            score = values @ ranking._weights(design, VALUE, 1.4, treasury=1.3)
+            score = values @ ranking._weights(design, VALUE, 1.4)
             assert scores[i] == pytest.approx(score.mean())
             assert half[i] == pytest.approx(1.96 * score.std(ddof=1) / np.sqrt(3))
     assert designs["paid"]["split"] == 0.2
@@ -291,9 +295,14 @@ def test_outreach_handles_unavailable_scenarios_and_no_action_synthetic_outcomes
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
-def test_browser_ranking_matches_python(tmp_path):
+@pytest.mark.parametrize("t", [0, 0.5, 1])
+def test_browser_ranking_matches_python(tmp_path, t):
     designs = inputs()
-    designs["gamed"]["treasury"] = 0.0  # paid by a proposer fee
+    designs["gamed"]["treasury"] = t
+    designs["buys"]["treasury"] = t
+    designs["risky"]["treasury"] = 1 - t
+    designs["buys"]["split"] = 0.2
+    designs["gamed"]["mean"][:, 0] += 0.07
     short = inputs(["high"])  # stands in for the first six months
     upper = np.triu_indices(len(ranking.COLUMNS))
     exported = {
@@ -302,6 +311,7 @@ def test_browser_ranking_matches_python(tmp_path):
             c=[cov[upper].tolist() for cov in d["cov"]],
             s=d["split"],
             t=d["treasury"],
+            outreach=dict(m=d["mean"].tolist(), c=[cov[upper].tolist() for cov in d["cov"]], n=30),
             p=short[n]["mean"][0].tolist(),
             pc=[cov[upper].tolist() for cov in short[n]["cov"]],
         )
@@ -311,13 +321,15 @@ def test_browser_ranking_matches_python(tmp_path):
     script = (
         f"const R = require({json.dumps(str(website.WEB / 'ranking.js'))});"
         f"const d = JSON.parse(require('fs').readFileSync({json.dumps(str(tmp_path / 'in.json'))}));"
-        f"console.log(JSON.stringify(R.table(d, {json.dumps(VALUE)}, 1.5, {ranking.SHAKE}, {json.dumps(RULE)}, 1.3)"
-        ".map((r) => ({ ...r, worthFrom: r.worthFrom === Infinity ? 'inf' : r.worthFrom }))));"
+        f"const out = R.outreach(d, {json.dumps(VALUE)}, 1.5);"
+        f"console.log(JSON.stringify(R.table(d, {json.dumps(VALUE)}, 1.5, {ranking.SHAKE}, {json.dumps(RULE)})"
+        ".map((r) => ({ ...r, outreach: out[r.name], worthFrom: r.worthFrom === Infinity ? 'inf' : r.worthFrom }))));"
     )
     got = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
     for n in short:
         short[n]["treasury"] = designs[n]["treasury"]
-    want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, short, treasury=1.3)
+        short[n]["split"] = designs[n]["split"]
+    want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, short)
     assert [r["name"] or "unpaid" for r in got] == list(want.scheme)
     for row, (_, ref) in zip(got, want.iterrows()):
         assert row["score"] == pytest.approx(ref.score, rel=1e-9)
@@ -337,4 +349,8 @@ def test_browser_ranking_matches_python(tmp_path):
             assert np.isinf(ref.worth_from)
         else:
             assert row["worthFrom"] == pytest.approx(ref.worth_from, rel=1e-9)
-        assert row["first"] == pytest.approx(ref["first"], abs=0.05)  # different random draws
+        assert row["first"] == ref["first"]
+        if row["name"]:
+            by, half = ranking.score(designs[row["name"]], VALUE, 1.5)
+            assert row["outreach"]["by"] == pytest.approx(by)
+            assert row["outreach"]["half"] == pytest.approx(half, abs=1e-6)

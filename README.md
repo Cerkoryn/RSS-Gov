@@ -8,8 +8,8 @@ pledge (the ADA it owns itself) rewards power with nothing at risk. RSS-Gov buil
 reward rules from a few plain building blocks, runs every combination beside every idea
 tried so far and every rule people propose, at every budget and on the same runs,
 measures each on all of those dimensions at once, says how sure it is, and ranks them by
-net benefit (what their gains are worth, at stated values anyone can change, minus what
-they cost), so that the trade-offs of any reward design are in plain view.
+net benefit (what their gains are worth, at stated values anyone can change, minus direct
+Treasury spending and a Sybil penalty on all payouts), so that the trade-offs of any reward design are in plain view.
 
 It replaces the earlier simulator (archived next to this folder as `OLD_RSS-Gov`). The
 design goal is that every number can be traced to chain data, to a stated assumption, or
@@ -33,7 +33,7 @@ or [verify the frozen unpaid forecast](forecasts/epoch-673-r23/README.md).
 | Participation | Share of all delegated ADA that casts an explicit vote | higher |
 | Decentralisation | DReps needed for over 67% of DRep voting power | higher |
 | Skin in the game | Share of the ADA delegated to DReps that their own pledge backs | higher |
-| Reward sustainability | Cost a year, from a budget or from fees | lower |
+| Treasury cost | Annual Treasury spending including delivery. Proposer fees add zero direct Treasury cost. | lower |
 | Sybil resistance | Largest extra group share in the tested splits | lower |
 
 Decision quality is deliberately left out: it cannot be observed on chain. Proposal

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ガバナンス報酬の研究 · RSS-Gov</title>
-<meta name="description" content="Cardanoガバナンスの報酬設計を比較検証する研究サイト。DRepと委任者への報酬案を、参加率・分散性・自己プレッジ・コスト・シビルリスクの5指標で比較できます。">
+<meta name="description" content="Cardanoガバナンスの報酬設計を比較検証する研究サイト。DRepと委任者への報酬案を、参加率・分散性・自己プレッジ・トレジャリー支出・シビルリスクの5指標で比較できます。">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=e7951c3fcd">
 <link rel="stylesheet" href="../site.css?v=52d2ab5f38">
 </head>
@@ -76,8 +76,9 @@
           <p>各点は「1つの報酬ルールと1つの予算（または手数料）」の組み合わせです。ひし形は無報酬ガバナンスを示します。点をクリックすると5指標すべての詳細を確認でき、左右の矢印でフロンティア上の案を順にたどれます。</p>
           <p>一方の指標を悪化させずに、もう一方を上回る案が他にないとき、その設計はパレートフロンティア上に載ります。絞り込みを変えるとフロンティアも再計算されます。線は実際に検証した点同士を結んでいるだけです。</p>
           <p>±はシミュレーション上の誤差のみを示します。過去データではDRepに報酬が支払われていないため、報酬に対する反応は実測ではなく仮定です。<a href="methods.html#reading-the-frontier">比較方法の詳細を見る</a></p>
-          <p class="axis-limit"><strong>線を決めるのは選んだ2指標だけです。</strong>線上の案でも、総合評価では不利な場合があります。<span id="cost-note" hidden>わずかな配布手数料でも線は動きます。</span></p>
+          <p class="axis-limit"><strong>線を決めるのは選んだ2指標だけです。</strong>線上の案でも、総合評価では不利な場合があります。トレジャリー方式では配布手数料の差でも線が動きます。</p>
         </div>
+        <p class="small axis-limit" id="cost-note" hidden>手数料方式では提案者が報酬を負担するため、トレジャリーの直接支出は0 ADAです。手数料による提案の減少については設計の詳細をご覧ください。</p>
         <div id="scatter"></div>
         <div class="plot-key">
           <span><i class="key-line"></i>フロンティア <b id="edge-count"></b></span>
@@ -105,7 +106,7 @@
       <div id="progress"></div>
     </div>
     <div id="view-rank" hidden>
-      <p class="sub">純便益は、参加率・分散性・自己プレッジの改善効果をADA換算し、年間コストとシビルリスクのペナルティを差し引いた値です。無報酬ガバナンスは0になります。<a href="methods.html#ranking-by-net-benefit-rankingpy">計算式を見る</a></p>
+      <p class="sub">純便益は、参加率・分散性・自己プレッジの改善効果をADA換算し、トレジャリー支出と総支給額に基づくシビルペナルティを差し引いた値です。無報酬ガバナンスは0になります。<a href="methods.html#ranking-by-net-benefit-rankingpy">計算式を見る</a></p>
       <p class="small">順位は「中程度の反応」および「DRepが報酬を<a href="#outreach">広報に使い委任を集められる</a>」という仮定に基づきます。重みを変えると全設計の順位が再計算されます。絞り込みは表示行を隠すだけです。</p>
       <div class="lead-grid">
         <div>
@@ -249,15 +250,15 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="../data.js?v=c7915791ba"></script>
-<script src="../ja.js?v=b2a1b20ee2"></script>
+<script src="../data.js?v=16f35916ae"></script>
+<script src="../ja.js?v=a26968928f"></script>
 <script src="../common.js?v=13a0a7b498"></script>
 <script type="application/json" id="community-data">[]</script>
 <script src="../community.js?v=6a7d10c350"></script>
 <script src="../approvals.js?v=2586b341b7"></script>
 <script src="../checks.js?v=77f5733616"></script>
-<script src="../ranking.js?v=7a72aeb794"></script>
-<script src="../frontier.js?v=16f706bf5a"></script>
-<script src="../dashboard.js?v=60e7615dcb"></script>
+<script src="../ranking.js?v=cf7cfff83e"></script>
+<script src="../frontier.js?v=16d4d6cab8"></script>
+<script src="../dashboard.js?v=36009c5c74"></script>
 </body>
 </html>

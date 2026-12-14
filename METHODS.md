@@ -20,7 +20,7 @@ A **rule** sets who gets paid and how much. A **design** pairs a rule with a tre
 | Participation | Share of all delegated ADA represented by an explicit vote, averaged over closing actions | Higher |
 | Decentralisation | Fewest DReps who together hold over 67% of voting power. Multiple identities could share an owner. | Higher |
 | Skin in the game | Share of delegation backed by each DRep’s own ADA. We estimate ownership from linked accounts, so this measure is provisional. | Higher |
-| Cost | Annual payouts plus delivery costs, whether paid by the treasury or by proposers | Lower |
+| Treasury cost | Annual payouts and delivery paid directly by the Treasury. Proposer fees cost the Treasury 0 ADA directly. | Lower |
 | Sybil risk | Largest extra share of all pay that a group could receive by splitting into several identities in the snapshot tests | Lower |
 
 The [calculation for each measure](#how-the-five-measures-are-taken) explains the
@@ -70,7 +70,7 @@ The chart plots the paired point estimates from the ranking before weighting (ke
 
 When dated community proposals are present, you can compare the current frontier against the frontier formed before a chosen submission under the same method, filters and response scenario. A new submission can extend the frontier without displacing an earlier point. This isolates additions to the design set and does not reconstruct older model versions.
 
-**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts spending and a Sybil splitting penalty. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations. Filters hide rows without changing ranks.
+**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury spending and a Sybil penalty based on total payouts, including those funded by proposers. Higher fees can deter more proposals. The score gives no price to the lost actions. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations. Filters hide rows without changing ranks.
 
 ## The question
 
@@ -357,10 +357,10 @@ Four of the five measures come out of each run. The fifth, splitting exposure, u
    over DReps and divided by all ADA delegated to them. A DRep with more pledge than
    delegated ADA does not make up for another's shortfall. It is averaged over the second
    half of the programme.
-4. **Cost.** All ADA paid out during the run, to DReps and to delegators, plus about
-   0.002 ADA for each payment (`payout_fee_ada`), turned into ADA a year. Each recipient
-   gets one payment for the whole programme, however small (see *How payments are made*).
-   Money a rule does not pay out is not a cost.
+4. **Treasury cost.** Each run records annual payouts to DReps and delegators plus about
+   0.002 ADA per payment (`payout_fee_ada`) as `annual_cost_ada`. Each recipient gets one
+   payment for the programme (see *How payments are made*). The cost axis counts only the
+   Treasury share of that amount. Unspent budget and proposer fees add no direct cost.
 5. **Sybil risk.** The largest extra share going to a group in the tested splits, computed from the rule and today's chain without a
    simulation: see [Tier A](#tier-a-static-analysis-staticpy).
 
@@ -386,7 +386,7 @@ history and reported as `supported_ratified` in the run tables.
 | Participation | Share of all delegated ADA, including always-abstain and no-confidence, that casts an explicit vote on an action (`participation`) | higher | B |
 | Decentralisation | DReps needed to hold over 67% of DRep voting power (`tau67`) | higher | B |
 | Skin in the game | Share of the ADA delegated to DReps that is backed by the DRep's pledge: Σ min(delegated, pledge) / Σ delegated (`backing`) | higher | B, from an on-chain start |
-| Reward sustainability | Cost a year: what is paid out, from a budget or from fees, plus a small fee per payment (`annual_cost_ada`) | lower | B |
+| Treasury cost | Annual direct Treasury spending, including delivery (`annual_cost_ada × (1 − fee_share)`) | lower | B |
 | Sybil resistance | Largest extra group share in the tested splits (`split_gain`) | lower | A |
 
 Notes on the choices:
@@ -400,11 +400,12 @@ Notes on the choices:
   proxy. It is a share of the ADA delegated, which is the same as voting power unless a pledge
   hard cap limits that. As a share of voting power it would rise under a hard cap with no
   pledge added (to 100% at L = 1), only because the rest of the voting power was taken away.
-- **Cost** is an axis because the budget is a design choice. Every rule runs at every
-  budget, so what more money buys can be read off any rule. Cost counts every ADA paid
-  out, whether it comes from a budget or from a proposer fee. Who pays is weighed in the
-  ranking: an ADA from the treasury counts for more than one from a fee (*Ranking by net
-  benefit*).
+- **Treasury cost** measures the draw on the shared budget. Each Treasury ADA counts
+  as 1 ADA. Fee-only designs and unpaid governance sit at zero on this axis, even when
+  proposers fund substantial payouts. The site shows these payouts separately with their
+  95% intervals. The stored run and summary columns retain total payouts and delivery.
+  For the cost axis and frontier we apply the Treasury share to the paired mean and its
+  interval and assess the meaningful difference on this basis.
 - **Sybil resistance** is a measured quantity, not a pass/fail gate. It comes from
   fixed tests on the snapshot. The ranking counts what splitting could take as lost.
 
@@ -595,12 +596,12 @@ designs are flagged `pilot_testable: false`. A rule says only whether a fee pays
 (`fee_ada: true`), as it sets no budget; each design sets the fee.
 
 The money arrives in lumps: many epochs close no action, and a busy one closes many at once.
-Payments follow the lumps, so the cost follows the number of actions in each run.
+Total payouts therefore vary with the number of actions in each run.
 Behaviour follows the steady flow, the fee times the average number of actions closing
 per epoch (less those the fee puts off, below), because that is what a DRep or delegator can count on; reacting to each lump
 would make a fee look worse only because the model's actors look one epoch ahead. At the
-same expected money a fee therefore buys the same reactions as a budget, at a cost that
-moves with the number of actions.
+same expected money a fee therefore buys the same reactions as a budget, with payouts that
+move with the number of actions.
 
 **Fewer proposals.** A fee makes proposing dearer, so fewer proposals are made. No proposer
 has paid one (today the whole deposit is returned, and it has not changed since governance
@@ -612,7 +613,8 @@ on: each vote earns what it did, and voting on all of them takes less effort. Wh
 proposals are put off is left to chance; in practice those worth least to their proposers
 would go first.
 
-Not modelled: fees added to treasury requests.
+Across the tested fee levels, higher fees deter more proposals and leave fewer governance
+actions to vote on. Lower fees allow more proposals but raise a smaller reward pot.
 
 To compare the two sources, two rules are also paid by a proposer fee and no budget: one
 that pays DReps only (the idea `proposer_fee`) and one that pays DReps and their delegators
@@ -622,16 +624,16 @@ ADA deposit. At the past pace of about 85 actions a year,
 less those put off, these bring in roughly 0.08M, 0.3M and 0.43M ADA a year, all below the
 smallest budget. The site and the report set them beside the same rules paid from a budget.
 
-**Who pays.** A budget is paid by every ADA holder, through the treasury, and costs the
-same whatever governance does. A fee is paid by those who propose, each time they propose:
-it follows the [benefit principle](https://en.wikipedia.org/wiki/Benefit_principle), that
-those who use a service pay for it, and it grows or shrinks with the use of governance.
-The ranking counts an ADA from the treasury for more than an ADA from a fee
-(`ranking.treasury_weight`, *Ranking by net benefit*).
+**Who pays.** Proposers fund the pot directly, so the Treasury cost is zero. A fee
+can still have indirect costs. At epoch 673, 70 of 167 historical actions (about 42%)
+were ratified Treasury Withdrawals. Proposers could include the fee in their requests,
+passing it back to the Treasury if approved. The model excludes this possibility.
+It also puts no price on forgone proposals, including non-Treasury actions, or on
+voting effort saved. A proposer may be unwilling to pay for an action that benefits
+many others. Higher fee tiers could improve the score while discouraging valuable
+actions, so we should price deterred proposals explicitly before adding higher tiers.
 
-Counting fee income at face value is a judgement. A proposer can be unwilling to pay for
-an action that would benefit many others. The score places no value on forgone proposals
-or on the voting effort saved. The report and site show the expected number deterred
+The report and site show the expected number deterred
 per year and the average harm per missing action that would use up any positive score.
 The calculation divides the score by expected annual actions forgone, assuming the
 historical rate of actions and the configured deterrence. It cannot establish the actual
@@ -970,7 +972,7 @@ pledge only where counted voting power grows with it.
 ## Comparing designs fairly (`experiment.py`)
 
 1. **Same start.** Every design starts from the same chain snapshot.
-2. **Same money.** Every rule runs at every budget, over the same programme. Cost is an
+2. **Same money.** Every rule runs at every budget or fee over the same programme. Treasury cost is an
    axis and is counted in the score, so a cheap design is not penalised for buying less,
    and a rule is not judged at a budget that happens to suit it.
 3. **Same luck.** All designs share seeds, and every random draw about the outside world
@@ -1012,24 +1014,19 @@ Only one design can be tried at a time, so designs are put in order by one score
 
     net benefit = Σ value of a unit × change, over participation, decentralisation
                   and skin in the game
-                  − cost × who pays × (1 + sybil_loss × split gain)
+                  − direct Treasury cost
+                  − sybil_loss × split gain × total annual payouts including delivery
 
 - The changes are differences from unpaid, as everywhere else. Each unit of participation,
   decentralisation and skin in the game is worth a stated number of ADA a year, set under
   `ranking` in `config.yaml`.
-- *Who pays*: each ADA paid from the treasury counts as `treasury_weight` ADA of cost, 1.2
-  to begin with; each ADA from a proposer fee counts as one. Treasury money could have paid
-  for something else, and nobody chooses to pay it case by case; a fee is paid by proposers
-  who choose to propose. Public cost-benefit analysis puts the same kind of premium on
-  public money: Norway's official guidance has counted each krone of it as 1.2 since 1997
-  ([Holtsmark and Bjertnæs 2015](https://www.ssb.no/en/offentlig-sektor/artikler-og-publikasjoner/the-size-of-the-marginal-cost-of-public-funds),
-  who also find no firm ground for any one number). Here it stands for what the treasury
-  gives up, not for the cost of raising taxes. The results page has a slider for it. Why
-  an ADA from a fee needs no such premium is explained under *Paying from a proposer fee*.
-  Counting every ADA for more, whoever pays, would be the same as lowering every value
-  above, so it is not a separate setting.
-- The largest extra group share found in the tested splits (`split_gain`) is
-  counted as lost on top of the cost, `sybil_loss` ADA per ADA redirected.
+- *Direct Treasury cost* is `(1 − fee_share) × annual_cost_ada`. Each Treasury ADA
+  counts once. Proposer fees contribute zero direct Treasury cost. See *Paying from
+  a proposer fee* for indirect effects outside the score.
+- The largest extra group share found in the tested splits (`split_gain`) applies to
+  the **full** `annual_cost_ada`, even when proposers pay everything. Each ADA that
+  splitting could redirect carries a penalty of `sybil_loss` ADA. Using the same
+  payout on each paired seed preserves its covariance with the gains.
 - Paying nothing scores 0, so a design with a negative score is not worth its cost at those
   values.
 - Every design is run over the programme, 73 epochs (a year), and read over that
@@ -1039,9 +1036,10 @@ Only one design can be tried at a time, so designs are put in order by one score
   `low`, `central` and `high` would mostly be what `high` gives: the gains grow with the
   reactions, so a design that pays off only with strong reactions would lead.
 - *Large loss with a weak response* checks a separate margin on every weak-response seed:
-  paired net benefit in plain ADA (including the splitting penalty, with treasury and fee ADA
-  weighted equally, unlike the displayed weak score) plus 50% of that seed’s cost
-  (`ranking.floor.cost_share`). The mean margin ± 1.96 standard errors accounts for covariance
+  `net_benefit + 0.5 × treasury_cost >= 0`. The allowed loss is 50% of direct
+  Treasury cost (`ranking.floor.cost_share`). A fee-only design has no allowance,
+  so its weak net benefit after the full split penalty is compared with zero.
+  The mean margin ± 1.96 standard errors accounts for covariance
   between cost and gains: a wholly negative interval triggers a warning, a wholly positive
   interval clears it, and an interval crossing zero is marked uncertain. Moving the ranking
   sliders updates the interval live, and none of the three states changes rank. Forty weak
@@ -1088,7 +1086,8 @@ comes from the spread across seeds. Four checks show how firm the order is:
   ([Lahdelma and Salminen 2001](https://doi.org/10.1287/opre.49.3.444.11220)).
 - *Scaled values*: every gain's value is multiplied by the same factor. A design's net
   benefit is then a straight line in that factor; where it crosses zero is the share of the
-  stated values at which the design *pays off*, and the results page draws the lines of the
+  stated values at which the design *pays off*. With positive gains and zero Treasury cost and
+  penalty, that share is zero. The results page draws the lines of the
   leading designs so that one can see where the leader changes.
 
 Each design also shows its net benefit with each reaction alone (`voting_only` and the
@@ -1138,7 +1137,7 @@ measure requires different evidence.
 | Participation | Directly observable: votes and delegation each epoch. Measures `drep_response` and `delegator_response`. |
 | Decentralisation | Observable, but slow: delegation moves by under 1% an epoch. Expect a direction, not a settled level. Measures `reinvest_response`. |
 | Skin in the game | Only if the programme collects signed account declarations. A pledge soft cap can be tried; that also measures `pledge_response`. |
-| Cost | Known exactly, including the number and size of payments. |
+| Treasury cost | Measured from Treasury-funded payouts and delivery charges. |
 | Sybil resistance | Not directly. Watch for new DReps near the minimum voting power with identical votes, and for large DReps' delegation splitting across new DReps. |
 
 - **Pre-register** the eligible population, primary effect of being offered eligibility,

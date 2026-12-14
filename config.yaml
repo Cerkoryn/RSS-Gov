@@ -157,8 +157,8 @@ axes:
     better: higher
     meaningful: 0.002
   annual_cost_ada:
-    family: Reward sustainability
-    label: Cost per year (ADA), from a budget or from fees
+    family: Treasury cost
+    label: Direct cost to the Treasury per year (ADA)
     better: lower
     meaningful: 500000
   split_gain:
@@ -171,22 +171,19 @@ axes:
 # central reactions (`score`). An average over the reactions would mostly be what the
 # strongest give. Beside it stands the same over the first `short_epochs` (six months).
 # A design that with the weakest reactions (`floor`) loses more than `cost_share` of its
-# yearly cost is marked; the mark does not change its rank. What an improvement is worth is
+# yearly Treasury cost is marked; the mark does not change its rank. What an improvement is worth is
 # a judgement, not a measurement: these are starting values, and the site lets anyone
 # change them. They give each axis's plausible range (participation -5 to +20 points,
 # decentralisation -5 to +15 DReps, skin in the game -0.5 to +5 points) the worth of the
 # whole cost range, 25M ADA a year, so no axis counts for more than another to begin with.
-# Cost counts as itself. The ADA one actor could take by splitting into many DReps
-# (`split_gain` of the yearly cost) counts as lost on top of the cost, `sybil_loss` ADA per
-# ADA. Paying nothing scores 0.
+# The Treasury pays 1 - fee_share of annual payouts including delivery (annual_cost_ada).
+# The Sybil penalty applies to the full payout, including proposer-funded ADA.
 ranking:
   value:                                     # ADA a year that `per` more of an axis is worth
     participation: {per: 0.01, ada: 1000000} #   1 point more of delegated ADA voting
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold over 67% of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of delegated ADA backed by pledge
   sybil_loss: 1.0
-  treasury_weight: 1.2     # an ADA paid from the treasury counts as 1.2 ADA of cost; an ADA
-                           # from a proposer fee counts as one (METHODS: who pays)
   short_epochs: 36         # six months: the same runs, read after their first half
   score: central
   floor: {scenario: low, cost_share: 0.5}

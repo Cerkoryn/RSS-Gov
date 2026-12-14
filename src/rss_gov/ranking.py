@@ -2,16 +2,15 @@
 
 What an improvement is worth is a judgement, kept in `config.yaml` under `ranking`: ADA a
 year for a unit of participation, decentralisation and pledge backing. Each ADA paid from
-the treasury counts as `treasury_weight` ADA of cost, each ADA from a proposer fee as one,
-and the ADA one actor could take by splitting (`split_gain` of the yearly cost) counts as
-lost on top of it. Paying nothing scores 0, so a negative score means a design is not
-worth its cost at those values.
+the Treasury counts once. Proposer fees have zero direct Treasury cost. The penalty for
+splitting applies to total payouts including delivery, regardless of who pays.
+Paying nothing scores 0. A negative score favours unpaid governance at those values.
 
 Designs are ranked over the programme, a year: pledge, delegation and registrations take
 time to move, and a programme worth trying is one worth keeping. The score is the net
 benefit with the central reactions, not an average over reactions: an average is mostly
 what the strongest reactions give. With the weakest reactions, the paired interval of net
-benefit plus a stated share of cost (`floor`), counted in plain ADA whoever pays, gives three
+benefit plus a stated share of Treasury cost (`floor`) gives three
 warning states: below the loss line, overlapping it, or above it. The warning does
 not move a design in the order. The strongest reactions show the upside. Beside
 the score stands the net benefit over the first six months of the same runs
@@ -50,12 +49,7 @@ def values(config):
     return [rows[a]["ada"] / rows[a]["per"] for a in GAINS], float(config["ranking"]["sybil_loss"])
 
 
-def treasury_weight(config):
-    """ADA of cost each ADA paid from the treasury counts as; a proposer fee's counts as one."""
-    return float(config["ranking"].get("treasury_weight", 1.0))
-
-
-def inputs(runs, scenarios, split, treasury=None):
+def inputs(runs, scenarios, split, treasury_shares=None):
     """Per design: mean paired differences from unpaid (scenario x COLUMNS), the covariance
     of those means over seeds in each scenario, its split gain (`split`, by design) and the
     share of its pay from the treasury (`treasury`, by design; else all)."""
@@ -76,7 +70,7 @@ def inputs(runs, scenarios, split, treasury=None):
             mean=np.array([x.mean(axis=0) for x in per_seed]),
             cov=np.array([np.cov(x, rowvar=False) / len(x) for x in per_seed]),
             split=float(split[name]),
-            treasury=1.0 if treasury is None else float(treasury[name]),
+            treasury=1.0 if treasury_shares is None else float(treasury_shares[name]),
         )
     return out
 
@@ -146,20 +140,15 @@ def outreach_inputs(study, runs):
     return out
 
 
-def cost_weight(design, treasury):
-    """ADA of cost one ADA paid out counts as: `treasury` for the treasury's share, one for a fee's."""
-    return 1 + (treasury - 1) * design.get("treasury", 1.0)
-
-
-def _weights(design, value, sybil_loss, k=1.0, treasury=1.0):
+def _weights(design, value, sybil_loss, k=1.0):
     """What one unit of each column is worth: the gains at k times their value, then cost."""
-    paid = cost_weight(design, treasury) * (1 + sybil_loss * design["split"])
+    paid = design.get("treasury", 1.0) + sybil_loss * design["split"]
     return np.array([k * v for v in value] + [-paid])
 
 
-def score(design, value, sybil_loss, k=1.0, treasury=1.0):
+def score(design, value, sybil_loss, k=1.0):
     """Net benefit in each scenario, and the 95% half-interval of each."""
-    g = _weights(design, value, sybil_loss, k, treasury)
+    g = _weights(design, value, sybil_loss, k)
     half = [1.96 * float(np.sqrt(max(g @ cov @ g, 0))) for cov in design["cov"]]
     return design["mean"] @ g, np.array(half)
 
@@ -167,11 +156,11 @@ def score(design, value, sybil_loss, k=1.0, treasury=1.0):
 def floor_margin(design, value, sybil_loss, rule):
     """Plain-ADA distance to the weak-loss line and its paired 95% half-interval.
 
-    Add the allowed share of cost on each seed before taking the interval, retaining
-    covariance between gains and cost. Treasury weighting never changes this warning.
+    Add the allowed share of Treasury cost on each seed before taking the interval, retaining
+    covariance between gains and cost. Fee-only designs have no loss allowance.
     """
     g = _weights(design, value, sybil_loss)
-    g[-1] += rule["share"]
+    g[-1] += rule["share"] * design.get("treasury", 1.0)
     scenario = rule["floor"]
     margin = float(design["mean"][scenario] @ g)
     half = 1.96 * float(np.sqrt(max(g @ design["cov"][scenario] @ g, 0)))
@@ -179,12 +168,17 @@ def floor_margin(design, value, sybil_loss, rule):
     return margin, half, state
 
 
-def table(
-    designs, value, sybil_loss, scenarios, rule, short=None, draws=2000, seed=0, treasury=1.0
-):
+def _draws(n, seed):
+    """Mulberry32, matching web/ranking.js so the same 2,000 valuations are compared."""
+    a = np.arange(1, 4 * n + 1, dtype=np.uint32) * np.uint32(0x6D2B79F5) + np.uint32(seed)
+    t = (a ^ (a >> 15)) * (a | 1)
+    t ^= t + (t ^ (t >> 7)) * (t | 61)
+    return 1 - SHAKE + 2 * SHAKE * ((t ^ (t >> 14)).reshape(n, 4) / 2**32)
+
+
+def table(designs, value, sybil_loss, scenarios, rule, short=None, draws=2000, seed=1):
     """Every design ranked by net benefit with the central reactions (`score`), with paying
-    nothing as a row at zero. `treasury`: what an ADA from the treasury counts as; the floor
-    counts every ADA as one.
+    nothing as a row at zero.
 
     `ci`: the score's 95% half-interval. `floor_state`: below, overlapping or above the weak-loss
     line, using the paired interval of `floor_margin` ± `floor_ci`, in plain ADA.
@@ -197,18 +191,18 @@ def table(
     `worth_from`: the share of the stated values at which its gains pay for its cost.
     `first`: how often it ranks first when every value moves by up to SHAKE either way.
     """
-    names = list(designs)
+    names = sorted(designs)
     rows = []
     margins = []
     for name in names:
-        by, half = score(designs[name], value, sybil_loss, treasury=treasury)
+        by, half = score(designs[name], value, sybil_loss)
         rows.append([name, *by, by[rule["score"]], half[rule["score"]]])
         margins.append(floor_margin(designs[name], value, sybil_loss, rule))
     frame = pd.DataFrame(rows, columns=["scheme", *scenarios, "score", "ci"])
     frame.loc[len(frame)] = [BASELINE, *[0.0] * len(scenarios), 0.0, 0.0]
     means = np.array([designs[n]["mean"] for n in names] + [np.zeros((len(scenarios), 4))])
     split = np.array([designs[n]["split"] for n in names] + [0.0])
-    weight = np.array([cost_weight(designs[n], treasury) for n in names] + [1.0])
+    t = np.array([designs[n].get("treasury", 1.0) for n in names] + [1.0])
     frame["floor_margin"], frame["floor_ci"], frame["floor_state"] = zip(
         *(margins + [(0.0, 0.0, "above")])
     )
@@ -216,21 +210,21 @@ def table(
     frame["short"] = frame["short_ci"] = np.nan
     for i, name in enumerate(names):
         if short and name in short:
-            by, half = score(short[name], value, sybil_loss, treasury=treasury)
+            by, half = score(short[name], value, sybil_loss)
             frame.loc[i, ["short", "short_ci"]] = by[0], half[0]
     frame.loc[frame.scheme == BASELINE, ["short", "short_ci"]] = 0.0
     best = frame[scenarios].max()
     frame["behind"] = (best - frame[scenarios]).max(axis=1)
     central = means[:, rule["score"]]
     gains = central[:, :3] @ np.array(value)
-    paid = weight * central[:, 3] * (1 + sybil_loss * split)
+    paid = central[:, 3] * (t + sybil_loss * split)
     with np.errstate(divide="ignore", invalid="ignore"):
         frame["worth_from"] = np.where(gains > 0, paid / gains, np.inf)
     frame.loc[frame.scheme == BASELINE, "worth_from"] = np.nan
-    shake = np.random.default_rng(seed).uniform(1 - SHAKE, 1 + SHAKE, (draws, 4))
+    shake = _draws(draws, seed)
     gains = (central[:, :3] * value) @ shake[:, :3].T  # design x draw
-    spent = central[:, 3:4] * (1 + sybil_loss * split[:, None] * shake[:, 3])
-    top = (gains - weight[:, None] * spent).argmax(axis=0)
+    spent = central[:, 3:4] * (t[:, None] + sybil_loss * split[:, None] * shake[:, 3])
+    top = (gains - spent).argmax(axis=0)
     frame["first"] = np.bincount(top, minlength=len(frame)) / draws
     # equal scores (two rules that pay the same) are put in order of name, as in web/ranking.js
     frame["key"] = frame.scheme.where(frame.scheme != BASELINE, "")
@@ -257,7 +251,4 @@ def ranking_table(study, runs=None):
     scenarios = study.ranking_scenarios
     value, loss = values(study.config)
     whole, short = designs(study, runs)
-    return table(
-        whole, value, loss, scenarios, rule(study.config, scenarios), short,
-        treasury=treasury_weight(study.config),
-    )  # fmt: skip
+    return table(whole, value, loss, scenarios, rule(study.config, scenarios), short)

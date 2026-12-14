@@ -107,8 +107,9 @@ pytest -q && ruff check . && ruff format --check .
   and no assumption may be presented as a measurement.
 - Every quantity a reward formula reads must be computable from chain data.
 - With every response switched off, a paid scheme must equal unpaid exactly.
-- One score, net benefit, with every value it uses stated under `ranking` and changeable
-  on the site; no hidden pass/fail filter on any axis.
+- Net benefit subtracts direct Treasury spending and a split penalty on payouts from
+  all sources. Gain values and the penalty rate are set under `ranking` and adjustable
+  on the site. No axis acts as a hidden pass/fail filter.
 - Every design gets the same runs.
 - Do not loosen a validation tolerance to make it pass.
 - Keep the code small.
