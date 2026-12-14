@@ -283,6 +283,35 @@ def test_award_cap_is_not_passed_on_to_others():
     assert award == pytest.approx(np.minimum(100 * weights / weights.sum(), 30))
 
 
+def test_redistribute_cap_shares_excess_among_uncapped_paid_dreps():
+    r = make_round()  # weights: [100, 25, 20, 0 (non-voter), 0.5]
+    # 30% cap: DRep 0 capped at 30; remaining 70 split over [25, 20, 0.5] -> [38.46, 30.77, 0.77]
+    # iter 2: DReps 1 and 2 also exceed 30, so DReps 0,1,2 capped at 30; remaining 10 goes to DRep 4
+    s = m.Scheme(budget_ada=1, alpha=1, max_award_share=0.3, redistribute_cap=True)
+    award, _ = m.allocate(s, r, 100.0)
+    assert award == pytest.approx([30.0, 30.0, 30.0, 0.0, 10.0])
+    assert award.sum() == pytest.approx(100.0)
+    assert award[3] == 0.0  # non-voter never receives redistributed excess
+
+    # When too few DReps qualify to absorb the pot (4 voters * 20% = 80%), remainder stays unspent
+    s20 = m.Scheme(budget_ada=1, alpha=1, max_award_share=0.2, redistribute_cap=True)
+    award20, _ = m.allocate(s20, r, 100.0)
+    assert award20 == pytest.approx([20.0, 20.0, 20.0, 0.0, 20.0])
+
+    # pledge_gain is zero for zero extra pledge and zero for an already-capped DRep
+    sp = m.Scheme(
+        budget_ada=1, alpha=1, pledge_leverage=1, max_award_share=0.3, redistribute_cap=True
+    )
+    assert m.pledge_gain(sp, r, 100.0, np.zeros(len(r.power))) == pytest.approx(0.0)
+    vv = m.vote_value(sp, r, 100.0)
+    assert np.all(vv >= 0) and np.all(vv <= 30.0 + 1e-9)
+
+    with pytest.raises(ValueError, match="max_award_share"):
+        m.Scheme(budget_ada=1, redistribute_cap=True)
+    with pytest.raises(ValueError, match="redistribute"):
+        m.Scheme(alpha=0, per_vote_ada=10, max_award_share=0.3, redistribute_cap=True)
+
+
 def test_top_weight_pays_the_largest_a_fraction_instead_of_nothing():
     r = make_round()
     award, _ = m.allocate(m.Scheme(budget_ada=1, alpha=0, k_exclude=1, top_weight=0.5), r, 35)

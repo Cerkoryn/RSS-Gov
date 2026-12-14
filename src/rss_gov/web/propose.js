@@ -189,6 +189,7 @@ function payload() {
   if (!out.pledge_leverage) out.hard_cap = false;
   if (!(out.pledge_leverage || out.min_pledge_ada || out.pledge_rate)) out.pledge_hold_epochs = 0;
   if (!out.n_pay) out.roll_down = false;
+  if (!out.max_award_share) out.redistribute_cap = false;
   return out;
 }
 function yaml(p, withIdea = true) {
@@ -206,6 +207,7 @@ function changed() {
     if (f.name === "hard_cap") input.disabled = !values.pledge_leverage;
     if (f.name === "pledge_hold_epochs") input.disabled = !(values.pledge_leverage || values.min_pledge_ada || values.pledge_rate);
     if (f.name === "roll_down") input.disabled = !values.n_pay;
+    if (f.name === "redistribute_cap") input.disabled = !values.max_award_share;
   }
   for (const [group, { note }] of Object.entries(groups)) {
     const changedHere = F.fields.filter((f) => f.group === group && !isDefault(f)).length;

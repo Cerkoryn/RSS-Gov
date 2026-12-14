@@ -57,6 +57,7 @@ class Scheme:
     equal_share: float = 0.0  # fraction of the DReps' pot split equally, the rest by weight
     per_vote_ada: float = 0.0  # fixed pay per vote (0: the pot is always split in full)
     max_award_share: float = 0.0  # no DRep gets more than this share of the DReps' pot
+    redistribute_cap: bool = False  # share excess above max_award_share among other paid DReps
     delegator_share: float = 0.0  # fraction of the budget paid to delegators
     # How the delegators' part is split across DReps; each DRep's delegators then share it per
     # ADA delegated. "passthrough": by the DRep's award; "flat": the same yield per ADA through
@@ -103,6 +104,10 @@ class Scheme:
             raise ValueError("fixed pay per vote requires equal_share 0: no separate equal pot")
         if self.per_vote_ada and self.rationale_bonus:
             raise ValueError("fixed pay per vote requires rationale_bonus 0: no rationale bonus")
+        if self.redistribute_cap and not self.max_award_share:
+            raise ValueError("redistribute_cap needs max_award_share > 0")
+        if self.redistribute_cap and self.per_vote_ada:
+            raise ValueError("fixed pay per vote cannot redistribute cap excess")
         shares = (self.min_share, self.top_weight, self.equal_share, self.max_award_share)
         if not all(0 <= x <= 1 for x in shares):
             raise ValueError("min_share, top_weight, equal_share and max_award_share are in [0, 1]")
@@ -368,11 +373,33 @@ def weights(s, r):
     return _parts(s, r)[-1][1]
 
 
+def _cap_awards(award, cap, pot):
+    """Hold every DRep to `cap` and share what that frees among the other paid DReps in
+    proportion to their uncapped awards, until none is above the cap (or all are at it)."""
+    held = np.zeros(len(award), bool)
+    if pot <= 0 or float(award.sum()) <= 0:
+        return award, held
+    award = award.copy()
+    while True:
+        over = ~held & (award > cap * (1 + 1e-12))
+        if not over.any():
+            return award, held
+        held |= over
+        award[held] = cap
+        rest = ~held & (award > 0)
+        rest_sum = float(award[rest].sum())
+        free = pot - float(held.sum()) * cap
+        if rest_sum <= 0 or free <= 0:
+            return award, held
+        award[rest] = award[rest] * (free / rest_sum)
+
+
 def _awards(s, parts, totals, reps, actions):
     """Each part splits its fraction of the DReps' pot `reps` by weight over `totals`.
 
     Pay per vote sets the rate instead, scaled down only when the pot cannot cover it;
-    what is not paid stays in the pot. A cap per DRep is never redistributed either.
+    what is not paid stays in the pot. A cap per DRep stays unspent unless `redistribute_cap`
+    shares the excess among the remaining uncapped paid DReps.
     """
     award = 0.0
     for (fraction, w), total in zip(parts, totals):
@@ -382,7 +409,11 @@ def _awards(s, parts, totals, reps, actions):
             rate = np.minimum(rate, s.per_vote_ada * actions)
         award = award + w * rate
     if s.max_award_share:
-        award = np.minimum(award, s.max_award_share * reps)
+        cap = s.max_award_share * reps
+        if s.redistribute_cap:
+            award, _ = _cap_awards(np.zeros(len(parts[0][1])) + award, cap, reps)
+        else:
+            award = np.minimum(award, cap)
     return award
 
 
@@ -494,7 +525,30 @@ def _award_alone(s, r, pot, changed):
     unit = _parts(s, r, np.ones(len(r.power)))  # what a DRep weighs if its rank keeps it whole
     totals = [others(w) + w_mine for (_, w_mine), (_, w) in zip(mine, unit)]
     reps = _spendable_each(s, r, pot, changed, keep, others) * (1 - s.delegator_share)
+    if s.max_award_share and s.redistribute_cap:
+        return _alone_redistributed(s, r, mine, totals, reps)
     return np.zeros(len(r.power)) + _awards(s, mine, totals, reps, r.actions)
+
+
+def _alone_redistributed(s, r, mine, totals, reps):
+    """Each DRep's award under `redistribute_cap` if it alone changed to `mine`/`totals`."""
+    c = s.max_award_share
+    uncapped = replace(s, max_award_share=0.0, redistribute_cap=False)
+    base_parts = _parts(s, r)
+    u0 = np.zeros(len(r.power)) + _awards(
+        uncapped, base_parts, [w.sum() for _, w in base_parts], 1.0, r.actions
+    )
+    _, held0 = _cap_awards(u0, c, 1.0)
+    u0_rest = float(u0[~held0].sum())
+    si = np.zeros(len(r.power)) + _awards(uncapped, mine, totals, 1.0, r.actions)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rest_frac = np.where(1.0 - u0 > 1e-12, (u0_rest - (~held0) * u0) / (1.0 - u0), 0.0)
+    rest_other = np.maximum(1.0 - si, 0.0) * np.clip(rest_frac, 0.0, 1.0)
+    m_other = int(held0.sum()) - held0.astype(int)
+    free_other = np.maximum(1.0 - m_other * c, 0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        share = np.where(si > 0, np.minimum(c, free_other * si / (rest_other + si)), 0.0)
+    return share * reps
 
 
 def voting_power(s, power, pledge):

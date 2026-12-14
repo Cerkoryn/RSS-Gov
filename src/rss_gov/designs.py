@@ -249,7 +249,10 @@ def sentence(s, period="a year"):
     if s.per_vote_ada:
         extras.append(f"at most {_ada(s.per_vote_ada)} a vote")
     if s.max_award_share:
-        extras.append(f"no DRep getting more than {_pct(s.max_award_share)} of it")
+        cap = f"no DRep getting more than {_pct(s.max_award_share)} of it"
+        if s.redistribute_cap:
+            cap += " (excess shared among the rest)"
+        extras.append(cap)
     out.append(f"{reps}, {how}" + "".join(f", {x}" for x in extras) + ".")
 
     if s.delegator_share:

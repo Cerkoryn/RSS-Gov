@@ -14,6 +14,7 @@ const Checks = (() => {
     if (s.alpha !== 0 || s.delegator_share) return "Fixed pay per vote is the same for every DRep: set how pay grows with voting power to 0 and pay nothing to delegators.";
     if (s.equal_share) return "Fixed pay per vote needs equal_share set to 0: it cannot use a separate equal pot.";
     if (s.rationale_bonus) return "Fixed pay per vote needs rationale_bonus set to 0: it cannot use a rationale bonus.";
+    if (s.redistribute_cap) return "Fixed pay per vote cannot redistribute cap excess: turn off cap redistribution.";
     return null;
   }
 
@@ -103,8 +104,36 @@ const Checks = (() => {
 
   function weights(s, r) { const p = parts(s, r); return p[p.length - 1][1]; }
 
+  function capAwards(award, cap, pot) {
+    const n = award.length;
+    if (pot <= 0 || sum(award) <= 0) return award;
+    const held = new Uint8Array(n);
+    let heldCount = 0;
+    for (;;) {
+      let any = false;
+      for (let i = 0; i < n; i++) {
+        if (!held[i] && award[i] > cap * (1 + 1e-12)) {
+          held[i] = 1;
+          heldCount++;
+          any = true;
+        }
+      }
+      if (!any) return award;
+      let restSum = 0;
+      for (let i = 0; i < n; i++) {
+        if (held[i]) award[i] = cap;
+        else if (award[i] > 0) restSum += award[i];
+      }
+      const free = pot - heldCount * cap;
+      if (restSum <= 0 || free <= 0) return award;
+      const scale = free / restSum;
+      for (let i = 0; i < n; i++) if (!held[i] && award[i] > 0) award[i] *= scale;
+    }
+  }
+
   // Each part splits its fraction of `reps` by weight over its total (one per DRep, or one
-  // for all); pay per vote sets the rate unless the pot cannot cover it; caps are not passed on.
+  // for all); pay per vote sets the rate unless the pot cannot cover it; caps stay unspent
+  // unless `redistribute_cap` shares the excess among the remaining uncapped paid DReps.
   function awards(s, ps, totals, reps, actions) {
     const n = ps[0][1].length, award = new Float64Array(n);
     ps.forEach(([fraction, w], p) => {
@@ -115,7 +144,11 @@ const Checks = (() => {
         award[i] += w[i] * rate;
       }
     });
-    if (s.max_award_share) for (let i = 0; i < n; i++) award[i] = Math.min(award[i], s.max_award_share * reps);
+    if (s.max_award_share) {
+      const cap = s.max_award_share * reps;
+      if (s.redistribute_cap) return capAwards(award, cap, reps);
+      for (let i = 0; i < n; i++) award[i] = Math.min(award[i], cap);
+    }
     return award;
   }
 
@@ -299,6 +332,7 @@ const Checks = (() => {
     if (!s.pledge_leverage) out.hard_cap = false;
     if (!(s.pledge_leverage || s.min_pledge_ada || s.pledge_rate)) out.pledge_hold_epochs = 0;
     if (!s.n_pay) out.roll_down = false;
+    if (!s.max_award_share) out.redistribute_cap = false;
     if (!(s.k_exclude || s.skip_share)) out.top_weight = 0;
     if (!(s.k_exclude || s.skip_share || s.n_pay)) out.min_paid = 0;
     return out;
@@ -413,7 +447,11 @@ const Checks = (() => {
     const extras = [];
     if (s.rationale_bonus) extras.push(`a vote with a published rationale counting ${g6(1 + s.rationale_bonus)} times`);
     if (s.per_vote_ada) extras.push(`at most ${wAda(s.per_vote_ada)} a vote`);
-    if (s.max_award_share) extras.push(`no DRep getting more than ${wPct(s.max_award_share)} of it`);
+    if (s.max_award_share) {
+      let cap = `no DRep getting more than ${wPct(s.max_award_share)} of it`;
+      if (s.redistribute_cap) cap += " (excess shared among the rest)";
+      extras.push(cap);
+    }
     out.push(`${reps}, ${how}` + extras.map((x) => ", " + x).join("") + ".");
     if (s.delegator_share) {
       if (s.delegator_mode === "flat") how = "at the same yield per ADA through every paid DRep";

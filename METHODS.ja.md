@@ -203,7 +203,7 @@ CardanoのレジャーにはDRepプレッジという概念がないため、シ
 - `rank`: 上位K人の除外（`k_exclude` または投票力シェア指定 `skip_share`）、除外上位への減額率（`top_weight`）、次のN人のみ対象（`n_pay`）、未投票時の繰り下げ（`roll_down`）を処理します。上位を完全除外する場合でも、適格者がいる限り少なくとも除外人数（または `min_paid`）と同じ人数には支給する下限保証があります。
 - `equal_share`: DRep枠のうちこの割合を投票率のみで均等配分します。
 - `per_vote_ada`: 1票あたりの固定上限額（`alpha`, `delegator_share`, `equal_share`, `rationale_bonus` がすべて0の場合のみ有効）。予算は上限となり余剰は未支出になります。
-- `max_award_share`: 1人のDRepへの上限シェア。超過分は他者に回さず未支出とします。
+- `max_award_share`: 1人のDRepへの上限シェア。既定では超過分を未支出としますが、`redistribute_cap` を有効にすると上限に達していない他の対象DRepへ再配分します。
 - **委任者配分（`delegator_mode`）**: 同じDRepの委任者間は常に委任ADA比例です（口座分割による悪用を防ぐため）。DRep間の枠配分は `passthrough`（DRep報酬連動）、`flat`（全対象DRep一律利回り）、`per_drep`（計算投票力の `delegator_alpha` 乗）の3方式があり、`delegator_k_exclude`（上位K人の委任者除外）と `delegator_yield_cap`（一律利回りのk倍上限）を組み合わせられます。
 
 **配布方式の前提。** すべてのシミュレーションは [CIP-159](https://cips.cardano.org/cip/CIP-159) の報酬口座への直接入金（最小UTxO不要・請求操作不要、1件あたり約40バイト・約0.002 ADAの手数料）が有効である前提で計算しています。`pilot_testable` はCIP-159以外に追加のハードフォークを必要としない設計を示します。

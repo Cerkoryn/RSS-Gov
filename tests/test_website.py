@@ -150,6 +150,10 @@ def test_ballot_version_preserves_v1_and_fails_closed_on_schema_changes(monkeypa
     settings = website.mechanisms.Scheme(name="proportional_1m", budget_ada=1e6, alpha=1).to_dict()
     original = "proportional_1m@ca8bbcada7e3fc827fc6f767d9bb99fc"
     assert website._ballot_id(settings) == original
+    assert website._ballot_id(settings | {"redistribute_cap": False}) == original
+    with pytest.raises(ValueError):
+        website._ballot_id(settings | {"redistribute_cap": True})
+    assert website._ballot_id(settings | {"redistribute_cap": True}, version=2) != original
     for change in (dict(budget_ada=2e6), dict(fee_ada=1), dict(alpha=0.5)):
         assert website._ballot_id(settings | change) != original
     assert website._ballot_id(settings, version=2) != original

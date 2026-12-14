@@ -110,6 +110,7 @@ RULES = [
     dict(alpha=0.75, delegator_share=0.5, delegator_mode="flat", min_delegators=3),
     dict(alpha=0.0, k_exclude=2, n_pay=15, roll_down=True, per_vote_ada=3.0),
     dict(alpha=0.5, equal_share=0.3, min_share=0.002, max_award_share=0.05),
+    dict(alpha=1.0, fee_ada=10_000.0, max_award_share=0.05, redistribute_cap=True),
     dict(alpha=0.75, basis="delegators", delegator_share=0.4, rationale_bonus=1.0),
     dict(alpha=0.5, fee_ada=20_000.0, max_award_share=0.05),
     dict(alpha=1.0, n_pay=30, pledge_leverage=2.0, pledge_rate=0.1, pledge_hold_epochs=18),

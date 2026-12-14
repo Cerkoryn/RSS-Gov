@@ -530,8 +530,9 @@ the unspent ADA is never paid:
   pot, every payment is scaled down. The rate is a ceiling. It requires `alpha`,
   `delegator_share`, `equal_share` and `rationale_bonus` all to be zero. A second
   equal pot or a bonus could otherwise exceed the promised amount.
-- `max_award_share` limits any one DRep to that share of the DReps' pot. The excess is not
-  handed to the others.
+- `max_award_share` limits any one DRep to that share of the DReps' pot. By default the excess
+  is not handed to the others; setting `redistribute_cap` shares it proportionally among the
+  remaining uncapped paid DReps until none exceeds the cap (or every paid DRep is at it).
 
 A share of the pot can go to delegators, always through a DRep that is paid and voted.
 Delegators are paid per ADA they delegate: a DRep's delegators always share its part in

@@ -266,7 +266,19 @@ FIELDS = [
         max=1,
         step=0.01,
         label="Most any one DRep may receive (share of the DReps' money; 0: no limit)",
-        help="Pay above this is not handed to anyone else: it stays in the budget.",
+        help="By default pay above this stays unspent; turn on redistribution below to share "
+        "it among the remaining uncapped paid DReps.",
+    ),
+    dict(
+        name="redistribute_cap",
+        short="Redistribute cap excess",
+        group="How the money is split",
+        kind="bool",
+        label="Share excess above the per-DRep cap among the other paid DReps",
+        help="Off: pay above the per-DRep limit stays unspent. On: the excess is shared among "
+        "the remaining uncapped paid DReps in proportion to their awards, so the full pot is "
+        "distributed whenever enough DReps qualify. Needs a per-DRep limit above 0 and no fixed "
+        "pay per vote.",
     ),
     dict(
         name="cap_ada",
@@ -492,6 +504,8 @@ def normalized(scheme):
         values["pledge_hold_epochs"] = 0
     if not scheme.n_pay:
         values["roll_down"] = False
+    if not scheme.max_award_share:
+        values["redistribute_cap"] = False
     if not (scheme.k_exclude or scheme.skip_share):
         values["top_weight"] = 0.0
         if not scheme.n_pay:
