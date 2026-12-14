@@ -1,0 +1,40 @@
+- name: issue_35
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 0.05
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 5.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Proposed by Jurgen Proschinger: distribute a small fixed per-action
+    fee (1k/5k/10k ADA, bracketing ~USDM 2,000 per proposal) among all voting DReps
+    regardless of vote outcome, weighted by log10(voting power) (approximated at 0.995
+    correlation by alpha=0.05) with strong preference for published rationales (rationale_bonus=5.0,
+    counting 6x). Tests whether small per-action rewards plus rationales sustain broad
+    informed participation without whales dominating.'
+  author: Cerkoryn
+  submitted: '2026-12-14T16:17:46Z'
+  source: 'issue #35'
