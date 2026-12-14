@@ -1,0 +1,60 @@
+- name: issue_42
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 0.5
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 2.0
+  basis: power
+  equal_share: 0.5
+  per_vote_ada: 0.0
+  max_award_share: 0.05
+  redistribute_cap: true
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Inspired by Rodrigo: floor + ceiling reward structure for active DReps
+    (50% equal base floor, 50% square-root power, 5% redistributed ceiling, 70% recent-vote
+    gate, 3x rationale bonus, top 100 active DReps, proposer fee, no pledge). Tests
+    whether a strong base floor plus top ceiling sustains smaller active DReps without
+    relying on pledge.
+
+
+    ```yaml
+
+    fee_ada: true
+
+    alpha: 0.5
+
+    equal_share: 0.5
+
+    max_award_share: 0.05
+
+    redistribute_cap: true
+
+    n_pay: 100
+
+    activity_gate: 0.7
+
+    rationale_bonus: 2.0
+
+    ```'
+  author: Cerkoryn
+  submitted: '2026-12-14T20:52:38Z'
+  source: 'issue #42'
