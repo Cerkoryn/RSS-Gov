@@ -277,6 +277,7 @@
 <li><strong>移動先の選択。</strong> 移動する口座は最近の移動比率に従って常時棄権・不信任・DRepのいずれかを選びます。DRepを選ぶ際は「規模が大きく、よく投票するDRep」を好みます。この選好は過去履歴に当てはめてあるため、報酬で投票が増えたDRepに委任が集まる効果は仮定ではなく履歴からの推定です。</li>
 </ul>
 <p><strong>報酬がある場合</strong>（<code>delegator_response</code>）、委任者へ報酬を配るルールでのみ、委任者は2つの経路で利回りを追います。第一に、標準的な支給DRepより低い利回りしか得ていない口座は移動しやすくなります（「中」では年利差1ポイントで約1.3倍、最大10倍まで）。第二に、移動先は利回りの高いDRepほど選ばれやすくなります（「中」では年利1ポイントで約1.3倍）。ステークプールで観測された上限（年利3ポイント）まではそのまま反応し、それを超える極端な高利回りでは対数的に鈍化させます（「中」で年利3ポイントは2.3倍、10ポイントは6.4倍、50ポイントは25倍）。固定枠を分け合うルールでは流入が増えるほど利回りが薄まるため、移動者を小さなバッチに分けて途中で利回りを再計算します。</p>
+<p>なお、凍結中のR23.1では、口座が移動しやすくなる基準利回りは「委任者に支給するDRepのみ」の投票力加重平均で計算しています。少数の小規模DRepを通じてのみ委任者に配分するルールでは、移動先の大半が無支給DRepであっても常時棄権からの流出を過大に見積もる場合があるため、感度確認として <code>central_abstainers_stay</code> ストレステストを併せて確認してください。</p>
 <p>委任者はDRep本人への報酬額そのものには反応せず、DRepが報酬で買った広報効果を通じてのみ影響を受けます。</p>
 <h3 id="pledge">プレッジ（自己保有ADA）<a class="headerlink" href="#pledge" title="Permanent link">#</a></h3>
 <p>本サイトでは2つの言葉を厳密に区別します。<strong>投票力</strong>はDRepに委任された全ADA（自己分を含む）を指し、<strong>プレッジ</strong>はそのうちDRep自身が所有している分を指します（ステークプール運営者のプレッジと同じ発想で、「ステーク」という言葉はプール用に残しています）。</p>
@@ -357,7 +358,7 @@
 <li><strong>採算確認。</strong> 追加によって増える年間報酬が、追加ADAの <code>pledge_min_return</code>（弱10%、中5%、強2%）以上あるときだけ追加します。ハードキャップでは投票力維持のためこの条件を省略します。保有待機期間がある場合は、待機後に報酬を受け取れる残り期間分で採算を判定します。</li>
 <li><strong>引き戻し。</strong> 追加しなかったエポックでは、期間中に追加したプレッジの利回りが <code>pledge_min_return</code> を下回っていれば、同じペースで少しずつ引き出します（開始時の元プレッジは引き出さず、ハードキャップでも維持します）。</li>
 </ol>
-<p><strong>会計上の簡略化。</strong> 開始時プレッジは固定のまま紐づき口座残高が変動すること、自己プレッジ比率は委任総額で上限切りすること、積み増し判断では自身の追加による投票力増分を近似していること、既存DRepの投票誘因では直接報酬のみを見ていることなどの簡略化があります。また最低プレッジ未満のDRepが基準を満たすために買い増す動きはモデル化していないため、最低プレッジルールの対象者数は控えめに出る傾向があります。</p>
+<p><strong>会計上の簡略化。</strong> 開始時プレッジは固定のまま紐づき口座残高が変動すること、自己プレッジ比率は委任総額で上限切りすること、積み増し判断では自身の追加による投票力増分を近似していること、既存DRepの投票誘因では直接報酬のみを見ていることなどの簡略化があります。また、凍結中のR23.1で最低プレッジ（<code>min_pledge_ada</code>）の基準を超えるための積み増しが起きるのは、プレッジソフトキャップ（<code>pledge_leverage &gt; 0</code>）を併用するルールで、1エポックの追加幅が不足分を上回り、かつ資金上限内で最低利回り基準を満たすDRepに限られます。1エポックの追加幅が足りない小規模DRepや、<code>pledge_leverage</code> を使わない最低プレッジルールでは積み増しは起きません。</p>
 <h3 id="how-the-five-measures-are-taken">5つの指標の計算方法<a class="headerlink" href="#how-the-five-measures-are-taken" title="Permanent link">#</a></h3>
 <p>5指標のうち4つはシミュレーション結果、5つ目（シビルリスク）は現在のスナップショットに対する厳密計算です。</p>
 <ol>
@@ -440,6 +441,7 @@
 <li><code>eligible</code>: 最低投票力（<code>min_power_ada</code>）、最低投票力シェア（<code>min_share</code>）、最低委任者数（<code>min_delegators</code>）、最低プレッジ（<code>min_pledge_ada</code>）、最低投票率（<code>activity_gate</code>）を判定します。</li>
 <li><code>rank</code>: 上位K人の除外（<code>k_exclude</code> または投票力シェア指定 <code>skip_share</code>）、除外上位への減額率（<code>top_weight</code>）、次のN人のみ対象（<code>n_pay</code>）、未投票時の繰り下げ（<code>roll_down</code>）を処理します。上位を完全除外する場合でも、適格者がいる限り少なくとも除外人数（または <code>min_paid</code>）と同じ人数には支給する下限保証があります。</li>
 <li><code>equal_share</code>: DRep枠のうちこの割合を投票率のみで均等配分します。</li>
+<li><code>power_share</code>: プレッジソフトキャップと併用し（<code>pledge_leverage &gt; 0</code>・ハードキャップ無効・<code>alpha &gt; 0</code>・<code>basis: power</code>）、DRep枠のうちこの割合をソフトキャップなしの投票力（<code>cap_ada</code>・<code>alpha</code>・投票率は引き続き適用）で配分し、正の残り割合（<code>equal_share + power_share &lt; 1</code>）をプレッジに応じて配分します。1つのルールに「投票・働きかけ向け」と「自己資金コミット向け」の2つの枠ができ、DRepはプレッジ枠からの追加報酬を見込んでプレッジを積み増します（ただし最低プレッジや <code>pledge_rate</code> がある場合は両枠を通じた積み増し動機にもなり得ます）。</li>
 <li><code>per_vote_ada</code>: 1票あたりの固定上限額（<code>alpha</code>, <code>delegator_share</code>, <code>equal_share</code>, <code>rationale_bonus</code> がすべて0の場合のみ有効）。予算は上限となり余剰は未支出になります。</li>
 <li><code>max_award_share</code>: 1人のDRepへの上限シェア。既定では超過分を未支出としますが、<code>redistribute_cap</code> を有効にすると上限に達していない他の対象DRepへ再配分します。</li>
 <li><strong>委任者配分（<code>delegator_mode</code>）</strong>: 同じDRepの委任者間は常に委任ADA比例です（口座分割による悪用を防ぐため）。DRep間の枠配分は <code>passthrough</code>（DRep報酬連動）、<code>flat</code>（全対象DRep一律利回り）、<code>per_drep</code>（計算投票力の <code>delegator_alpha</code> 乗）の3方式があり、<code>delegator_k_exclude</code>（上位K人の委任者除外）と <code>delegator_yield_cap</code>（一律利回りのk倍上限）を組み合わせられます。</li>
@@ -620,7 +622,7 @@
 </tr>
 <tr>
 <td><code>delegator_response</code></td>
-<td>年間利回り1ポイントごとにDRep選択の対数重みが上昇し、標準利回りを下回る口座の移動率が上昇。委任が増えると利回りは低下。</td>
+<td>年間利回り1ポイントごとにDRep選択の対数重みが上昇し、基準利回り（R23.1では支給DRepのみの投票力加重平均）を下回る口座の移動率が上昇。委任が増えると利回りは低下。少数の小規模DRepのみに支給するルールでは常時棄権からの流出を過大評価し得るため、<code>central_abstainers_stay</code> で感度を確認。</td>
 <td>休眠ADAの掘り起こしと移動先</td>
 </tr>
 <tr>
@@ -724,8 +726,8 @@
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="../data.js?v=19f03bfea9"></script>
-<script src="../ja.js?v=a26968928f"></script>
+<script src="../data.js?v=c14f2062c6"></script>
+<script src="../ja.js?v=a29409623f"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>

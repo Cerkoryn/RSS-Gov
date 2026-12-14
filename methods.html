@@ -368,6 +368,11 @@ central strength a DRep offering 3 points is 2.3 times as likely to be chosen as
 none, one offering 10 points 6.4 times and one offering 50 points 25 times. When a DRep shares
 a fixed award with its delegators, each newcomer lowers the yield for the next, so movers are
 taken in small batches and the yields are updated in between.</p>
+<p>In frozen R23.1, the reference yield that makes accounts more likely to move is the average
+yield among <em>paying</em> DReps only, weighted by their own voting power. For rules that pay
+delegators through a narrow set of small DReps, this can overstate how much ADA leaves
+always-abstain even when most movers land on non-paying DReps; check the
+<code>central_abstainers_stay</code> stress test for sensitivity.</p>
 <p>Delegators do not react to what a DRep itself is paid, except through the reach the DRep
 buys with it.</p>
 <h3 id="pledge">Pledge<a class="headerlink" href="#pledge" title="Permanent link">#</a></h3>
@@ -550,9 +555,11 @@ simplifications matter most around eligibility boundaries and for high delegator
 <p>ADA a DRep adds counts as its pledge from then on and joins its voting power, so it
 votes. The model treats it as new ADA brought into governance, not taken from another
 DRep, and it leaves with the DRep if the DRep retires.</p>
-<p>A minimum pledge does not trigger top-ups: a DRep below it is taken to stay below it. A
-real DRep close to the minimum might add the rest, so the model understates how many
-would qualify.</p>
+<p>Under frozen R23.1, a minimum pledge (<code>min_pledge_ada</code>) triggers top-ups only when the rule
+also has a pledge soft cap (<code>pledge_leverage</code> &gt; 0): a DRep below the minimum tops up over it
+whenever its single-epoch top-up step covers the shortfall and clears the return hurdle
+(within its wealth limit). Smaller DReps whose one-epoch step falls short, and rules with
+<code>min_pledge_ada</code> but no <code>pledge_leverage</code>, do not trigger top-ups.</p>
 <h3 id="how-the-five-measures-are-taken">How the five measures are taken<a class="headerlink" href="#how-the-five-measures-are-taken" title="Permanent link">#</a></h3>
 <p>Four of the five measures come out of each run. The fifth, splitting exposure, uses a fixed set of snapshot comparisons.</p>
 <ol>
@@ -782,7 +789,13 @@ rate, so every vote earns the same increment.</p>
   <code>min_paid</code> raises the floor above the number skipped.</li>
 </ul>
 <p>The weights split the DReps' pot. <code>equal_share</code> splits that fraction of it by vote rate
-alone, and the rest by the full weight. Two settings stop the pot being spent in full;
+alone, and the rest by the full weight. Beside a pledge soft cap (<code>pledge_leverage</code> &gt; 0, no
+hard cap, <code>alpha</code> &gt; 0, <code>basis: power</code>), <code>power_share</code> splits that fraction of the DReps' pot
+by voting power (still subject to <code>cap_ada</code>, <code>alpha</code> and vote rate) without the pledge soft
+cap, leaving a positive remainder (<code>equal_share + power_share &lt; 1</code>) split by pledge: two pots
+in one rule, one for voting and reach and one for skin in the game. A DRep adds pledge for
+the extra award from the pledge pot (though a minimum pledge or <code>pledge_rate</code> can still
+motivate top-ups across both pots). Two settings stop the pot being spent in full;
 the unspent ADA is never paid:</p>
 <ul>
 <li><code>per_vote_ada</code> pays a fixed amount per vote instead of a share. Votes are the vote rate
@@ -1197,7 +1210,7 @@ on. With every channel at zero, paying changes nothing (the tests check this).</
 </tr>
 <tr>
 <td><code>delegator_response</code></td>
-<td>A mover's log-weight for a DRep rises by <code>response</code> per point of annual yield; accounts earning less than a typical paying DRep offers become more likely to move. Yield falls as delegation arrives.</td>
+<td>A mover's log-weight for a DRep rises by <code>response</code> per point of annual yield; accounts earning less than the reference yield—in frozen R23.1, the average yield among <em>paying</em> DReps only, weighted by their own voting power—become more likely to move. Yield falls as delegation arrives. For rules that pay delegators through a narrow set of small DReps, this paying-only reference can overstate ADA leaving always-abstain even when most movers land on non-paying DReps (check <code>central_abstainers_stay</code>).</td>
 <td>Mobilising idle ADA; where it goes</td>
 </tr>
 <tr>
@@ -1303,8 +1316,11 @@ dominates.</p>
 <p>A DRep reacts to the average award per vote at full activity at its current size. It does not campaign
 for delegation to reach a threshold. Rules that pay only above a size (<code>threshold_k</code>,
 top-m) are therefore judged without the climb they are meant to cause, beyond what movers
-already give DReps that vote more. Nor does it add pledge to reach a minimum pledge: DReps add
-pledge only where counted voting power grows with it.</p>
+already give DReps that vote more. For a minimum pledge (<code>min_pledge_ada</code>), frozen R23.1
+triggers top-ups only when the rule also has a pledge soft cap (<code>pledge_leverage</code> &gt; 0) and a
+DRep's single-epoch top-up step covers the shortfall and clears the return hurdle within its
+wealth limit; smaller DReps whose one-epoch step falls short, and rules with <code>min_pledge_ada</code>
+but no <code>pledge_leverage</code>, do not top up to cross the minimum.</p>
 <h2 id="comparing-designs-fairly-experimentpy">Comparing designs fairly (<code>experiment.py</code>)<a class="headerlink" href="#comparing-designs-fairly-experimentpy" title="Permanent link">#</a></h2>
 <ol>
 <li><strong>Same start.</strong> Every design starts from the same chain snapshot.</li>
@@ -1517,7 +1533,7 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=19f03bfea9"></script>
+<script src="data.js?v=c14f2062c6"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
