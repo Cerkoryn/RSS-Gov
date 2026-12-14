@@ -173,7 +173,7 @@ function visible() {
   const q = state.find.trim().toLowerCase();
   let list = DES.filter((s) => state.kinds[s.kind]
     && (state.budget === "all" || (state.budget === "fee" ? s.fee > 0 : !s.fee && s.budget === +state.budget)));
-  if (q) list = list.filter((s) => [title(s), s.rule, s.name, words(s)].join(" ").toLowerCase().includes(q));
+  if (q) list = list.filter((s) => [title(s), s.rule, s.name, words(s), window.communityProposal?.(s.rule)?.title || "", s.proposal?.author || ""].join(" ").toLowerCase().includes(q));
   if (state.best) {
     const by = ranked().by, best = new Map();
     for (const s of list) { const b = best.get(s.rule); if (!b || by[s.name].rank < by[b.name].rank) best.set(s.rule, s); }
@@ -418,7 +418,7 @@ function controls() {
   h("option", { value: "net" }, sort, T("Rank", "純便益の順位"));
   for (const a of D.axes) h("option", { value: a.name }, sort, a.short);
   h("option", { value: "name" }, sort, T("Design name", "設計名"));
-  if (DES.some(s => s.proposal?.submitted)) {
+  if (DES.some(submittedAt)) {
     h("option", { value: "newest" }, sort, T("Newest proposals", "新着提案順"));
     const recent = $("#new-proposals");
     recent.hidden = false;
@@ -434,7 +434,8 @@ function controls() {
       $("#filters").hidden = false;
       $("#filters-btn").setAttribute("aria-expanded", "true");
       renderAll();
-      sort.focus();
+      $("#ranking").scrollIntoView();
+      sort.focus({ preventScroll: true });
     };
   }
   const poll = h("optgroup", { label: T("Community poll", "コミュニティアンケート"), id: "poll-sort" }, sort);
@@ -684,7 +685,7 @@ function rankChart(rows) {
 
 // ---------- each measure: the same designs, as a chart or a table ----------
 function sortValue(s, key, scenario) {
-  if (key === "newest") return s.proposal?.submitted ? -Date.parse(s.proposal.submitted) : null;
+  if (key === "newest") return submittedAt(s) ? -Date.parse(submittedAt(s)) : null;
   if (key === "name") return title(s).toLowerCase();
   if (key === "net") return ranked().by[s.name].rank;
   if (approvalLabels[key]) {
@@ -748,7 +749,7 @@ function measureTable(host, list) {
     const td = h("td", { className: "design" }, tr);
     const n = h("div", { className: "dname" }, td);
     h("span", { className: "kind", style: `background:${KIND[s.kind].color}` }, n);
-    n.appendChild(document.createTextNode(title(s)));
+    n.appendChild(document.createTextNode(window.communityProposal?.(s.rule)?.title || title(s)));
     h("div", { className: "small" }, td, pays(s) + submissionDate(s) + (s.fork ? T(" · Hard fork required", " · ハードフォーク要") : ""));
     const c = h("td", { className: "num" }, tr, String(by[s.name].rank));
     c.dataset.label = T("Rank", "順位");
@@ -985,8 +986,11 @@ function smallTable(host, heads, rows, onPick) {
     row.cells.forEach((x, i) => h("td", { className: i ? "num" : "" }, r, x));
   }
 }
+function submittedAt(s) {
+  return window.communityProposal?.(s.rule)?.created || s.proposal?.submitted;
+}
 function submissionDate(s) {
-  return s.proposal?.submitted ? T(" · Submitted ", " · 提出日 ") + date(s.proposal.submitted, false) : "";
+  return submittedAt(s) ? T(" · Submitted ", " · 提出日 ") + date(submittedAt(s), false) : "";
 }
 function scoreSummary(host, s, expanded = false) {
   const r = ranked().by[s.name];
@@ -1019,8 +1023,9 @@ function detail() {
   const kind = $("#drawer-kind");
   kind.textContent = "";
   h("span", { className: "dot", style: `display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${KIND[s.kind].color}` }, kind);
-  kind.appendChild(document.createTextNode(KIND[s.kind].label + " · " + s.rule));
-  h("h2", { id: "detail-title" }, host, title(s));
+  const source = s.proposal?.issue ? "#" + s.proposal.issue + (s.proposal.author ? " · @" + s.proposal.author : "") : s.rule;
+  kind.appendChild(document.createTextNode(KIND[s.kind].label + " · " + source));
+  h("h2", { id: "detail-title" }, host, window.communityProposal?.(s.rule)?.title || title(s));
   h("p", { className: "desc" }, host, words(s));
   h("p", { className: "small" }, host, pays(s) + submissionDate(s));
   const r = ranked().by[s.name];
@@ -1240,11 +1245,12 @@ function detail() {
   }
   if (s.proposal) {
     const p = s.proposal;
+    const submitted = submittedAt(s);
     const box = h("div", { style: "margin-top:16px" }, host);
     const line = h("div", { className: "small" }, box, JA
-      ? (p.author ? `提案者: ${p.author}` : "匿名提案") + (p.submitted ? `（${date(p.submitted, false)}）` : "")
-      : (p.author ? `Proposed by ${p.author}` : "Proposed anonymously") + (p.submitted ? `, ${date(p.submitted, false)}` : ""));
-    // An issue's own text stays on GitHub: the site links to it rather than repeating it.
+      ? (p.author ? `提案者: ${p.author}` : "匿名提案") + (submitted ? `（${date(submitted, false)}）` : "")
+      : (p.author ? `Proposed by ${p.author}` : "Proposed anonymously") + (submitted ? `, ${date(submitted, false)}` : ""));
+    // Link to the author's original hypothesis on GitHub.
     if (p.issue && D.meta.repository) {
       line.appendChild(document.createTextNode(T(". The idea behind it: ", "。提案の背景: ")));
       h("a", { href: `${D.meta.repository.replace(/\/$/, "")}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, line, T(`issue #${p.issue}`, `Issue #${p.issue}`));

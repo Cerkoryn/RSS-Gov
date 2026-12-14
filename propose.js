@@ -448,40 +448,6 @@ function say(message, kind = "", focus = false) {
   if (focus) s.focus();
 }
 
-// ---------- the list of proposals ----------
-function renderList(rows) {
-  const host = $("#list");
-  host.textContent = "";
-  if (!rows.length) { h("p", { className: "empty" }, host, T("No published proposals yet.", "公開済みのコミュニティ提案はまだありません。")); return; }
-  const table = h("table", {}, host);
-  const head = h("tr", {}, h("thead", {}, table));
-  for (const c of [T("Proposal", "提案"), T("State", "状態")]) h("th", {}, head, c);
-  const body = h("tbody", {}, table);
-  for (const p of rows) {
-    const tr = h("tr", {}, body);
-    const td = h("td", { style: "min-width:260px" }, tr);
-    const name = h("div", { className: "dname" }, td);
-    if (RULES.has(p.name)) h("a", { href: "index.html#rule=" + encodeURIComponent(p.name) }, name, pretty(p.name));
-    else name.textContent = pretty(p.name);
-    const by = h("div", { className: "small" }, td, `${p.author || T("Anonymous", "匿名")} · ${date(p.submitted, false)}`);
-    if (p.issue && REPO) {
-      by.appendChild(document.createTextNode(" · "));
-      h("a", { href: `${REPO}/issues/${p.issue}`, target: "_blank", rel: "noopener" }, by, T(`the idea behind it (#${p.issue})`, `提案の背景 (#${p.issue})`));
-    }
-    if (p.hypothesis) { const q = h("div", { className: "small", style: "max-width:460px; margin-top:4px; font-style:italic" }, td, "“" + (p.hypothesis.length > 220 ? p.hypothesis.slice(0, 219) + "…" : p.hypothesis) + "”"); q.title = p.hypothesis; }
-    const span = h("span", { className: "state" }, h("td", {}, tr));
-    h("span", { className: "dot", style: `background:${RULES.has(p.name) ? "var(--good)" : "var(--neutral)"}` }, span);
-    span.appendChild(document.createTextNode(RULES.has(p.name) ? T("Simulated", "計算済み") : T("Waiting", "待機中")));
-  }
-}
-function showList() {
-  renderList(D.proposals || []);
-  if (REPO) {
-    const note = h("p", { className: "small", style: "margin:12px 0 0" }, $("#list"));
-    h("a", { href: `${REPO}/issues?q=${encodeURIComponent("is:issue is:open label:proposal")}`, target: "_blank", rel: "noopener" }, note, T("View pending proposals on GitHub", "GitHubで待機中の提案を見る"));
-  }
-}
-
 function start() {
   contributions();
   buildForm();
@@ -490,6 +456,5 @@ function start() {
   if (!REPO) say(T("Offline copy. Download your proposal to submit it later.", "オフライン版です。提案はダウンロードして後から提出できます。"), "ok");
   actions();
   changed();
-  showList();
 }
 start();
