@@ -675,7 +675,7 @@
 <p>各指標を抽象的な重要度ではなくADA単価で表すのは、コストと同じ単位で「費用に見合うか」を直感的に読めるようにするため、そして尺度幅の見落とし（<a href="https://doi.org/10.1006/obhd.1995.1048">Fischer 1995</a>）を防ぐためです（医療経済学の純金銭便益 <a href="https://doi.org/10.1177/0272989X98018002S09">Stinnett &amp; Mullahy 1998</a> と同じ形式）。順位の安定性は「1位と同率圏」「各シナリオでの最大後悔（ミニマックス後悔 <a href="https://doi.org/10.1080/01621459.1951.10500768">Savage 1951</a>）」「重みを±50%ランダムに2,000回揺らした1位確率（<a href="https://doi.org/10.1287/opre.49.3.444.11220">Lahdelma &amp; Salminen 2001</a>）」「改善価値を倍率変化させた損益分岐グラフ」の4つで確認できます。</p>
 <h2 id="proposing-a-rule-or-a-new-block">新しいルールや基本ブロックの提案<a class="headerlink" href="#proposing-a-rule-or-a-new-block" title="Permanent link">#</a></h2>
 <p>誰でも<strong>参加・提案</strong>ページ（AIエージェント用指示文、手動ビルダー）またはYAMLファイルから新しい報酬ルールを提案できます。手動ビルダーでは設定を変えるたびに日本語の説明文とブラウザ上の即時スナップショットチェックが更新されます。予算は指定せず、既存ルールと同じ全予算（または全手数料）で自動評価されます。重複ルールは既存名を示して拒否されます。</p>
-<p>GitHub Issueとして提出された提案は、人手の承認を待たずに自動ワークフローでシミュレーション・公開されます（1人1日3件まで）。既存設定で表せない新しい発想は、<code>mechanisms.py</code> と <code>web/checks.js</code> に設定を追加するプルリクエストとして提案できます（手順は <code>program.md</code> を参照）。なお、同じシードで多数の案を比較すると偶然1位になる案が有利に見える「勝者の呪い」が起きるため、実際のパイロット候補を選ぶ前には未利用の新しいシードで再検証する必要があります。</p>
+<p>GitHub Issueとして提出された提案は、人手の承認を待たずに自動ワークフローでシミュレーション・公開されます（1人1日20件まで、メンテナーは上限なし）。既存設定で表せない新しい発想は、<code>mechanisms.py</code> と <code>web/checks.js</code> に設定を追加するプルリクエストとして提案できます（手順は <code>program.md</code> を参照）。なお、同じシードで多数の案を比較すると偶然1位になる案が有利に見える「勝者の呪い」が起きるため、実際のパイロット候補を選ぶ前には未利用の新しいシードで再検証する必要があります。</p>
 <h2 id="tier-c-measuring-real-reactions">Tier C: 実地パイロットで実際の反応を測る<a class="headerlink" href="#tier-c-measuring-real-reactions" title="Permanent link">#</a></h2>
 <p>メインネットでのパイロット運用には、別途トレジャリー引き出しのガバナンス承認が必要です。承認された場合、期間限定でマルチシグから報酬を配布する形が想定されます。本シミュレーションはCIP-159の直接入金を前提としているため、マルチシグ配布のパイロットでは実務上の送金コストと対象範囲を事前に見積もる必要があります。</p>
 <p>モデルが仮定している行動変化を実測できるのは、実際のパイロットだけです。</p>
@@ -724,7 +724,7 @@
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="../data.js?v=7ee507c3a8"></script>
+<script src="../data.js?v=670b76b96d"></script>
 <script src="../ja.js?v=a26968928f"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
