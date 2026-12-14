@@ -782,7 +782,10 @@ rate, so every vote earns the same increment.</p>
   <code>min_paid</code> raises the floor above the number skipped.</li>
 </ul>
 <p>The weights split the DReps' pot. <code>equal_share</code> splits that fraction of it by vote rate
-alone, and the rest by the full weight. Two settings stop the pot being spent in full;
+alone, and the rest by the full weight. Beside a pledge soft cap, <code>power_share</code> splits
+that fraction by the same weight without the soft cap, so by voting power, and the rest by
+pledge: two pots in one rule, one for voting and reach, one for skin in the game. A DRep
+adds pledge only for what the pledge pot pays. Two settings stop the pot being spent in full;
 the unspent ADA is never paid:</p>
 <ul>
 <li><code>per_vote_ada</code> pays a fixed amount per vote instead of a share. Votes are the vote rate
@@ -1517,7 +1520,7 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=19f03bfea9"></script>
+<script src="data.js?v=56384e8936"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>

@@ -440,6 +440,7 @@
 <li><code>eligible</code>: 最低投票力（<code>min_power_ada</code>）、最低投票力シェア（<code>min_share</code>）、最低委任者数（<code>min_delegators</code>）、最低プレッジ（<code>min_pledge_ada</code>）、最低投票率（<code>activity_gate</code>）を判定します。</li>
 <li><code>rank</code>: 上位K人の除外（<code>k_exclude</code> または投票力シェア指定 <code>skip_share</code>）、除外上位への減額率（<code>top_weight</code>）、次のN人のみ対象（<code>n_pay</code>）、未投票時の繰り下げ（<code>roll_down</code>）を処理します。上位を完全除外する場合でも、適格者がいる限り少なくとも除外人数（または <code>min_paid</code>）と同じ人数には支給する下限保証があります。</li>
 <li><code>equal_share</code>: DRep枠のうちこの割合を投票率のみで均等配分します。</li>
+<li><code>power_share</code>: プレッジ・ソフトキャップと併用し、DRep枠のうちこの割合をキャップなしの投票力で配分します。残りはプレッジに応じて配分されるため、1つのルールに「投票・働きかけ向け」と「自己資金コミット向け」の2つの枠ができます。DRepがプレッジを追加するのは、プレッジ枠の報酬が見合う場合のみです。</li>
 <li><code>per_vote_ada</code>: 1票あたりの固定上限額（<code>alpha</code>, <code>delegator_share</code>, <code>equal_share</code>, <code>rationale_bonus</code> がすべて0の場合のみ有効）。予算は上限となり余剰は未支出になります。</li>
 <li><code>max_award_share</code>: 1人のDRepへの上限シェア。既定では超過分を未支出としますが、<code>redistribute_cap</code> を有効にすると上限に達していない他の対象DRepへ再配分します。</li>
 <li><strong>委任者配分（<code>delegator_mode</code>）</strong>: 同じDRepの委任者間は常に委任ADA比例です（口座分割による悪用を防ぐため）。DRep間の枠配分は <code>passthrough</code>（DRep報酬連動）、<code>flat</code>（全対象DRep一律利回り）、<code>per_drep</code>（計算投票力の <code>delegator_alpha</code> 乗）の3方式があり、<code>delegator_k_exclude</code>（上位K人の委任者除外）と <code>delegator_yield_cap</code>（一律利回りのk倍上限）を組み合わせられます。</li>
@@ -724,8 +725,8 @@
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="../data.js?v=19f03bfea9"></script>
-<script src="../ja.js?v=a26968928f"></script>
+<script src="../data.js?v=56384e8936"></script>
+<script src="../ja.js?v=efa5328042"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>

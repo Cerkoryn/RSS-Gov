@@ -190,6 +190,7 @@ function payload() {
   if (!(out.pledge_leverage || out.min_pledge_ada || out.pledge_rate)) out.pledge_hold_epochs = 0;
   if (!out.n_pay) out.roll_down = false;
   if (!out.max_award_share) out.redistribute_cap = false;
+  if (!Checks.powerPot(out)) out.power_share = 0;
   return out;
 }
 function yaml(p, withIdea = true) {
@@ -208,6 +209,7 @@ function changed() {
     if (f.name === "pledge_hold_epochs") input.disabled = !(values.pledge_leverage || values.min_pledge_ada || values.pledge_rate);
     if (f.name === "roll_down") input.disabled = !values.n_pay;
     if (f.name === "redistribute_cap") input.disabled = !values.max_award_share;
+    if (f.name === "power_share") input.disabled = !Checks.powerPot(values);
   }
   for (const [group, { note }] of Object.entries(groups)) {
     const changedHere = F.fields.filter((f) => f.group === group && !isDefault(f)).length;
@@ -239,6 +241,7 @@ function invalid(p) {
   }
   const fixedPay = _JA ? _JA.fixedPayError(p) : Checks.fixedPayError(p);
   if (fixedPay) return fixedPay;
+  if (p.equal_share + p.power_share > 1 + 1e-9) return _T("The equal share and the share split by voting power together are at most 100%.", "均等配分の割合と投票力比例の割合は、合計100%以下にしてください。");
   if (p.skip_share && p.k_exclude) return _T("Skip the largest by number or by share of voting power, not both: set one of them to 0.", "上位DRepの除外は「人数」か「投票力シェア」のどちらか一方のみ指定できます。もう一方を0にしてください。");
   if (p.delegator_yield_cap && p.delegator_yield_cap < 1) return _T("The delegator yield cap is 0 (off) or at least 1, the flat yield itself.", "委任者利回りの上限倍率は0（無効）または1以上にしてください。");
   if (p.pledge_leverage && p.pledge_leverage < 1) return _T("The pledge leverage L is 0 (off) or at least 1.", "プレッジレバレッジ L は0（無効）または1以上にしてください。");
