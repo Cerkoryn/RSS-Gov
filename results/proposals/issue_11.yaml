@@ -1,0 +1,36 @@
+- name: issue_11
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.0
+  delegator_share: 0.5
+  delegator_mode: flat
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: Variant of top100_pledge_d50_not20_fee paying the 50% delegator share
+    as a flat yield per ADA across paid DReps outside the top 20, nearly halving outsider
+    whale capture (54.3% vs 98.0%) while keeping DRep pay proportional to pledge.
+  author: Cerkoryn
+  submitted: '2026-12-14T13:11:49Z'
+  source: 'issue #11'
