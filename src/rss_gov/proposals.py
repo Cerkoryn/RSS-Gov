@@ -580,7 +580,7 @@ def submit(results, scheme, meta, source):
 def issue(source):
     """The GitHub issue a submission came from (its `source` is "issue #12"), or None.
 
-    The site shows no text of an issue's own: it links to the issue instead.
+    Pages uses this number to attach the public title and link to the original issue.
     """
     found = re.fullmatch(r"issue #(\d+)", str(source or ""))
     return int(found.group(1)) if found else None
@@ -588,7 +588,7 @@ def issue(source):
 
 def listing(results):
     """Every stored proposal, newest first: who, when, and the idea unless it came as an
-    issue (the site links to the issue instead of showing its text)."""
+    issue (the site links to the original hypothesis)."""
     rows = []
     for name, row in submitted(results).items():
         number = issue(row.get("source"))

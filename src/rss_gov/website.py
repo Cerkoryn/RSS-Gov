@@ -31,6 +31,7 @@ PAGES = [
     "favicon.svg",
     "site.css",
     "common.js",
+    "community.js",
     "ja.js",
     "approvals.js",
     "approvals-LICENSE.txt",

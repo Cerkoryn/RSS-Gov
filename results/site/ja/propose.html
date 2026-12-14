@@ -6,7 +6,7 @@
 <title>参加・提案 · RSS-Gov</title>
 <meta name="description" content="AIエージェントを使ってCardanoガバナンス報酬設計を改善する、手動でルールを作成する、または研究手法にフィードバックを送ることができます。">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="../site.css?v=faa72076eb">
+<link rel="stylesheet" href="../site.css?v=52d2ab5f38">
 </head>
 <body>
 <nav class="site" aria-label="サイトナビゲーション">
@@ -37,6 +37,7 @@
       <a class="button primary" href="#builder">手動でルールを作る</a>
       <a class="button ghost" href="#agent">AIエージェントを使う</a>
       <a class="button ghost" href="#method-review">おかしいと思う点を報告する</a>
+      <a class="button ghost" href="#community">コミュニティ提案一覧</a>
     </div>
   </header>
 
@@ -73,7 +74,7 @@
 
       <div class="form-step">
         <span class="n">3</span>
-        <div class="title-row"><h2>狙いを説明する</h2><button class="info" type="button" aria-label="説明を書く理由" data-info="何を改善し、どんなトレードオフを想定しているかを書いてください。サイトにはGitHubアカウント名とIssueへのリンクが表示されます。"></button></div>
+        <div class="title-row"><h2>狙いを説明する</h2><button class="info" type="button" aria-label="説明を書く理由" data-info="何を改善し、どんなトレードオフを想定しているかを書いてください。サイトには公開されたIssueのタイトル、GitHubアカウント名、説明へのリンクが表示されます。"></button></div>
       </div>
       <div class="text"><label for="m-name">ルールの短い名前（半角英数字・アンダースコア推奨）</label><input id="m-name" maxlength="60" placeholder="例: capped_with_delegator_floor"></div>
       <div class="text"><label for="m-hypothesis">何を改善し、何をトレードオフとして許容しますか？</label><textarea id="m-hypothesis" maxlength="2000" placeholder="例: 最低委任者数を設けることで大手DRepの分裂コストを高め、上限付き配分による参加率向上を保ちつつシビルリスクを抑える。"></textarea></div>
@@ -106,12 +107,7 @@
 
   </section>
 
-  <section class="block" aria-labelledby="list-title">
-    <div class="section-head">
-      <h2 id="list-title">コミュニティ提案一覧</h2>
-    </div>
-    <div class="card"><div class="tablewrap" id="list"></div></div>
-  </section>
+  <section class="block" id="community" aria-labelledby="list-title"></section>
 
   <section class="block" aria-labelledby="how-title">
     <div class="section-head">
@@ -137,9 +133,11 @@
 <script src="../data.js?v=826980be5e"></script>
 <script src="../today.js?v=5dc9ab106b"></script>
 <script src="../ja.js?v=e8b2374aa6"></script>
-<script src="../common.js?v=6e6c0b5781"></script>
+<script src="../common.js?v=13a0a7b498"></script>
+<script type="application/json" id="community-data">[]</script>
+<script src="../community.js?v=6a7d10c350"></script>
 <script src="../approvals.js?v=2586b341b7"></script>
 <script src="../checks.js?v=c9efc46475"></script>
-<script src="../propose.js?v=2084fbc71a"></script>
+<script src="../propose.js?v=bf04cb6162"></script>
 </body>
 </html>

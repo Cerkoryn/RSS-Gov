@@ -757,3 +757,42 @@ html[lang="ja"] .rank-row { grid-template-columns: 24px minmax(0, 1fr) repeat(3,
   .comparison-options label { width: 100%; justify-content: space-between; }
   #budget { max-width: 52%; }
 }
+
+/* Recent community simulations and the full list on Contribute. */
+#meta .community-jump { order: 1; color: var(--c1); }
+#meta .community-jump svg { color: inherit; }
+#community { scroll-margin-top: 16px; }
+.community-head, .community-foot, .submission, .submission-meta, .submission-actions {
+  display: flex; align-items: center; gap: 12px 22px;
+}
+.community-head, .community-foot { flex-wrap: wrap; }
+.community-head { justify-content: space-between; margin-bottom: 14px; }
+.community-head h2, .submission h3 { margin: 0; }
+.community-head button { min-height: 32px; font-weight: 520; }
+#community #list { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius); box-shadow: var(--shadow); }
+.submission { padding: 19px 22px; justify-content: space-between; }
+.submission + .submission { border-top: 1px solid var(--grid); }
+.submission-copy { min-width: 0; overflow-wrap: anywhere; }
+.submission h3 { font-weight: 620; line-height: 1.45; }
+.submission h3 a { color: var(--ink); }
+.submission-meta { gap: 4px 14px; flex-wrap: wrap; margin-top: 5px; font-size: 13px; color: var(--muted); }
+.submission-meta a { color: var(--ink-2); }
+.submission-meta span { color: var(--good-text); font-weight: 560; }
+.submission-actions { flex: none; font-size: 14px; }
+.submission-actions details { color: var(--ink-2); font-size: 13px; }
+.submission-actions summary { cursor: pointer; }
+.submission-actions details div { display: grid; gap: 6px; margin-top: 6px; }
+.result-link { font-weight: 620; }
+.community-foot { margin-top: 12px; font-size: 13px; font-weight: 520; }
+.community-foot a:last-child { margin-left: auto; }
+#community a { text-decoration: none; }
+#community a:hover, #community summary:hover, .submission h3 a:focus-visible { color: var(--c1); text-decoration: underline; }
+#detail-title { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .submission { flex-direction: column; align-items: stretch; padding: 16px; }
+  .submission h3 { font-size: 15px; }
+  .submission-meta { font-size: 12px; gap: 4px 10px; }
+  .submission-actions { justify-content: space-between; align-items: start; }
+  .submission-actions a.result-link { margin-left: auto; }
+  .community-foot { gap: 6px 14px; }
+}

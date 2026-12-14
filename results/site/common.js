@@ -233,6 +233,7 @@ function setupInfo() {
 
 // ---------- theme ----------
 const ICONS = {
+  activity: "M2 12h5l3-8 4 16 3-8h5",
   arrow: "M4 12h16m-7-7 7 7-7 7",
   left: "m15 6-6 6 6 6", right: "m9 6 6 6-6 6",
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 4.7 2.5Q12 12.5 12 14m0 3h.01",

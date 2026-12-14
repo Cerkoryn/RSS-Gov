@@ -44,7 +44,6 @@
     </div>
     <div class="comparison-options control-group">
       <label>予算を指定して比較 <select id="budget"></select></label>
-      <button type="button" id="new-proposals" class="link-btn" hidden>新着のコミュニティ提案</button>
     </div>
     <div id="view-frontier">
       <div class="plot">
@@ -124,6 +123,10 @@
       <div class="tablewrap" id="measure-table"></div>
       <div class="pager" id="measure-pager"></div>
     </div>
+  </section>
+
+  <section class="block" id="community" aria-labelledby="list-title">
+    <button type="button" id="new-proposals" class="link-btn" hidden>全提案を比較</button>
   </section>
 
   <section class="block" id="scoring" aria-labelledby="measures-title">
@@ -230,6 +233,8 @@
 <script src="data.js"></script>
 <script src="ja.js"></script>
 <script src="common.js"></script>
+<script type="application/json" id="community-data">[]</script>
+<script src="community.js"></script>
 <script src="approvals.js"></script>
 <script src="checks.js"></script>
 <script src="ranking.js"></script>

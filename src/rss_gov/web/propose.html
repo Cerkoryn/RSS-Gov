@@ -18,6 +18,7 @@
       <a class="button primary" href="#builder">Build a rule</a>
       <a class="button ghost" href="#agent">Use an AI agent</a>
       <a class="button ghost" href="#method-review">Report something that looks wrong</a>
+      <a class="button ghost" href="#community">Community proposals</a>
     </div>
   </header>
 
@@ -54,7 +55,7 @@
 
       <div class="form-step">
         <span class="n">3</span>
-        <div class="title-row"><h2>Explain the idea</h2><button class="info" type="button" aria-label="Why explain" data-info="Explain the trade-off you expect. The site links to your GitHub issue and credits your GitHub account."></button></div>
+        <div class="title-row"><h2>Explain the idea</h2><button class="info" type="button" aria-label="Why explain" data-info="Explain the trade-off you expect. The site shows your public issue title and GitHub username and links to your explanation."></button></div>
       </div>
       <div class="text"><label for="m-name">Short name</label><input id="m-name" maxlength="60" placeholder="e.g. capped_with_delegator_floor"></div>
       <div class="text"><label for="m-hypothesis">What should it improve, and what does it give up?</label><textarea id="m-hypothesis" maxlength="2000" placeholder="e.g. A delegator floor should make splitting a large DRep costly, keeping the participation a cap buys without the Sybil risk."></textarea></div>
@@ -87,12 +88,7 @@
 
   </section>
 
-  <section class="block" aria-labelledby="list-title">
-    <div class="section-head">
-      <h2 id="list-title">Community proposals</h2>
-    </div>
-    <div class="card"><div class="tablewrap" id="list"></div></div>
-  </section>
+  <section class="block" id="community" aria-labelledby="list-title"></section>
 
   <section class="block" aria-labelledby="how-title">
     <div class="section-head">
@@ -118,6 +114,8 @@
 <script src="data.js"></script>
 <script src="today.js"></script>
 <script src="common.js"></script>
+<script type="application/json" id="community-data">[]</script>
+<script src="community.js"></script>
 <script src="approvals.js"></script>
 <script src="checks.js"></script>
 <script src="propose.js"></script>

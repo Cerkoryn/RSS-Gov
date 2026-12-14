@@ -8,24 +8,36 @@ on:
     paths:
       - results/site/**
       - scripts/publish-pages.sh
+      - scripts/community.py
       - .github/workflows/pages.yml
+  issues:
+    types: [opened, labeled, unlabeled, edited, closed, reopened, deleted]
   workflow_dispatch:
 
 permissions:
   contents: write
-
-# Runs wait for each other, and each publishes main as it is when it starts, so the last
-# one always leaves the latest site.
-concurrency:
-  group: pages
-  cancel-in-progress: false
+  issues: read
 
 jobs:
   publish:
+    if: >-
+      github.event_name != 'issues' ||
+      github.event.label.name == 'proposal' ||
+      contains(github.event.issue.labels.*.name, 'proposal')
+    # Only publishers enter the queue. Checkout always reads the latest main.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+      - name: Add public proposal titles and pending submissions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?labels=proposal&state=all&per_page=100" > "$RUNNER_TEMP/issues.json"
+          python3 scripts/community.py results/site < "$RUNNER_TEMP/issues.json"
       - name: Publish results/site to gh-pages
         run: scripts/publish-pages.sh results/site .

@@ -18,6 +18,7 @@
       <a class="button primary" href="#builder">手動でルールを作る</a>
       <a class="button ghost" href="#agent">AIエージェントを使う</a>
       <a class="button ghost" href="#method-review">おかしいと思う点を報告する</a>
+      <a class="button ghost" href="#community">コミュニティ提案一覧</a>
     </div>
   </header>
 
@@ -54,7 +55,7 @@
 
       <div class="form-step">
         <span class="n">3</span>
-        <div class="title-row"><h2>狙いを説明する</h2><button class="info" type="button" aria-label="説明を書く理由" data-info="何を改善し、どんなトレードオフを想定しているかを書いてください。サイトにはGitHubアカウント名とIssueへのリンクが表示されます。"></button></div>
+        <div class="title-row"><h2>狙いを説明する</h2><button class="info" type="button" aria-label="説明を書く理由" data-info="何を改善し、どんなトレードオフを想定しているかを書いてください。サイトには公開されたIssueのタイトル、GitHubアカウント名、説明へのリンクが表示されます。"></button></div>
       </div>
       <div class="text"><label for="m-name">ルールの短い名前（半角英数字・アンダースコア推奨）</label><input id="m-name" maxlength="60" placeholder="例: capped_with_delegator_floor"></div>
       <div class="text"><label for="m-hypothesis">何を改善し、何をトレードオフとして許容しますか？</label><textarea id="m-hypothesis" maxlength="2000" placeholder="例: 最低委任者数を設けることで大手DRepの分裂コストを高め、上限付き配分による参加率向上を保ちつつシビルリスクを抑える。"></textarea></div>
@@ -87,12 +88,7 @@
 
   </section>
 
-  <section class="block" aria-labelledby="list-title">
-    <div class="section-head">
-      <h2 id="list-title">コミュニティ提案一覧</h2>
-    </div>
-    <div class="card"><div class="tablewrap" id="list"></div></div>
-  </section>
+  <section class="block" id="community" aria-labelledby="list-title"></section>
 
   <section class="block" aria-labelledby="how-title">
     <div class="section-head">
@@ -119,6 +115,8 @@
 <script src="today.js"></script>
 <script src="ja.js"></script>
 <script src="common.js"></script>
+<script type="application/json" id="community-data">[]</script>
+<script src="community.js"></script>
 <script src="approvals.js"></script>
 <script src="checks.js"></script>
 <script src="propose.js"></script>

@@ -6,7 +6,7 @@
 <title>Researching governance incentives · RSS-Gov</title>
 <meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, cost and Sybil risk.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="site.css?v=faa72076eb">
+<link rel="stylesheet" href="site.css?v=52d2ab5f38">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -63,7 +63,6 @@
     </div>
     <div class="comparison-options control-group">
       <label>Compare at one budget <select id="budget"></select></label>
-      <button type="button" id="new-proposals" class="link-btn" hidden>Newest community proposals</button>
     </div>
     <div id="view-frontier">
       <div class="plot">
@@ -143,6 +142,10 @@
       <div class="tablewrap" id="measure-table"></div>
       <div class="pager" id="measure-pager"></div>
     </div>
+  </section>
+
+  <section class="block" id="community" aria-labelledby="list-title">
+    <button type="button" id="new-proposals" class="link-btn" hidden>Compare all proposals</button>
   </section>
 
   <section class="block" id="scoring" aria-labelledby="measures-title">
@@ -247,11 +250,13 @@
 </aside>
 <div id="tip" role="tooltip"></div>
 <script src="data.js?v=826980be5e"></script>
-<script src="common.js?v=6e6c0b5781"></script>
+<script src="common.js?v=13a0a7b498"></script>
+<script type="application/json" id="community-data">[]</script>
+<script src="community.js?v=6a7d10c350"></script>
 <script src="approvals.js?v=2586b341b7"></script>
 <script src="checks.js?v=c9efc46475"></script>
 <script src="ranking.js?v=7a72aeb794"></script>
 <script src="frontier.js?v=16f706bf5a"></script>
-<script src="dashboard.js?v=0a75cd674f"></script>
+<script src="dashboard.js?v=60e7615dcb"></script>
 </body>
 </html>

@@ -9,8 +9,8 @@
 # Safeguards, because nobody reviews a proposal before it is published:
 # - The issue's text is untrusted. It is only ever read from a file and checked by
 #   `rss-gov submit` against proposals.FIELDS, never pasted into a command. The proposal is
-#   stored as `issue_<number>` under the issue author's GitHub name; the site shows no text
-#   from the issue and links to it instead.
+#   stored as `issue_<number>` under the issue author's GitHub name; Pages adds the public issue title
+#   and links to the original hypothesis.
 # - The job may change nothing outside results/: it checks before pushing.
 # - Each author gets PER_AUTHOR automatic runs a day and the repository PER_DAY. Above that
 #   the issue waits; a maintainer adds the label `approved` (or runs this workflow by hand
@@ -169,4 +169,8 @@ jobs:
           } > "$RUNNER_TEMP/failed.md"
           gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/failed.md"
           # a refused rule is final (the proposer sends a new one); anything else stays open
-          if [ -s "$RUNNER_TEMP/refused.txt" ]; then gh issue close "$ISSUE" --reason "not planned"; fi
+          if [ -s "$RUNNER_TEMP/refused.txt" ]; then
+            gh issue close "$ISSUE" --reason "not planned"
+            # Bot closures do not trigger the Pages workflow's issue event.
+            gh workflow run pages.yml --ref main
+          fi

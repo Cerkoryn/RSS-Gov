@@ -20,8 +20,10 @@ prefilled link fails, copy each field from the builder into its linked empty for
 Creating the issue starts the simulation on
 GitHub's servers: the rule runs at every budget, on the same runs as every other design.
 Within about a quarter of an hour it is ranked on the results page with every other
-design, whether or not it beats them, and posted on the issue. The site shows the rule, its numbers and your GitHub
-name, and links to the issue for the idea behind it. Each person can submit three
+design, whether or not it beats them, and posted on the issue. [Recent submissions](https://rssgov.xyz/#community)
+lists your public issue title and GitHub handle. Pending entries link to the issue.
+Once results are published, the title opens your best-ranked funding level and the
+fee or budget menu links to every variant. Each person can submit three
 proposals a day, and the repository takes twenty; beyond that a proposal waits for a
 maintainer.
 
@@ -129,7 +131,7 @@ Everything but the data refresh runs on GitHub, with no server of our own:
 
 | Workflow | When | What it does |
 |---|---|---|
-| `pages.yml` | `results/site/` changes on `main`, or a proposal was published | copies it to the `gh-pages` branch, which GitHub Pages serves |
+| `pages.yml` | Site files or proposal issues change, or a simulation finishes | Adds issue titles and pending entries, then copies the site to `gh-pages` |
 | `proposal.yml` | a `proposal` issue is opened (or labelled `approved`) | checks the daily limits and the rule, runs `rss-gov run` and `rss-gov report`, commits the result to `main`, starts `pages.yml`, comments on and closes the issue |
 | `tests.yml` | every push and pull request | tests and lint |
 
