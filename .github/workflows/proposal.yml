@@ -99,10 +99,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # If main moved while this ran (another proposal, a refresh), start again on it.
-          for attempt in 1 2 3 4 5; do
+          # If main moved while this ran (another proposal, a refresh), retry on the new main.
+          # When only other proposal outputs landed, merge our already-simulated rows onto the new
+          # main and rebuild only the report (~15 s) instead of re-simulating from scratch.
+          saved="$RUNNER_TEMP/saved"
+          sim_sha=""
+          saved_name=""
+          for attempt in $(seq 1 10); do
             if (( attempt > 1 )); then
-              sleep $((attempt * 10))
+              sleep $(( attempt * 3 + RANDOM % 10 + 1 ))
               git fetch -q origin main && git reset -q --hard origin/main && git clean -fdq
             fi
             tip=$(jq -r .tip_epoch results/calibration.json)
@@ -111,11 +116,58 @@ jobs:
               gh release download "data-epoch-$tip" --pattern data.tar.gz --dir "$RUNNER_TEMP" --clobber
               tar -xzf "$RUNNER_TEMP/data.tar.gz" -C data/pull
             fi
-            uv run rss-gov data verify
             name=$(uv run rss-gov submit "$RUNNER_TEMP/issue.md" --name "issue_$ISSUE" --author "$AUTHOR" --source "issue #$ISSUE" 2> "$RUNNER_TEMP/refused.txt") \
               || { cat "$RUNNER_TEMP/refused.txt" >&2; exit 1; }
             [[ $name =~ ^[a-z][a-z0-9_]*$ ]] || { echo "unexpected name: $name" >&2; exit 1; }
-            uv run rss-gov run | tee "$RUNNER_TEMP/run.log"
+            changed="full"
+            if [[ -n $sim_sha && $name == "$saved_name" && -d $saved ]]; then
+              changed=$(git diff --name-only "$sim_sha" HEAD | grep -vE '^results/(proposals/|runs\.parquet|summary\.parquet|static\.csv|report\.md|site/)' || true)
+            fi
+            if [[ -z $changed ]]; then
+              uv run python - "$name" "$saved" <<'PY'
+          import sys
+          from pathlib import Path
+          import pandas as pd
+          from rss_gov import designs, experiment
+
+          rule, saved = sys.argv[1], Path(sys.argv[2])
+          cfg = experiment.load_config("config.yaml")
+          res = Path(cfg["results"])
+          listed = designs.every(cfg, res)
+          order = [experiment.BASELINE] + [d.name for d in listed]
+          mine = {d.name for d in listed if d.rule == rule}
+          for fn in ("runs.parquet", "summary.parquet"):
+              cur = pd.read_parquet(res / fn)
+              add = pd.read_parquet(saved / fn)
+              pd.concat([cur[~cur.scheme.isin(mine)], add], ignore_index=True).to_parquet(res / fn)
+          cur = pd.read_csv(res / "static.csv")
+          add = pd.read_csv(saved / "static.csv")
+          merged = pd.concat([cur[~cur.scheme.isin(mine)], add], ignore_index=True)
+          merged.set_index("scheme").loc[order].reset_index()[cur.columns].to_csv(res / "static.csv", index=False)
+          PY
+            else
+              uv run rss-gov data verify
+              uv run rss-gov run | tee "$RUNNER_TEMP/run.log"
+              rm -rf "$saved" && mkdir -p "$saved"
+              uv run python - "$name" "$saved" <<'PY'
+          import sys
+          from pathlib import Path
+          import pandas as pd
+          from rss_gov import designs, experiment
+
+          rule, saved = sys.argv[1], Path(sys.argv[2])
+          cfg = experiment.load_config("config.yaml")
+          res = Path(cfg["results"])
+          mine = {d.name for d in designs.every(cfg, res) if d.rule == rule}
+          for fn in ("runs.parquet", "summary.parquet"):
+              df = pd.read_parquet(res / fn)
+              df[df.scheme.isin(mine)].reset_index(drop=True).to_parquet(saved / fn)
+          df = pd.read_csv(res / "static.csv")
+          df[df.scheme.isin(mine)].reset_index(drop=True).to_csv(saved / "static.csv", index=False)
+          PY
+              sim_sha=$(git rev-parse HEAD)
+              saved_name="$name"
+            fi
             uv run rss-gov report
             outside=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -v '^results/' || true)
             [[ -z $outside ]] || { echo "refusing to commit files outside results/: $outside" >&2; exit 1; }
