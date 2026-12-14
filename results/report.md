@@ -74,40 +74,40 @@ The scenarios assume 0.14 (`low`), 0.28 (`central`), 0.56 (`high`) for both. The
 
 Official default ordering: `central`, 100 seeds. The matched paid-outreach comparison below uses a separate, common subset of seeds on both sides.
 
-One score per design: what its gains are worth at the values in `config.yaml` (`ranking`), minus direct Treasury cost and a penalty for the extra group share found by splitting into several DReps, in ADA a year, with the `central` reactions, over the programme (73 epochs). *Big loss if weak* marks a design that with the weakest reactions (`low`) loses more than 50% of its annual Treasury cost. For fee-only designs the loss limit is zero. A 95% interval touching the threshold is uncertain. The warning has no effect on rank. Values are judgements, not measurements: 1M ADA a year for 1 point of participation, 1.25M for 1 more DRep holding over 67% of the power, 4.5M for 1 point of pledge backing. Each ADA paid from the Treasury counts as one ADA of cost. Proposer fees contribute zero direct Treasury cost. The Sybil penalty is 1 × split gain × total annual payouts including delivery, whoever pays. Paying nothing scores 0. ± is the 95% interval over the same seeds for every design.
+One score per design: what its gains are worth at the values in `config.yaml` (`ranking`), minus direct Treasury cost and a penalty for the extra group share found by splitting into several DReps, in ADA a year, with the `central` reactions, over the programme (73 epochs). *Big loss if weak* marks a design that with the weakest reactions (`low`) loses more than 50% of its annual Treasury cost. For fee-only designs the loss limit is zero. A 95% interval touching the threshold is uncertain. *Capture raises score* marks a design whose net benefit rises in a `central` whale stress test while one newcomer takes at least 25% of payouts (mostly via its own pledge). Neither mark changes rank. Values are judgements, not measurements: 1M ADA a year for 1 point of participation, 1.25M for 1 more DRep holding over 67% of the power, 4.5M for 1 point of pledge backing. Each ADA paid from the Treasury counts as one ADA of cost. Proposer fees contribute zero direct Treasury cost. The Sybil penalty is 1 × split gain × total annual payouts including delivery, whoever pays. Paying nothing scores 0. ± is the 95% interval over the same seeds for every design.
 
 *First 36 epochs*: the same runs read after their first 36 epochs, what an interim review would see. *Tied for first*: it falls short of the first by no more than the luck of both their runs (their ± combined), so which of the two is better is not known. *Behind the best*: the most it falls short of the best design in any one scenario. *Pays off from*: the share of these values at which its gains cover Treasury cost and the penalty with the `central` reactions. *First*: how often it ranks first when every value moves by up to 50% either way.
 
 Of 617 designs, 376 show a big loss if weak, 195 are uncertain and 46 clear the threshold. The table shows the first 25 and paying nothing.
 
-| rank | design | idea | `central` | `low` | `high` | big loss if weak | first 36 epochs | tied for first | behind the best | pays off from | first, values ±50% | needs |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `by_power_skip30_1m` |  | +3.1M ± 0.3M | +0.9M | +7.4M | no | +1.4M |  | 17.8M | 0.33× | 10% | CIP-159 |
-| 2 | `by_power_skip30_2m` |  | +3.1M ± 0.4M | +0.2M | +8.3M | no | +0.8M | yes | 16.9M | 0.50× | 14% | CIP-159 |
-| 3 | `by_pledge_skip30_2m` |  | +3.1M ± 0.4M | -1.0M | +16.4M | uncertain | +0.9M | yes | 8.7M | 0.45× | 9% | CIP-159 |
-| 4 | `proposer_fee_fee_10k` | Pay from a fee on each governance action instead (hard fork) | +3.0M ± 0.3M | +0.9M | +9.0M | no | +1.9M | yes | 16.2M | 0.03× | 25% | another hard fork |
-| 5 | `by_pledge_skip30_d50_not70_5m` |  | +2.9M ± 0.4M | -4.1M | +21.1M | yes | -0.9M | yes | 5.2M | 0.70× | 10% | CIP-159 |
-| 6 | `by_pledge_skip30_1m` |  | +2.8M ± 0.4M | +0.0M | +11.4M | no | +1.4M | yes | 13.8M | 0.30× | 0% | CIP-159 |
-| 7 | `min_pledge_5m` | A minimum pledge to be paid | +2.8M ± 0.4M | -3.4M | +14.8M | yes | -0.1M | yes | 10.4M | 0.66× | 1% | CIP-159 |
-| 8 | `by_power_skip30_d50_not70_2m` |  | +2.7M ± 0.3M | -0.2M | +8.3M | no | +0.6M | yes | 16.9M | 0.52× | 0% | CIP-159 |
-| 9 | `equally_skip30_next100_2m` |  | +2.7M ± 0.4M | -0.2M | +8.6M | no | +0.1M | yes | 16.6M | 0.53× | 0% | CIP-159 |
-| 10 | `by_pledge_skip30_L2_2m` |  | +2.7M ± 0.4M | -1.3M | +14.8M | uncertain | +0.7M | yes | 10.4M | 0.49× | 0% | CIP-159 |
-| 11 | `by_power_skip30_d50_not70_1m` |  | +2.5M ± 0.3M | +0.6M | +6.5M | no | +1.0M |  | 18.7M | 0.36× | 0% | CIP-159 |
-| 12 | `by_pledge_skip30_L2_1m` |  | +2.5M ± 0.4M | -0.1M | +11.0M | uncertain | +1.2M |  | 14.2M | 0.33× | 0% | CIP-159 |
-| 13 | `equally_skip30_next100_1m` |  | +2.4M ± 0.3M | +0.8M | +6.6M | no | +0.7M |  | 18.6M | 0.39× | 0% | CIP-159 |
-| 14 | `middle_out_1m` | Skip the largest and pay the next ones the same | +2.4M ± 0.4M | +1.1M | +5.5M | no | +1.4M |  | 19.7M | 0.35× | 0% | CIP-159 |
-| 15 | `by_pledge_skip30_d50_not70_2m` |  | +2.4M ± 0.4M | -1.1M | +12.6M | uncertain | +0.3M |  | 12.6M | 0.54× | 0% | CIP-159 |
-| 16 | `by_power_skip30_d50_2m` |  | +2.4M ± 0.4M | -0.2M | +7.4M | no | +0.4M |  | 17.8M | 0.57× | 0% | CIP-159 |
-| 17 | `by_pledge_skip30_d50_not70_L2_5m` |  | +2.3M ± 0.4M | -4.1M | +19.5M | yes | -1.4M |  | 5.7M | 0.75× | 0% | CIP-159 |
-| 18 | `equally_skip30_next100_d50_not70_5m` |  | +2.2M ± 0.4M | -3.3M | +13.9M | yes | -1.9M |  | 11.3M | 0.78× | 2% | CIP-159 |
-| 19 | `equally_skip10_next100_1m` |  | +2.2M ± 0.3M | +0.6M | +5.2M | no | +1.1M |  | 20.0M | 0.40× | 0% | CIP-159 |
-| 20 | `equally_skip30_next100_d50_not70_2m` |  | +2.2M ± 0.4M | -0.3M | +8.5M | no | -0.2M |  | 16.7M | 0.59× | 0% | CIP-159 |
-| 21 | `by_pledge_skip30_d50_2m` |  | +2.2M ± 0.3M | -0.8M | +11.9M | uncertain | +0.5M |  | 13.3M | 0.53× | 0% | CIP-159 |
-| 22 | `middle_out_2m` | Skip the largest and pay the next ones the same | +2.2M ± 0.4M | +0.0M | +6.2M | no | +0.8M |  | 19.0M | 0.54× | 0% | CIP-159 |
-| 23 | `by_power_skip30_d50_not70_5m` |  | +2.1M ± 0.5M | -2.7M | +10.6M | uncertain | -1.3M |  | 14.6M | 0.77× | 0% | CIP-159 |
-| 24 | `by_pledge_skip30_d50_not70_L2_2m` |  | +2.1M ± 0.4M | -1.4M | +12.5M | uncertain | +0.3M |  | 12.7M | 0.57× | 0% | CIP-159 |
-| 25 | `by_pledge_skip10_2m` |  | +2.1M ± 0.4M | -0.9M | +11.2M | uncertain | +1.0M |  | 14.0M | 0.53× | 3% | CIP-159 |
-| 250 | paying nothing |  | +0.0M ± 0.0M | +0.0M | +0.0M | no | +0.0M |  | 25.2M |  | 0% |  |
+| rank | design | idea | `central` | `low` | `high` | big loss if weak | capture raises score | first 36 epochs | tied for first | behind the best | pays off from | first, values ±50% | needs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `by_power_skip30_1m` |  | +3.1M ± 0.3M | +0.9M | +7.4M | no |  | +1.4M |  | 17.8M | 0.33× | 10% | CIP-159 |
+| 2 | `by_power_skip30_2m` |  | +3.1M ± 0.4M | +0.2M | +8.3M | no |  | +0.8M | yes | 16.9M | 0.50× | 14% | CIP-159 |
+| 3 | `by_pledge_skip30_2m` |  | +3.1M ± 0.4M | -1.0M | +16.4M | uncertain | yes (71%) | +0.9M | yes | 8.7M | 0.45× | 9% | CIP-159 |
+| 4 | `proposer_fee_fee_10k` | Pay from a fee on each governance action instead (hard fork) | +3.0M ± 0.3M | +0.9M | +9.0M | no | yes (52%) | +1.9M | yes | 16.2M | 0.03× | 25% | another hard fork |
+| 5 | `by_pledge_skip30_d50_not70_5m` |  | +2.9M ± 0.4M | -4.1M | +21.1M | yes |  | -0.9M | yes | 5.2M | 0.70× | 10% | CIP-159 |
+| 6 | `by_pledge_skip30_1m` |  | +2.8M ± 0.4M | +0.0M | +11.4M | no | yes (67%) | +1.4M | yes | 13.8M | 0.30× | 0% | CIP-159 |
+| 7 | `min_pledge_5m` | A minimum pledge to be paid | +2.8M ± 0.4M | -3.4M | +14.8M | yes | yes (51%) | -0.1M | yes | 10.4M | 0.66× | 1% | CIP-159 |
+| 8 | `by_power_skip30_d50_not70_2m` |  | +2.7M ± 0.3M | -0.2M | +8.3M | no |  | +0.6M | yes | 16.9M | 0.52× | 0% | CIP-159 |
+| 9 | `equally_skip30_next100_2m` |  | +2.7M ± 0.4M | -0.2M | +8.6M | no |  | +0.1M | yes | 16.6M | 0.53× | 0% | CIP-159 |
+| 10 | `by_pledge_skip30_L2_2m` |  | +2.7M ± 0.4M | -1.3M | +14.8M | uncertain | yes (65%) | +0.7M | yes | 10.4M | 0.49× | 0% | CIP-159 |
+| 11 | `by_power_skip30_d50_not70_1m` |  | +2.5M ± 0.3M | +0.6M | +6.5M | no |  | +1.0M |  | 18.7M | 0.36× | 0% | CIP-159 |
+| 12 | `by_pledge_skip30_L2_1m` |  | +2.5M ± 0.4M | -0.1M | +11.0M | uncertain | yes (57%) | +1.2M |  | 14.2M | 0.33× | 0% | CIP-159 |
+| 13 | `equally_skip30_next100_1m` |  | +2.4M ± 0.3M | +0.8M | +6.6M | no |  | +0.7M |  | 18.6M | 0.39× | 0% | CIP-159 |
+| 14 | `middle_out_1m` | Skip the largest and pay the next ones the same | +2.4M ± 0.4M | +1.1M | +5.5M | no |  | +1.4M |  | 19.7M | 0.35× | 0% | CIP-159 |
+| 15 | `by_pledge_skip30_d50_not70_2m` |  | +2.4M ± 0.4M | -1.1M | +12.6M | uncertain | yes (63%) | +0.3M |  | 12.6M | 0.54× | 0% | CIP-159 |
+| 16 | `by_power_skip30_d50_2m` |  | +2.4M ± 0.4M | -0.2M | +7.4M | no |  | +0.4M |  | 17.8M | 0.57× | 0% | CIP-159 |
+| 17 | `by_pledge_skip30_d50_not70_L2_5m` |  | +2.3M ± 0.4M | -4.1M | +19.5M | yes | yes (62%) | -1.4M |  | 5.7M | 0.75× | 0% | CIP-159 |
+| 18 | `equally_skip30_next100_d50_not70_5m` |  | +2.2M ± 0.4M | -3.3M | +13.9M | yes |  | -1.9M |  | 11.3M | 0.78× | 2% | CIP-159 |
+| 19 | `equally_skip10_next100_1m` |  | +2.2M ± 0.3M | +0.6M | +5.2M | no |  | +1.1M |  | 20.0M | 0.40× | 0% | CIP-159 |
+| 20 | `equally_skip30_next100_d50_not70_2m` |  | +2.2M ± 0.4M | -0.3M | +8.5M | no |  | -0.2M |  | 16.7M | 0.59× | 0% | CIP-159 |
+| 21 | `by_pledge_skip30_d50_2m` |  | +2.2M ± 0.3M | -0.8M | +11.9M | uncertain | yes (62%) | +0.5M |  | 13.3M | 0.53× | 0% | CIP-159 |
+| 22 | `middle_out_2m` | Skip the largest and pay the next ones the same | +2.2M ± 0.4M | +0.0M | +6.2M | no |  | +0.8M |  | 19.0M | 0.54× | 0% | CIP-159 |
+| 23 | `by_power_skip30_d50_not70_5m` |  | +2.1M ± 0.5M | -2.7M | +10.6M | uncertain |  | -1.3M |  | 14.6M | 0.77× | 0% | CIP-159 |
+| 24 | `by_pledge_skip30_d50_not70_L2_2m` |  | +2.1M ± 0.4M | -1.4M | +12.5M | uncertain | yes (59%) | +0.3M |  | 12.7M | 0.57× | 0% | CIP-159 |
+| 25 | `by_pledge_skip10_2m` |  | +2.1M ± 0.4M | -0.9M | +11.2M | uncertain | yes (67%) | +1.0M |  | 14.0M | 0.53× | 3% | CIP-159 |
+| 250 | paying nothing |  | +0.0M ± 0.0M | +0.0M | +0.0M | no |  | +0.0M |  | 25.2M |  | 0% |  |
 
 ## Leaders with and without paid outreach
 
@@ -319,7 +319,7 @@ Score change in M ADA per year against the central case on the same seeds, with 
 
 ## What the leaders do to today's DReps
 
-Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*: their share of the DReps' pay. *Outsider's take*: the most of the pay an outsider could take with 89M ADA of its own, as much as the largest account holds, as one DRep or as several. *Insider group gain* includes all followers. *Operator gain* counts only the award and yield on traced self-stake. Each is the largest extra share found across all incumbents at 2, 5, 10 or 20 equal parts with full voting either way. The two maxima can come from different actors. *Delegators paid* counts delegating accounts paid anything at all, one CIP-159 deposit each. `results/static.csv` has every design.
+Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*: their share of the DReps' pay. *Outsider's take*: the most of the pay an outsider could take with 89M ADA of its own, as much as the largest account holds, as one DRep or across 2 to 5,000 equal DReps. *Insider group gain* includes all followers. *Operator gain* counts only the award and yield on traced self-stake. Each is the largest extra share found across all incumbents at 2, 5, 10 or 20 equal parts with full voting either way (allowing more identities can raise it; 75-part sensitivity is in `results/static.csv`). The two maxima can come from different actors. *Delegators paid* counts delegating accounts paid anything at all, one CIP-159 deposit each. `results/static.csv` has every design.
 
 | design | DReps paid | largest award / epoch | to 10 best paid | outsider's take | of which from splitting | insider group gain | operator gain | delegators paid |
 |---|---|---|---|---|---|---|---|---|

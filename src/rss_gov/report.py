@@ -336,7 +336,43 @@ def _net(study, view):
     return gains - view.annual_cost_ada_diff * (1 - facts.fee_share + loss * facts.split_gain)
 
 
-def _ranking(study, table, info):
+CAPTURE_RISE_THRESHOLD = 0.25  # newcomer share in a whale stress test that triggers the mark
+
+
+def _capture_rise(study, runs, summary, schemes):
+    """Schemes whose score rises in a score-scenario whale test while one newcomer takes >= 25%."""
+    if runs is None or summary is None or not len(summary):
+        return {}
+    score = study.config["ranking"]["score"]
+    tests = [t for t in stress(study) if t["whale"] and t["base"] == score]
+    if not tests:
+        return {}
+    s = summary.set_index(["scheme", "scenario"])
+    few_by_n, out = {}, {}
+    for t in tests:
+        n = t["seeds"]
+        if n not in few_by_n:
+            few_by_n[n] = experiment.few_seeds(runs, n)
+        if score not in few_by_n[n].index.get_level_values("scenario"):
+            continue
+        if t["name"] not in s.index.get_level_values("scenario"):
+            continue
+        base_rows = few_by_n[n].xs(score, level="scenario")
+        test_rows = s.xs(t["name"], level="scenario")
+        common = [k for k in schemes if k in base_rows.index and k in test_rows.index]
+        if not common:
+            continue
+        b, q = _net(study, base_rows.loc[common]), _net(study, test_rows.loc[common])
+        takes = test_rows.loc[common, "whale_take"]
+        for name in common:
+            take = float(takes.loc[name])
+            if take >= CAPTURE_RISE_THRESHOLD and float(q.loc[name]) > float(b.loc[name]):
+                if name not in out or take > out[name]:
+                    out[name] = take
+    return out
+
+
+def _ranking(study, table, info, runs=None, summary=None):
     """Every design ranked by net benefit over the programme at the values in config.yaml."""
     scenarios = study.ranking_scenarios
     score = study.config["ranking"]["score"]
@@ -344,6 +380,7 @@ def _ranking(study, table, info):
     _, loss = ranking.values(study.config)
     worth = study.config["ranking"]["value"]
     rows = pd.concat([table.head(TOP), table[table.scheme == BASELINE]]).drop_duplicates("scheme")
+    capture = _capture_rise(study, runs, summary, [n for n in rows.scheme if n != BASELINE])
     shown = pd.DataFrame(
         {
             "rank": rows.index + 1,
@@ -354,6 +391,9 @@ def _ranking(study, table, info):
             "big loss if weak": rows.floor_state.map(
                 {"below": "yes", "overlap": "uncertain", "above": "no"}
             ),
+            "capture raises score": [
+                f"yes ({capture[n]:.0%})" if n in capture else "" for n in rows.scheme
+            ],
             f"first {study.short_epochs} epochs": [
                 "" if np.isnan(v) else _money(v) for v in rows.short
             ],
@@ -389,7 +429,8 @@ def _ranking(study, table, info):
         f"DReps, in ADA a year, with the `{score}` reactions, over the programme "
         f"({study.epochs} epochs). *Big loss if weak* marks a design that with the weakest "
         f"reactions (`{floor['scenario']}`) loses more than {floor['cost_share']:.0%} of its "
-        "annual Treasury cost. For fee-only designs the loss limit is zero. A 95% interval touching the threshold is uncertain. The warning has no effect on rank. Values are judgements, not "
+        "annual Treasury cost. For fee-only designs the loss limit is zero. A 95% interval touching the threshold is uncertain. "
+        f"*Capture raises score* marks a design whose net benefit rises in a `{score}` whale stress test while one newcomer takes at least {CAPTURE_RISE_THRESHOLD:.0%} of payouts (mostly via its own pledge). Neither mark changes rank. Values are judgements, not "
         "measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
         f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding over 67% of the power, "
@@ -767,10 +808,11 @@ def _facts(study, leaders):
         "",
         "Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*: their "
         "share of the DReps' pay. *Outsider's take*: the most of the pay an outsider could take "
-        f"with {size} ADA of its own, as much as the largest account holds, as one DRep or as "
-        "several. *Insider group gain* includes all followers. *Operator gain* counts only "
+        f"with {size} ADA of its own, as much as the largest account holds, as one DRep or across "
+        "2 to 5,000 equal DReps. *Insider group gain* includes all followers. *Operator gain* counts only "
         "the award and yield on traced self-stake. Each is the largest extra share found "
-        "across all incumbents at 2, 5, 10 or 20 equal parts with full voting either way. "
+        "across all incumbents at 2, 5, 10 or 20 equal parts with full voting either way "
+        "(allowing more identities can raise it; 75-part sensitivity is in `results/static.csv`). "
         "The two maxima can come from different actors. *Delegators paid* counts "
         "delegating accounts paid anything at all, one CIP-159 deposit each. "
         "`results/static.csv` has every design.",
@@ -896,7 +938,7 @@ def write(study):
         table = table[table.scheme.isin([*info, BASELINE])].reset_index(drop=True)
         few = experiment.few_seeds(runs, int(study.config["designs"]["check_seeds"]))
         leaders = [n for n in table.scheme if n != BASELINE][:LEADERS]
-        text += _ranking(study, table, info)
+        text += _ranking(study, table, info, runs, summary)
         text += _outreach(study, runs, table, info)
         text += _budgets(study, table, info)
         text += _rests(study, summary, few, leaders)

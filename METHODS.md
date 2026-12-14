@@ -961,7 +961,13 @@ responses and changes one assumption:
   effect.
 
 Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
-collusion, changes in vote *direction* or quality, and price effects.
+collusion, changes in vote *direction* or quality, and price effects. Every rule also pays
+piecework per vote (weight multiplies by vote rate), and the DRep response rises monotonically
+with pay. Intrinsic-motivation crowding-out—where small payments turn a civic duty into a
+low-paid chore and reduce genuine effort or substitute blanket Abstain votes for considered
+ones—is not modelled; modest budgets (1M–2M ADA a year) are where economic research on weak
+incentives and crowding-out disagrees most sharply, so only a real pilot can test which
+dominates.
 
 A DRep reacts to the average award per vote at full activity at its current size. It does not campaign
 for delegation to reach a threshold. Rules that pay only above a size (`threshold_k`,
@@ -1044,6 +1050,10 @@ Only one design can be tried at a time, so designs are put in order by one score
   interval clears it, and an interval crossing zero is marked uncertain. Moving the ranking
   sliders updates the interval live, and none of the three states changes rank. Forty weak
   runs act as a screen rather than a definitive test.
+- *Score rises under capture*: marks a design whose net benefit rises in a medium-response
+  wealthy-newcomer stress test while one actor takes 25% or more of payouts (mostly because
+  the newcomer's self-delegated ADA adds pledge backing). Like the weak-response check, it is
+  shown for context and does not change rank.
 
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
@@ -1150,7 +1160,10 @@ measure requires different evidence.
 - **Measure** who receives rewards, repeated voting, stopping and returns, changes in
   delegation, prior and newly acquired pledge, concentration by credible ownership
   groups, administrative costs and a sample of rationale quality. Participation includes
-  explicit abstentions. It cannot establish better decisions.
+  explicit abstentions. It cannot establish better decisions. To watch for box-ticking or
+  crowding-out, compare offered and unoffered cohorts on explicit Abstain share, votes
+  bunched near action close, vote rates clustering just above the activity gate, repeated
+  or boilerplate rationale text, and vote uniformity.
 
 Rules that need a hard fork cannot be tried this way. A soft version of the same rule
 (a pledge soft cap instead of a hard one) can, and it measures the response a

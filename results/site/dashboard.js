@@ -33,6 +33,24 @@ function warningText(r) {
   if (r.floorState === "above") return `Losses stay under ${limit} of annual Treasury cost even if responses are weak (${ada(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr buffer).`;
   return `Could lose more than ${limit} of annual Treasury cost if responses are weak, but runs are too close to call (${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr from the limit).`;
 }
+const CAPTURE_RISE_THRESHOLD = 0.25;
+function captureRise(s) {
+  let hit = null;
+  for (const t of D.meta.stress) {
+    if (!t.whale || t.base !== NET.score_scenario) continue;
+    const take = s.results[t.name]?.take;
+    if (!Number.isFinite(take) || take < CAPTURE_RISE_THRESHOLD) continue;
+    const q = netIn(s, t.name), b = netIn(s, t.base, t.seeds);
+    if (q != null && b != null && q > b && (!hit || take > hit.take)) hit = { take, delta: q - b };
+  }
+  return hit;
+}
+function captureRiseText(hit) {
+  return T(
+    `In the wealthy-newcomer stress test, one actor takes ${pct(hit.take)} of payouts and raises net benefit by ${signed(hit.delta)} ADA/yr (mostly via its own pledge). Shown for context; does not change rank.`,
+    `大口新規参入テストでは1主体が報酬の${pct(hit.take)}を獲得しつつ、純便益が年間${signed(hit.delta)} ADA上昇します（主に自己プレッジ計上による）。順位は変わりません。`
+  );
+}
 function captureContext(s) {
   const f = s.facts;
   const tests = D.meta.stress.filter((t) => t.whale && t.base === NET.score_scenario && Number.isFinite(s.results[t.name]?.take));
@@ -529,10 +547,12 @@ function rankList(rows) {
   info(head, JA ? [
     "順位は「中程度の反応」で決まります。±は95%シミュレーション区間であり、僅差は別の乱数実行で入れ替わる場合があります。",
     `「弱い反応で大きな損失」は、反応が弱いときに年間トレジャリー支出の${pct(NET.floor.cost_share)}を超える損失が出る設計を示します。手数料のみの場合、許容損失はゼロです。誤差の範囲で判別できない場合は不確定と表示します。警告は順位を変えません。`,
+    "「大口占有でスコア上昇」は、大口新規参入テストで1主体が報酬の25%以上を獲得しつつ純便益が上がる設計を示します（自己プレッジ計上による。順位は変わりません）。",
     "「1位と同率圏」は、1位との差が両者の誤差幅の範囲内であることを示します（多数の中から上位を選ぶ選択バイアスは未補正）。",
   ] : [
     "The medium response sets the ranking. ± shows a 95% simulation interval. Small gaps can disappear on another run.",
     `“Large loss with a weak response” flags designs that lose more than ${pct(NET.floor.cost_share)} of annual Treasury cost if responses are weak. Fee-only designs have a zero loss limit. Uncertain means runs are too close to call. Warnings do not change rank.`,
+    "“Score rises under capture” flags designs whose net benefit rises in a wealthy-newcomer stress test while one actor takes 25% or more of payouts (mostly via its own pledge). It does not change rank.",
     "“Tied for first” means the gap falls within the combined uncertainty of the two scores. This estimate does not account for selecting the best of many designs.",
   ], T("How to read the ranking", "順位の見方"));
   const v = state.rank;
@@ -561,8 +581,10 @@ function rankList(rows) {
       const sub = h("span", { className: "m" }, nm, pays(s));
       if (s.fork) h("span", { className: "tag" }, sub, T("Hard fork required", "ハードフォーク要"));
       if (r.floorState !== "above") h("span", { className: "tag warning-" + r.floorState, title: warningText(r) }, sub, WARNING[r.floorState]);
+      const cap = captureRise(s);
+      if (cap) h("span", { className: "tag warning-overlap", title: captureRiseText(cap) }, sub, T("Score rises under capture", "大口占有でスコア上昇"));
       if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: T("Too close to resolve on these runs (combined-interval heuristic, without selection correction)", "現在の実行回数では1位との差を判別できません（合算誤差による目安、多重選択補正なし）") }, sub, T("Tied for first", "1位と同率圏"));
-      h("span", { className: "capture-context", title: T("Day-one DRep award concentration, largest annual wealthy-newcomer gross capture in the tested medium scenarios, and extra share gained by splitting today. Only extra splitting enters the score.", "初日のDRep上位10人集中度、中程度ストレステストにおける大口新規参入者の最大獲得シェア、分裂による追加獲得シェア。スコアに反映されるのは分裂上乗せ分のみです。") }, nm, captureText(s));
+      h("span", { className: "capture-context", title: T(`Day-one DRep award concentration, largest annual wealthy-newcomer gross capture in the tested medium scenarios, and extra share gained by splitting across tested attacks (one ${ada(D.meta.outsider)}-ADA outsider across 2–5,000 DReps, or an incumbent split 2–20× with cooperating delegators). Only extra splitting enters the score.`, `初日のDRep上位10人集中度、中程度ストレステストにおける大口新規参入者の最大獲得シェア、試した分裂（${ada(D.meta.outsider)} ADAの外部者による2〜5,000体分裂、または委任者同行の既存DRep2〜20体分裂）による追加獲得シェア。スコアに反映されるのは分裂上乗せ分のみです。`) }, nm, captureText(s));
     }
     if (s) b.setAttribute("aria-label", [
       T("Rank ", "順位 ") + by[s.name].rank, nm.textContent,
@@ -928,7 +950,7 @@ function effect(s, axis, scenario = "central") {
       case "backing":
         return practical + `DRepへの委任ADAに占める自己プレッジの割合が ${pct(base, 2)} → ${pct(base + q, 2)} に変化。`;
       case "split_gain":
-        return `スナップショットで試した分裂により、グループに振り向けられる総報酬の割合が最大${num(q * 100, 1)}ポイント増えます。`;
+        return `試した分裂（${ada(D.meta.outsider)} ADAの外部者による2〜5,000体分裂、または委任者同行の既存DRep2〜20体分裂の最大値）により、グループに振り向けられる総報酬の割合が最大${num(q * 100, 1)}ポイント増えます。`;
       default:
         return fmt(axis, q);
     }
@@ -941,7 +963,7 @@ function effect(s, axis, scenario = "central") {
     case "backing":
       return practical + `${pct(base, 2)} → ${pct(base + q, 2)} of the ADA delegated to DReps is their own pledge.`;
     case "split_gain":
-      return `Extra share redirected to the group in tested splits: up to ${num(q * 100, 1)} percentage points of total rewards.`;
+      return `Extra share redirected to the group in tested splits: up to ${num(q * 100, 1)} percentage points of total rewards (largest of an ${ada(D.meta.outsider)}-ADA outsider across 2–5,000 DReps, or an incumbent split 2–20× with cooperating delegators).`;
     default:
       return fmt(axis, q);
   }
@@ -1015,6 +1037,12 @@ function scoreSummary(host, s, expanded = false) {
   h("summary", {}, warning, WARNING[r.floorState]);
   const note = h("p", { className: "small" }, warning, warningText(r) + " ");
   h("a", { href: "methods.html#ranking-by-net-benefit-rankingpy" }, note, T("Method", "計算方法"));
+  const cap = captureRise(s);
+  if (cap) {
+    const capNote = h("details", { className: "loss-check warning-overlap" }, box);
+    h("summary", {}, capNote, T(`Score rises under capture (${pct(cap.take)} newcomer share)`, `大口占有でスコア上昇（新規参入者${pct(cap.take)}）`));
+    h("p", { className: "small" }, capNote, captureRiseText(cap));
+  }
   if (expanded) h("p", { className: "small" }, box, T(
     "± shows the 95% simulation interval. A shared link opens the design with default settings for a new visitor.",
     "±は95%シミュレーション区間です。共有リンクから新たに開く場合は初期設定が使われます。"));
@@ -1158,8 +1186,8 @@ function detail() {
   const moreSplit = h("details", { className: "more" }, host);
   h("summary", {}, moreSplit, T("Concentration, payouts and Sybil split details", "報酬の集中度・支給状況・シビル分裂の詳細"));
   h("p", { className: "small" }, moreSplit, T(
-    "Only the extra group share enters the net benefit score. Operator receipts include awards and yield on traced self-stake. Each test finds its own worst-case actor, so do not add them.",
-    "純便益スコアに反映されるのは「グループ全体の分裂上乗せ」のみです。運営者本人の数値にはDRep報酬と追跡自己プレッジへの利回りを含みます。各テストは個別に最悪ケースを探すため、合算しないでください。"
+    `Only the extra group share enters the net benefit score. Each figure bounds only the tested strategy and identity count (${ada(D.meta.outsider)}-ADA outsider across 2–5,000 DReps; incumbents split 2–20× with cooperating delegators; 75-identity sensitivity shown below). Operator receipts include awards and yield on traced self-stake. Each test finds its own worst-case actor, so do not add them.`,
+    `純便益スコアに反映されるのは「グループ全体の分裂上乗せ」のみです。各数値は試した攻撃とID数（${ada(D.meta.outsider)} ADAの外部者2〜5,000体、委任者同行の既存DRep2〜20体、下に75体感度）の範囲に限られます。運営者本人の数値にはDRep報酬と追跡自己プレッジへの利回りを含みます。各テストは個別に最悪ケースを探すため、合算しないでください。`
   ));
   const capture = captureContext(s);
   const points = (x) => num(x * 100, 1) + T(" pp", " pt");

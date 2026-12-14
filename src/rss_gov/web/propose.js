@@ -337,8 +337,8 @@ function renderChecks(r) {
     run.addEventListener("click", () => runSplits(r, run));
     h("p", { className: "small" }, host, T("Test whether splitting into multiple DReps increases rewards.", "複数のDRepに分裂して報酬を増やせるか検査します。"));
   } else h("p", { className: "small" }, host, T(
-    `Largest extra share from splitting: ${num(c.split_gain * 100, 1)} percentage points of total rewards (assuming full voting and cooperating delegators).`,
-    `分裂による最大の追加報酬シェアは総報酬の ${num(c.split_gain * 100, 1)} ポイントです（全投票・委任者同行を仮定）。`
+    `Largest extra share from splitting: ${num(c.split_gain * 100, 1)} percentage points of total rewards (${ada(D.meta.outsider)}-ADA outsider across 2–5,000 DReps or incumbent split 2–20×, assuming full voting and cooperating delegators).`,
+    `分裂による最大の追加報酬シェアは総報酬の ${num(c.split_gain * 100, 1)} ポイントです（${ada(D.meta.outsider)} ADAの外部者2〜5,000体、または既存DRep2〜20体分裂・全投票・委任者同行を仮定）。`
   ));
   const more = h("details", { className: "more" }, host);
   h("summary", {}, more, T("Payout and split details", "支給額と分裂の詳細"));
