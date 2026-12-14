@@ -1,0 +1,38 @@
+- name: issue_30
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.02
+  redistribute_cap: true
+  delegator_share: 0.5
+  delegator_mode: per_drep
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Tighten #26''s redistributed per-DRep cap from 3% to 2% (max_award_share:
+    0.02, redistribute_cap: true), cutting top-10 concentration from 30% to 20%, lowering
+    snapshot split risk from 38.3% to 31.6%, and dropping outsider whale capture to
+    69.2% while distributing 100% of the proposer fee at zero Treasury cost.'
+  author: Cerkoryn
+  submitted: '2026-12-14T16:18:06Z'
+  source: 'issue #30'
