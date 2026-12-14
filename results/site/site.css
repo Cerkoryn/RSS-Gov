@@ -780,6 +780,7 @@ html[lang="ja"] .rank-row { grid-template-columns: 24px minmax(0, 1fr) repeat(3,
 .community-head h2, .submission h3 { margin: 0; }
 .community-head button { min-height: 32px; font-weight: 520; }
 #community #list { background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius); box-shadow: var(--shadow); }
+#community #list .empty { margin: 0; padding: 19px 22px; }
 .submission { padding: 19px 22px; justify-content: space-between; }
 .submission + .submission { border-top: 1px solid var(--grid); }
 .submission-copy { min-width: 0; overflow-wrap: anywhere; }
@@ -800,6 +801,7 @@ html[lang="ja"] .rank-row { grid-template-columns: 24px minmax(0, 1fr) repeat(3,
 #detail-title { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .submission { flex-direction: column; align-items: stretch; padding: 16px; }
+  #community #list .empty { padding: 16px; }
   .submission h3 { font-size: 15px; }
   .submission-meta { font-size: 12px; gap: 4px 10px; }
   .submission-actions { justify-content: space-between; align-items: start; }
