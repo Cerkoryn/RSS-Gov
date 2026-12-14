@@ -12,7 +12,8 @@
 #   stored as `issue_<number>` under the issue author's GitHub name; Pages adds the public issue title
 #   and links to the original hypothesis.
 # - The job may change nothing outside results/: it checks before pushing.
-# - Each author gets PER_AUTHOR automatic runs a day and the repository PER_DAY. Above that
+# - Maintainers (owner, member, collaborator) are never rate-limited. Community authors get
+#   PER_AUTHOR automatic runs a day and the repository PER_DAY (anti-spam guard). Above that
 #   the issue waits; a maintainer adds the label `approved` (or runs this workflow by hand
 #   with the issue number) to simulate it anyway.
 name: Simulate a proposal
@@ -56,8 +57,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number || inputs.issue }}
       LABEL: ${{ github.event.label.name }}
-      PER_AUTHOR: 3
-      PER_DAY: 20
+      ASSOC: ${{ github.event.issue.author_association }}
+      PER_AUTHOR: 20
+      PER_DAY: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,12 +75,18 @@ jobs:
       - name: Check the daily limits
         id: limit
         run: |
-          gh issue view "$ISSUE" --json body,author,labels > "$RUNNER_TEMP/issue.json"
+          gh issue view "$ISSUE" --json body,author,labels,state > "$RUNNER_TEMP/issue.json"
           jq -r .body "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/issue.md"
           author=$(jq -r .author.login "$RUNNER_TEMP/issue.json")
+          state=$(jq -r .state "$RUNNER_TEMP/issue.json")
           echo "author=$author" >> "$GITHUB_OUTPUT"
-          # A maintainer's `approved` label or a run by hand is never limited.
-          if [[ $LABEL == proposal ]]; then
+          if [[ $LABEL == proposal && $state != OPEN ]]; then
+            echo "Issue #$ISSUE is already $state; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Maintainers, an `approved` label, or a run by hand are never limited.
+          if [[ $LABEL == proposal && ! $ASSOC =~ ^(OWNER|MEMBER|COLLABORATOR)$ ]]; then
             since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             count() { gh issue list --label proposal --state all -L 200 --search "created:>$since" "$@" --json number --jq length; }
             mine=$(count --author "$author")

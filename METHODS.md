@@ -1115,7 +1115,7 @@ funded by proposer fees. It can set its own pledge leverage `L`, so any pledge-b
 be tried at another `L`. Duplicate rules are rejected with the name they are already listed under.
 
 A proposal submitted as a GitHub issue is simulated and published as soon as it arrives,
-with no human step, up to three a day per person. `rss-gov run` simulates only the new
+with no human step, up to 20 a day per person (maintainers are unlimited). `rss-gov run` simulates only the new
 rule, on the same runs every other design has, so it is ranked with them on equal footing
 and nothing about it is judged differently. Every proposal is kept in `results/proposals/`
 and listed on the results page. The site calls it by its issue's number, says its rule in
