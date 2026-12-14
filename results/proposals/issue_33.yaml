@@ -1,0 +1,38 @@
+- name: issue_33
+  budget_ada: 0.0
+  fee_ada: true
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  per_vote_ada: 0.0
+  max_award_share: 0.03
+  redistribute_cap: true
+  delegator_share: 0.5
+  delegator_mode: flat
+  delegator_alpha: 1.0
+  delegator_k_exclude: 20
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Variant of #26 + 70% vote gate paying delegators a flat yield per ADA
+    outside the top 20 (delegator_mode: flat), cutting outsider whale capture from
+    98.3% down to 54.9% while spreading delegator attraction evenly across qualifying
+    ranks 21-100.'
+  author: Cerkoryn
+  submitted: '2026-12-14T16:08:32Z'
+  source: 'issue #33'
