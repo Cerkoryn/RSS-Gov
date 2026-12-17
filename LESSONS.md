@@ -74,6 +74,12 @@ it.
   `power_plus_pledge` idea, and proposal `issue_38` (C22), and qualifies C3, C7, C11, and
   C15 for method reviews #41 and #53. No existing design's runs or scores change.
 
+- **Lesson review** (2026-12-15, PR #54) tests C4, C5, C7, C10, C13, C14, C17 and C19 against
+  the stored runs of the 649 paid designs listed at `7d556a2`, and against one-off runs of the
+  same evaluator on the same seeds where the stored runs cannot answer. What would contradict
+  each claim was written down before computing. Each change is marked in its lesson. The other
+  lessons were checked for direction and left as they are.
+
 Unless a round is specified, scores below use this valuation. A few are also given **without the splitting
 loss**: what the score would be if nothing were lost to splitting. They show what a rule buys
 from honest people.
@@ -124,17 +130,31 @@ uses a 5M budget.** History L4, L5, L45, L46, L50.
 ## Where the money goes
 
 **C4. Excluding large DReps from delegator pay can reverse the trade-off once splitting
-is counted.** History L21, L33, L39, L40, L41.
+is counted, where the DRep award itself leaves little to gain by splitting.** *Narrowed in
+the lesson review.* History L21, L33, L39, L40, L41.
 - At 10M the base rule loses 0.90M ± 0.46M against paying through every qualifying
   DRep. Without the penalty it gains 2.63M ± 0.46M. The additional exclusion spreads
   delegation but gives a large traced pledge a way to qualify in pieces.
 - Keeping that delegator exclusion, skipping 30 for DRep awards still beats skipping
   10 by 4.41M ± 0.40M and skipping none by 9.68M ± 0.44M.
+- Across the 120 grid pairs with and without the exclusion, it is clearly worse with the
+  penalty in 27, clearly better in 73 and unclear in 20. It is worse in 19 of the 20 pairs
+  that pay DReps by power or pledge and skip none: there the exclusion is the only way to
+  gain by splitting (exposure 0% without it, 31.7% and 37.1% with it and half to
+  delegators). It is also worse in 7 of 20 pairs by pledge that skip 10 or 30, and in one
+  by power that skips 10. In 21 of the 27 it is clearly better without the penalty.
+- It is never clearly worse under equal pay (better in 53 of 60; the exposure is 97% either
+  way) or by power skipping 30 (better in 8 of 10; the exposure falls from 54.3% to 45.2%).
 
-**C5. The advantage of paying by pledge depends on the delegator share.** History L3,
+**C5. The advantage of paying by pledge depends on the delegator share and on how many of
+the largest DReps are skipped.** *Widened in the lesson review.* History L3,
 L8, L9, L10, L13, L14, L17.
 - For DRep-only rules skipping 30, pledge beats power by 0.46M ± 0.43M at 5M
   and 1.71M ± 0.41M at 10M. At 1M and 2M the intervals on their gaps include zero.
+- For DRep-only rules skipping 10, pledge beats power at every budget: by 1.19M ± 0.31M,
+  1.69M ± 0.35M, 2.25M ± 0.43M, 3.33M ± 0.36M and 3.95M ± 0.38M at 1M to 20M. Skipping
+  none it leads by 1.03M ± 0.29M at 1M and 2.42M to 3.44M above, though both rules are
+  below zero there. The tie at 1M and 2M is specific to skipping 30.
 - With half to delegators outside the largest 70, pledge trails by 0.65M ± 0.35M at
   1M and leads by 0.77M ± 0.44M at 5M. At 10M with 80% to delegators it leads
   by 1.17M ± 0.40M over power and 2.81M ± 0.53M over equal pay.
@@ -163,10 +183,15 @@ L32, L37, L38, L42, L44.
   2.67M ± 0.47M at 10M. `min_pledge_5m` ranked 10th before the two-pot rules (16th of 659
   now). It pays 21 DReps today. At 10M it scores +2.00M. Without the penalty it trails the
   base by 2.19M.
-- Caveat (method reviews #53 and #41): the score gain rests on DReps with `pledge_leverage`
+- Caveat (method reviews #53 and #41; lesson review): the cut is in the scored group test.
+  With 75 identities the group exposure is 11.3%, while an operator moving only its traced
+  self-stake to a second identity still gains 44.2 points (58.9 on the base rule), which
+  the score does not count (C20). The score gain also rests on DReps with `pledge_leverage`
   buying their way past the 10,000 ADA minimum (`paid_per_round` rises from 21 at the
-  snapshot to 39.5–57.4 in `central`). Blocking top-ups below the minimum drops `min_pledge`
-  by 1.65M to 5.76M and turns it below the base rule at 1M to 10M, though its 10.7% snapshot
+  snapshot to 39.5–57.4 in `central`; `METHODS.md` was updated in `dc23b1f` to match).
+  Blocking top-ups below the minimum (one-off run on the same 100 seeds, issue #53) drops
+  `min_pledge` by 1.65M to 5.76M and leaves it trailing the base rule by 0.81M ± 0.31M,
+  1.76M ± 0.45M, 3.35M ± 0.51M and 2.95M ± 0.52M at 1M to 10M, though its 10.7% snapshot
   split exposure still holds. Paying delegators through a narrow qualifying set also inherits
   the paying-only leaving reference of #41.
 - At 10M a flat delegator yield improves the score by 1.49M ± 0.42M, while
@@ -203,13 +228,31 @@ L32, L37, L38, L42, L44.
 
 ## Limits of the ranking
 
-**C10. A wealthy newcomer takes most of any pay tied to pledge, and more as the budget shrinks.**
-*Holds (stress tests, not in the score); rests on cheap identities, as a DRep deposit is
-refundable.* History: L23, L25, L26, L30, L31, L34, L36, L43.
+**C10. A wealthy newcomer takes about half to four fifths of what a DRep-only rule pays by pledge
+from the Treasury, and more as the budget grows to 5M. Its share shrinks as the budget grows only
+where most of the pay goes to delegators.** *Narrowed in the lesson review (it said "most of any pay
+tied to pledge, and more as the budget shrinks"); stress tests, not in the score; rests on cheap
+identities, as a DRep deposit is refundable.* History: L23, L25, L26, L30, L31, L34, L36, L43.
 - Evidence (`central_whale_split`, 100M ADA, share of the pay): the base rule 29% / 40% / 50% at
   20M / 10M / 5M; its DReps hold 22% / 16% / 10% of all voting power. `by_pledge_skip30_2m` 71%,
   `by_pledge_skip10_2m` 67%, `proposer_fee_fee_10k` 52%. DReps-only rules by voting power
   (`by_power_skip30_1m`, `middle_out_1m`) 0%.
+- By budget (1M / 2M / 5M / 10M / 20M): `by_pledge_skip30` 67% / 71% / 77% / 79% / 79% and
+  `by_pledge` 57% / 67% / 76% / 72% / 71%; the eight DRep-only Treasury rules by pledge without
+  a hard cap give it 48% to 79%. Paired on the ten seeds, the share under
+  `by_pledge_skip30` rises by 4.7 ± 1.5 points from 1M to 2M and 6.1 ± 2.0 from 2M to 5M. The
+  base rule has 57% / 55% / 50% / 40% / 29%: the falls of 10.6 ± 2.2 and 11.2 ± 1.7 points come
+  at 10M and 20M, and 1M to 2M is unclear (−2.1 ± 2.1). Over the 46 Treasury rules that read
+  pledge (at `7d556a2`), the share clearly rises from 1M to 2M in 22 and falls in 1; from 10M to
+  20M it rises in 1 and falls in 37 (unpaired intervals from the stored summary). The newcomer
+  wants 1% a year on the ADA it brings, so a small pot draws less of it.
+- The share stays under half at every budget for five of those 46 rules, each of which changes
+  how the pledge or the delegator pot counts: `delegator_even_yield` (10% to 27%),
+  `delegator_yield_cap` (20% to 44%), `delegator_sqrt_pots` (28% to 47%), `pledge_held` (25% to
+  39%) and `pledge_hard_cap` (0% to 10%). It also stays under half for 31 of the 32 fee rules
+  that read pledge (0% to 23% at 1,000 ADA an action, 4% to just under 50% at 10,000): they
+  pay out less than 1M a year. Only 14 of the 78 rules give the newcomer half or more at
+  every level.
 - It need not split. On today's DReps, someone with the ADA of the largest account (88.9M) takes
   96% of the pay of `by_pledge_skip30_2m` with one DRep, and 98% with five. Only the excess counts in the outsider test. The larger incumbent gain sets the penalty here: the pledge is its own ADA, at risk like any DRep's, and counts as skin in
   the game. So a design can score higher with such a newcomer than without
@@ -261,13 +304,20 @@ R18.
 - Evidence (each grid rule at L = 2 against itself at L = 1, paired; 75 pairs): worse in 46,
   better in none, no clear difference in 29. Median by budget: −0.14M at 1M, −0.06M at 2M, −0.39M
   at 5M, −0.58M at 10M, −1.01M at 20M.
-- A much larger L costs more, with shrinking steps (R18, so with the old reaction to yield; the
-  base rule at 10M against L = 1, run beside the study on the same seeds): −1.91M at L = 5,
-  −2.52M at 20, −2.99M at 100, −3.76M at 1,000.
+- A much larger L costs more (the base rule at 10M against L = 1, run beside the study on the
+  same 100 seeds in the lesson review): −1.72M ± 0.35M at L = 5, −1.25M ± 0.36M at L = 20,
+  −2.83M ± 0.48M at L = 100, −3.64M ± 0.49M at L = 1,000. The steps are uneven: L = 20 is
+  0.47M ± 0.37M ahead of L = 5, where its split exposure is lower (52.6% against 61.7%). R18,
+  with the old reaction to yield, had −1.91M, −2.52M, −2.99M and −3.76M.
+- "Better in none" is a `central` result. With `low` the 75 pairs give worse in 9, better in
+  none and no clear difference in 66. With `high` they give worse in 30 and better in 5, all
+  five on rules that skip no DRep (`by_pledge_1m` +0.88M ± 0.38M, `by_pledge_d50_2m` +0.93M ±
+  0.36M). Five of 75 is too few to call a trend.
 - Why: the larger L is, the less pledge a DRep must add to be paid for the same voting power,
   so it adds less. And one with ADA to spare needs less of it in each fake DRep.
 
-**C14. The larger the budget, the more rides on the assumed reactions.** New in R19.
+**C14. The larger the budget, the more rides on the assumed reactions, unless the rule pays the
+largest DReps by voting power.** *Narrowed in the lesson review.* New in R19.
 - Under weak reactions, 371 intervals lie entirely below the loss limit of half
   the direct Treasury cost, 177 overlap and 43 clear it. Among the first 25 the
   counts are 4, 8 and 13 respectively. `by_pledge_skip30_2m` has a margin of
@@ -275,6 +325,16 @@ R18.
 - With strong reactions `no_vote_minimum_20m` leads at +25.19M. It scores
   −5.42M centrally. At 1M the power leader scores +7.36M with strong
   reactions and +3.14M centrally. Budget costs remain even when gains shrink.
+- The score with `high` minus the score with `low` (paired on their 40 seeds) is above zero at
+  20M and clearly larger than at 1M for 94 of the 107 Treasury rules (at `7d556a2`): 12.5M
+  against 6.5M for `by_power_skip30`, 44.2M against 4.8M for the base rule. Two of the other 13
+  spend the same at every budget (`exclude_k_pay_n`, `pot_grows_with_pledge`), and
+  `pledge_hard_cap` gains about 18M at every budget.
+- Most of the rest pay by voting power with no skip. They score lower with strong reactions
+  than with weak ones, and the budget does not widen the gap: `threshold_k_proportional` by
+  2.6M to 3.1M and `top_m_proportional` by 0.5M to 0.9M (clear at all five budgets), `by_power`
+  by 1.45M ± 0.54M at 1M and 0.58M ± 0.62M at 20M, `proportional` by 0.75M ± 0.48M and
+  0.34M ± 0.54M. Stronger reactions there mean more reach for the largest (C6).
 
 **C15. What paying delegators is worth at 5M ADA a year and more rests on two guesses about
 delegators; small budgets for DReps only do not.** *Holds (stress tests, not in the score).* New in
@@ -314,8 +374,9 @@ rewritten in R21, extended in R22 (exact).*
 - Why: an owner who would earn nothing as one large DRep would run a smaller one, not give up.
   And one who would split for money would also vote for it.
 
-**C17. Rules that pay by pledge rest on DReps owning more ADA than they show.** *Holds (stress tests
-and one-off checks, not in the score).* New in R21.
+**C17. Rules that pay by pledge and skip the largest DReps rest on DReps owning more ADA than they
+show; pledge rules that pay the largest too can score higher if they own less.** *Narrowed in the
+lesson review (stress tests and one-off checks, not in the score).* New in R21.
 - Evidence (what the rise in skin in the game adds to the score): 1.5M of `by_pledge_skip30_2m`'s
   +3.1M and 2.1M of `by_pledge_skip10_2m`'s +2.1M; nothing for rules by voting power or equal.
 - If DReps can pledge only from what is traced (`central_poor`), `by_pledge_skip30_2m` is at +0.3M
@@ -326,6 +387,18 @@ and one-off checks, not in the score).* New in R21.
   voting power they are assumed to hide on the first day, paid or not (100 seeds). Scores changed
   by +0.33M ± 0.26M (`by_pledge_skip30_2m`), +0.15M ± 0.24M (`by_pledge_skip10_2m`) and −0.05M ±
   0.31M (`by_pledge_skip30_d50_not70_5m`).
+- Which way it cuts depends on the skip (`central_poor` against `central`, paired, run beside
+  the study on seeds 0 to 39; the stored test has the first ten). Rules that skip the largest
+  lose at every budget: `by_pledge_skip30` 1.98M ± 0.64M at 1M and 4.15M ± 0.77M at 20M,
+  `by_pledge_skip10` 1.29M ± 0.64M and 3.16M ± 0.76M, the base rule 0.56M ± 0.45M and 3.21M ±
+  0.67M. Rules that skip none and pay delegators gain at small budgets: `by_pledge_d50`
+  +1.14M ± 0.49M at 1M and +1.19M ± 0.55M at 2M, `by_pledge_d80` +1.15M ± 0.60M at 2M and
+  +1.95M ± 0.66M at 5M, `by_pledge_d80_not70` +1.15M to +1.73M at 2M to 10M. DRep-only
+  `by_pledge` is unclear up to 2M (+0.70M ± 0.73M, −0.12M ± 0.59M) and loses 1.8M to 2.3M above.
+  Where the largest are paid, hidden ADA is what lets them take the pot and the reach it buys:
+  `by_pledge_d80_5m` adds −2.4 DReps with `central` and +0.8 with `central_poor`. None of
+  the designs that gain is above +0.4M in either world. In the stored ten-seed test (at
+  `7d556a2`), 175 of the 326 designs that read pledge fall by over 0.5M and 45 rise by over 0.5M.
 - Declaring would also make splitting pay for more DReps than those observed today.
 - Why: traced pledge is less than 1% of the ADA delegated to DReps, so what they really own is the
   largest unknown for these rules. Only signed declarations would show it.
@@ -359,6 +432,16 @@ evidence from R21's runs.*
   `central_whale_split` (within 0.02), which now includes it. `central_whale_idle` fell between
   `central_whale` and `central_whale_split`. `low_whale_split` showed the same as C10, with larger
   shares (the base rule at 10M: 62% against 35%).
+- Run again in the lesson review with the current evaluator (the archived rules on the
+  study's 100 seeds, paired with the listed rules): three of the "within" figures no longer
+  hold. `pledge_contest` is 0.68M ± 0.22M behind `pledge_soft_cap` at 5M (within 0.34M up to
+  2M). `pay_at_least` is behind the base rule by 0.93M ± 0.41M, 1.09M ± 0.45M and 0.86M ±
+  0.40M at 5M, 10M and 20M. `skip_by_share` is ahead of the base rule at every budget,
+  clearly at 2M (0.28M ± 0.25M) and 20M (0.89M ± 0.50M). The others hold: `rationale_bonus`
+  is behind `sqrt` by 0.35M to 1.17M at every budget, `delegator_flat` is within 0.57M of
+  `delegators_first`, and `delegator_passthrough_sqrt` is below zero at every budget (at 5M
+  below both grid rules). The best archived score is +0.78M (`skip_by_share` at 5M), which
+  would rank about 139th, so the archive stands.
 
 
 Similar central scores leave open distributional and weak-response differences.
