@@ -1,0 +1,56 @@
+- name: issue_65
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.5
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 100
+  base_max_share: 0.25
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Uses the new base pay. First, the 100 largest DReps that qualify, the
+    20 skipped ones included, get 50 ADA a vote, from at most 25% of the money. The
+    rest is split half by voting power and half by pledge among DReps outside the
+    20 largest.
+
+
+    Should improve: participation against `power_plus_pledge`. The 20 largest hold
+    most of the voting power and are paid nothing by the leading rules; a flat 50
+    ADA a vote is worth their effort without giving them much to spend on outreach.
+    It should narrow the gap between `central` and `central_no_reach`.
+
+
+    Gives up: money for the two pots. At full voting, base pay for 100 DReps is several
+    hundred thousand ADA a year, so at 1M the 25% limit binds and the payments are
+    scaled down. Base pay is the same for every DRep, so it is open to splitting.
+    Not simulated before this: the block is new.'
+  author: Cerkoryn
+  submitted: '2026-12-23T05:34:17Z'
+  source: 'issue #65'
