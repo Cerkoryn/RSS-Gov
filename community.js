@@ -70,7 +70,7 @@ function community() {
     if (p.variants.length > 1) {
       const choices = h("details", {}, actions);
       const n = p.variants.length;
-      h("summary", {}, choices, p.variants[0].fee ? T(n + " fees", "手数料" + n + "通り") : T(n + " budgets", "予算" + n + "通り"));
+      h("summary", {}, choices, p.variants[0].fee && !p.variants[0].budget ? T(n + " fees", "手数料" + n + "通り") : T(n + " budgets", "予算" + n + "通り"));
       const options = h("div", {}, choices);
       for (const s of p.variants) h("a", { href: (home ? "" : "index.html") + "#design=" + encodeURIComponent(s.name) }, options, paysShort(s));
     }

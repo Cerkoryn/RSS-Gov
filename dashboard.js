@@ -193,7 +193,7 @@ function outreachTable() {
 function visible() {
   const q = state.find.trim().toLowerCase();
   let list = DES.filter((s) => state.kinds[s.kind]
-    && (state.budget === "all" || (state.budget === "fee" ? s.fee > 0 : !s.fee && s.budget === +state.budget)));
+    && (state.budget === "all" || (state.budget === "fee" ? s.fee > 0 : s.budget === +state.budget)));
   if (q) list = list.filter((s) => [title(s), s.rule, s.name, words(s), window.communityProposal?.(s.rule)?.title || "", s.proposal?.author || ""].join(" ").toLowerCase().includes(q));
   if (state.best) {
     const by = ranked().by, best = new Map();
@@ -1094,8 +1094,13 @@ function detail() {
     "Requires a Cardano ledger change beyond the CIP-159 direct deposits assumed across all simulations.",
     "全シミュレーションで前提としているCIP-159直接入金に加え、Cardanoレジャー自体の変更が必要です。"
   ));
-  item(null, s.fee ? T("Paid by proposers", "提案者手数料が財源") : T("Paid from the treasury", "トレジャリー資金が財源"), s.fee
+  const both = s.fee && s.budget;
+  item(null, both ? T("Paid by the treasury and proposers", "トレジャリーと提案者手数料が財源") : s.fee ? T("Paid by proposers", "提案者手数料が財源") : T("Paid from the treasury", "トレジャリー資金が財源"), both
     ? T(
+      `A fee kept from each proposer's deposit is added to the Treasury budget. Fees pay for about ${pct(s.facts.fee_share)} of the money. Only the Treasury's part counts as Treasury cost. Fewer proposals also mean the budget is spread over fewer votes, which raises the score by itself.`,
+      `提案者のデポジットから徴収する手数料をトレジャリー予算に上乗せします。財源の約${pct(s.facts.fee_share)}が手数料です。トレジャリー支出に計上するのはトレジャリーの負担分のみです。提案が減ると同じ予算がより少ない票に配分されるため、それだけでもスコアが上がります。`
+    )
+    : s.fee ? T(
       "Proposers fund rewards from their deposits. In the model, higher fees deter more proposals, so there are fewer governance actions. Lower fees allow more proposals but leave a smaller reward pot.",
       "提案者のデポジットの一部を報酬に充てます。モデルでは手数料が高いほど提案が減り、ガバナンスアクションも少なくなります。手数料が低いほど提案は増えますが、報酬の原資は小さくなります。"
     )
@@ -1128,7 +1133,7 @@ function detail() {
   // the same rule at every budget
   const same = DES.filter((q) => q.rule === s.rule).sort((p, q) => (p.fee - q.fee) || (p.budget - q.budget));
   if (same.length > 1) {
-    section(host, s.fee ? T("Fee comparison", "手数料水準ごとの比較") : T("Budget comparison", "予算規模ごとの比較"));
+    section(host, s.fee && !s.budget ? T("Fee comparison", "手数料水準ごとの比較") : T("Budget comparison", "予算規模ごとの比較"));
     smallTable(host, [T("Funding", "財源"), T("Net benefit", "純便益"), T("Rank", "順位")], same.map((q) => {
       const x = ranked().by[q.name];
       return { name: q.name === s.name ? null : q.name, self: q.name === s.name, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
@@ -1161,7 +1166,7 @@ function detail() {
     "スナップショットは今日の投票状況にルールを適用した試算です。シミュレーション支出には配布手数料と行動変化が含まれます（±は95%区間）。"
   ));
   smallTable(moreSpend, [T("Funding and spending", "財源と支出"), T("ADA per year", "年間ADA")], [
-    { cells: [s.fee ? T("Expected fee funding", "想定手数料財源") : T("Budget ceiling", "予算上限"), ada(f.annual_budget_ceiling_ada)] },
+    { cells: [both ? T("Budget ceiling and expected fees", "予算上限と想定手数料") : s.fee ? T("Expected fee funding", "想定手数料財源") : T("Budget ceiling", "予算上限"), ada(f.annual_budget_ceiling_ada)] },
     { cells: [T("Today’s allocation, annualised", "今日の配分額（年換算）"), ada(f.annual_snapshot_cost_ada)] },
     ...D.meta.scenarios.map((sc) => ({ cells: [
       SCEN[sc] + T(" · Treasury cost", "・トレジャリー支出"), annualCost(s, sc)
@@ -1499,7 +1504,7 @@ function glossary() {
   const m = D.meta;
   const terms = JA ? JA.glossary(m, ada, num, MONTHS) : [
     ["Unpaid governance", `The baseline simulating ${MONTHS(m.epochs)} months of governance without rewards, fitted to Cardano’s voting and delegation history.`],
-    ["Design", `One reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a proposer fee (${m.fees.map(x => num(x, 0)).join(", ")} ADA per action).`],
+    ["Design", `One reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a proposer fee (${m.fees.map(x => num(x, 0)).join(", ")} ADA per action). A few rules add a ${num(m.top_up_fee, 0)} ADA fee to each budget.`],
     ["Grid, ideas and proposals", "Grid designs systematically combine core building blocks. Ideas test named proposals and variations. Proposals come from contributors. All share the same simulations."],
     ["Net benefit", "The ADA value of governance gains minus Treasury cost and a Sybil splitting penalty, per year. Adjust the weights to match your priorities."],
     ["Treasury cost", "Each ADA the Treasury spends on payouts and delivery counts as 1 ADA. Proposer fees cost the Treasury 0 ADA directly. The Sybil penalty applies to total payouts including delivery, regardless of funding."],

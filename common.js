@@ -139,8 +139,10 @@ const leverage = (s) => {
   const L = s.scheme?.pledge_leverage;
   return L && !/\bL\s*=/.test(title(s, true)) ? `, L = ${L.toLocaleString("en-US")}` : "";
 };
-const pays = (s) => (s.fee ? T(`${ada(s.fee)} ADA fee per action`, `1提案あたり ${ada(s.fee)} ADA 手数料`) : T(`${ada(s.budget)} ADA annual ceiling`, `年間上限 ${ada(s.budget)} ADA`)) + leverage(s);
-const paysShort = (s) => (s.fee ? T(`${ada(s.fee)} fee`, `手数料${ada(s.fee)}`) : T(`${ada(s.budget)}/yr`, `${ada(s.budget)}/年`)) + leverage(s);
+// The budget, the proposer fee, or one with the other on top.
+const funding = (s, budget, fee) => [s.budget && budget, s.fee && fee].filter(Boolean).join(T(" + ", "＋"));
+const pays = (s) => funding(s, T(`${ada(s.budget)} ADA annual ceiling`, `年間上限 ${ada(s.budget)} ADA`), T(`${ada(s.fee)} ADA fee per action`, `1提案あたり ${ada(s.fee)} ADA 手数料`)) + leverage(s);
+const paysShort = (s) => funding(s, T(`${ada(s.budget)}/yr`, `${ada(s.budget)}/年`), T(`${ada(s.fee)} fee`, `手数料${ada(s.fee)}`)) + leverage(s);
 window.designTitle = title;
 window.pollDesignLabel = (s) => title(s, true) + " · " + pays(s);
 

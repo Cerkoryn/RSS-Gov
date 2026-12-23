@@ -431,7 +431,7 @@
 <li><strong>アイデア（<code>designs.ideas</code>）</strong>: 単純な基準案、既存の論文・フォーラム・CIP提案、グリッド最上位案から1要素だけ変えた検証案（効果が薄かった案も含めて記録）。</li>
 <li><strong>コミュニティ提案（<code>results/proposals/</code>）</strong>: 外部から提出されたルール。</li>
 </ul>
-<p>すべての予算ルールは年間100万〜2,000万ADAの5水準すべてで実行し、手数料ルールは1件あたり1,000・5,000・10,000 ADAの3水準で実行します。同一設定の重複ルールは1回だけ実行します。</p>
+<p>すべての予算ルールは年間100万〜2,000万ADAの5水準すべてで実行し、手数料ルールは1件あたり1,000・5,000・10,000 ADAの3水準で実行します。両方を財源とするルール（<code>fee_tops_up</code>）は、各予算に同じ手数料（<code>designs.top_up_fee_ada</code>）を上乗せして実行します。同一設定の重複ルールは1回だけ実行します。</p>
 <h3 id="every-setting-mechanismspy">全設定と計算式（<code>mechanisms.py</code>）<a class="headerlink" href="#every-setting-mechanismspy" title="Permanent link">#</a></h3>
 <p><strong>報酬の対象は明示的な投票のみです。</strong> 賛成・反対・棄権は同等に扱い、未投票や単なる登録・委任保有には1 lovelaceも支払いません。各エポックにおけるDRepの重みは次の式で計算します。</p>
 <pre><code>eligible × rank × size^alpha × vote_rate × (1 + bonus × rationale_share)
@@ -442,8 +442,10 @@
 <li><code>rank</code>: 上位K人の除外（<code>k_exclude</code> または投票力シェア指定 <code>skip_share</code>）、除外上位への減額率（<code>top_weight</code>）、次のN人のみ対象（<code>n_pay</code>）、未投票時の繰り下げ（<code>roll_down</code>）を処理します。上位を完全除外する場合でも、適格者がいる限り少なくとも除外人数（または <code>min_paid</code>）と同じ人数には支給する下限保証があります。</li>
 <li><code>equal_share</code>: DRep枠のうちこの割合を投票率のみで均等配分します。</li>
 <li><code>power_share</code>: プレッジソフトキャップと併用し（<code>pledge_leverage &gt; 0</code>・ハードキャップ無効・<code>alpha &gt; 0</code>・<code>basis: power</code>）、DRep枠のうちこの割合をソフトキャップなしの投票力（<code>cap_ada</code>・<code>alpha</code>・投票率は引き続き適用）で配分し、正の残り割合（<code>equal_share + power_share &lt; 1</code>）をプレッジに応じて配分します。1つのルールに「投票・働きかけ向け」と「自己資金コミット向け」の2つの枠ができ、DRepはプレッジ枠からの追加報酬を見込んでプレッジを積み増します（ただし最低プレッジや <code>pledge_rate</code> がある場合は両枠を通じた積み増し動機にもなり得ます）。</li>
+<li><code>pledge_pot_rate</code>: 均等枠または投票力比例枠と併用し、プレッジ比例枠だけを、投票したプレッジ総額に対する年率の上限までに抑えます。他の枠は全額支給し、プレッジ枠の余剰は未支出のまま繰り越しません（<code>pledge_rate</code> は財源全体に同じ上限をかけます）。</li>
+<li><code>base_per_vote_ada</code>: 基本報酬。適格なDRepのうち投票力上位 <code>base_n_pay</code> 人（0なら全員、除外対象の上位DRepも含む）に、まず1票ごとにこの額を支給します。財源の <code>base_max_share</code> を超える場合は一律に縮小します。残りをルールの他の部分で配分し、委任者への配分も残りからのみ行います。<code>per_vote_ada</code>・根拠ボーナスとは併用できません。</li>
 <li><code>per_vote_ada</code>: 1票あたりの固定上限額（<code>alpha</code>, <code>delegator_share</code>, <code>equal_share</code>, <code>rationale_bonus</code> がすべて0の場合のみ有効）。予算は上限となり余剰は未支出になります。</li>
-<li><code>max_award_share</code>: 1人のDRepへの上限シェア。既定では超過分を未支出としますが、<code>redistribute_cap</code> を有効にすると上限に達していない他の対象DRepへ再配分します。</li>
+<li><code>max_award_share</code>: 1人のDRepへの上限シェア。既定では超過分を未支出としますが、<code>redistribute_cap</code> を有効にすると上限に達していない他の対象DRepへ再配分します。DRepが投票やプレッジ追加で見込む報酬も、そのDRepだけが行動を変えた場合の再配分まで含めて計算します。</li>
 <li><strong>委任者配分（<code>delegator_mode</code>）</strong>: 同じDRepの委任者間は常に委任ADA比例です（口座分割による悪用を防ぐため）。DRep間の枠配分は <code>passthrough</code>（DRep報酬連動）、<code>flat</code>（全対象DRep一律利回り）、<code>per_drep</code>（計算投票力の <code>delegator_alpha</code> 乗）の3方式があり、<code>delegator_k_exclude</code>（上位K人の委任者除外）と <code>delegator_yield_cap</code>（一律利回りのk倍上限）を組み合わせられます。</li>
 </ul>
 <p><strong>配布方式の前提。</strong> すべてのシミュレーションは <a href="https://cips.cardano.org/cip/CIP-159">CIP-159</a> の報酬口座への直接入金（最小UTxO不要・請求操作不要、1件あたり約40バイト・約0.002 ADAの手数料）が有効である前提で計算しています。<code>pilot_testable</code> はCIP-159以外に追加のハードフォークを必要としない設計を示します。</p>
@@ -451,7 +453,7 @@
 <h3 id="paying-from-a-proposer-fee">提案者手数料を財源にする場合<a class="headerlink" href="#paying-from-a-proposer-fee" title="Permanent link">#</a></h3>
 <p><code>fee_ada</code> は予算の代わりに、終了した各ガバナンスアクションのデポジットの一部を手数料として徴収し報酬財源に充てる方式です（<a href="https://github.com/cardano-foundation/CIPs/pull/1117">CIP PR #1117</a> の考え方）。現在は全額返還されるためハードフォークが必要（<code>pilot_testable: false</code>）です。</p>
 <p>手数料収入は提案が終了するエポックに集中して入りますが、行動モデルはDRepや委任者が期待する平均フローに反応するよう設計しています。また手数料は提案コストを上げるため、10,000 ADAごとに提案数が半減すると仮定しています（<code>assumptions.fee_halving_ada</code>）。1,000 ADAで約7%、5,000 ADAで約29%、10,000 ADAで約50%の提案が抑止される計算です。過去の年約85件ペースから試算すると、これら3水準の年間財源は約8万・30万・43万ADAとなり、予算案の最小額（100万ADA）より小規模になります。</p>
-<p>予算は全ADA保有者が共有するトレジャリーから支払うのに対し、手数料は制度を利用する提案者が支払う<a href="https://en.wikipedia.org/wiki/Benefit_principle">受益者負担の原則</a>に従います。手数料方式ではトレジャリーの直接支出は0 ADAです。想定した範囲では、手数料が高いほど提案が減り、ガバナンスアクションも少なくなります。低いほど提案は増えますが、報酬原資は小さくなります。</p>
+<p>予算は全ADA保有者が共有するトレジャリーから支払うのに対し、手数料は制度を利用する提案者が支払う<a href="https://en.wikipedia.org/wiki/Benefit_principle">受益者負担の原則</a>に従います。手数料のみを財源とする方式ではトレジャリーの直接支出は0 ADAです。予算に手数料を上乗せする方式（<code>fee_tops_up</code>）では、総支給額のうち予算の負担分だけをトレジャリー支出に計上し、手数料による提案の抑止も同様に反映します。提案が減ると同じ予算がより少ない票に配分されて1票あたりの報酬が増えるため、それだけでスコアが上がります。見送られた提案の価値は差し引かれないので、手数料なしの同じ予算との差を手数料収入の効果とみなすことはできません。想定した範囲では、手数料が高いほど提案が減り、ガバナンスアクションも少なくなります。低いほど提案は増えますが、報酬原資は小さくなります。</p>
 <p>エポック673までの全167件のうち70件（約42%）は可決されたトレジャリー引き出しです。提案者が手数料を申請額に上乗せすれば、可決時にトレジャリーが間接的に負担する可能性があります。スコアには、この負担も、引き出し以外を含め見送られた提案の社会的価値も含まれません。価値ある提案が減ってもスコアが上がり得るため、さらに高い手数料水準を追加する前に、失われる提案の価値を明示的に評価する必要があります。そのためサイトとレポートでは、年間で見送られると見込まれる提案数と、プラスの純便益を相殺する1提案あたりの損失分岐額を併記しています。</p>
 <h3 id="published-proposals">公開されている既存提案のモデル化<a class="headerlink" href="#published-proposals" title="Permanent link">#</a></h3>
 <p>各項目は本ツールの設定で表現できる最も近いルールであり、元提案の完全な複製ではありません。</p>
@@ -527,7 +529,7 @@
 <li><strong>主観的な質の評価</strong>: ピアレビューや遡及報酬、委任者レーティングなど。オンチェーンで自動計算できません。</li>
 <li><strong>同一運営者による複数DRepの紐づけ</strong>: チェーン上に本人確認がないため識別できません。</li>
 <li><strong>特殊な委任者インセンティブ</strong>: 保有期間加重、常時棄権離脱の一時ボーナス、委任者1人あたり上限、参加率連動の総枠拡大など。口座ごとの均等配分はウォレット分割を直接報いるため意図的に除外しています。</li>
-<li><strong>全員への基本額＋上位m人への上乗せ</strong>（IO Research案3）: 現在の仕組みは全体に対して単一の適格条件を適用します。</li>
+<li><strong>基本報酬と残りで異なる適格条件</strong>（IO Research案3の完全な形）: 基本報酬の対象人数は残りの配分と別に設定できますが、適格条件は共通です。</li>
 </ul>
 <h2 id="tier-a-static-analysis-staticpy">Tier A: 静的解析（<code>static.py</code>）<a class="headerlink" href="#tier-a-static-analysis-staticpy" title="Permanent link">#</a></h2>
 <p>行動変化を一切仮定せず、現在の実DRepスナップショットにルールを適用します。対象DRep数、最大支給額、上位10人の集中度、対象委任口座数、ハードキャップ後の残存投票力に加え、2つのシビル分裂テストを計算します。</p>
@@ -726,12 +728,12 @@
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="../data.js?v=5e3fd3b832"></script>
-<script src="../ja.js?v=a29409623f"></script>
+<script src="../data.js?v=9c026ae008"></script>
+<script src="../ja.js?v=4fdbdbd4b1"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>
-<script src="../common.js?v=13a0a7b498"></script>
+<script src="../common.js?v=30920af989"></script>
 <script src="../approvals.js?v=2586b341b7"></script>
 </body>
 </html>
