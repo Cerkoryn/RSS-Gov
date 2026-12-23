@@ -70,7 +70,7 @@ The chart plots the paired point estimates from the ranking before weighting (ke
 
 When dated community proposals are present, you can compare the current frontier against the frontier formed before a chosen submission under the same method, filters and response scenario. A new submission can extend the frontier without displacing an earlier point. This isolates additions to the design set and does not reconstruct older model versions.
 
-**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury spending and a Sybil penalty based on total payouts, including those funded by proposers. Higher fees can deter more proposals. The score gives no price to the lost actions. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations. Filters hide rows without changing ranks.
+**Net benefit** puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury spending and a Sybil penalty based on total payouts, including those funded by proposers. A proposer fee deters some proposals, and the score subtracts a stated default of 50,000 ADA for each. The [ranking](#ranking-by-net-benefit-rankingpy) uses the medium response. Adjusting the weights reorders designs immediately without rerunning simulations. Filters hide rows without changing ranks.
 
 ## The question
 
@@ -282,7 +282,9 @@ ceiling it is the contest again.
 `pledge_pot_rate` does the same for the pledge pot alone, in a rule that also has an equal or
 a voting power pot (`equal_share`, `power_share`). Those are paid in full from the first
 round; only the pledge pot starts small and grows. What it does not pay is not spent, and
-does not enlarge the other pots later.
+does not enlarge the other pots later. The exception is a rule paid by a proposer fee alone:
+its money comes in lumps, which a yearly rate would cut off in the rounds they arrive, so what
+the pledge pot leaves waits for the next round.
 
 A rule can also make pledge wait before it counts (`pledge_hold_epochs`, N). Each of the
 rules above then counts only the pledge the DRep held at every one of the last N epoch
@@ -374,7 +376,8 @@ Four of the five measures come out of each run. The fifth, splitting exposure, u
 4. **Treasury cost.** Each run records annual payouts to DReps and delegators plus about
    0.002 ADA per payment (`payout_fee_ada`) as `annual_cost_ada`. Each recipient gets one
    payment for the programme (see *How payments are made*). The cost axis counts only the
-   Treasury share of that amount. Unspent budget and proposer fees add no direct cost.
+   Treasury's part, `treasury_cost_ada`, added up round by round in the same run. Unspent
+   budget and proposer fees add no direct cost.
 5. **Sybil risk.** The largest extra share going to a group in the tested splits, computed from the rule and today's chain without a
    simulation: see [Tier A](#tier-a-static-analysis-staticpy).
 
@@ -400,7 +403,7 @@ history and reported as `supported_ratified` in the run tables.
 | Participation | Share of all delegated ADA, including always-abstain and no-confidence, that casts an explicit vote on an action (`participation`) | higher | B |
 | Decentralisation | DReps needed to hold over 67% of DRep voting power (`tau67`) | higher | B |
 | Skin in the game | Share of the ADA delegated to DReps that is backed by the DRep's pledge: Σ min(delegated, pledge) / Σ delegated (`backing`) | higher | B, from an on-chain start |
-| Treasury cost | Annual direct Treasury spending, including delivery (`annual_cost_ada × (1 − fee_share)`) | lower | B |
+| Treasury cost | Annual direct Treasury spending, including delivery (`treasury_cost_ada`) | lower | B |
 | Sybil resistance | Largest extra group share in the tested splits (`split_gain`) | lower | A |
 
 Notes on the choices:
@@ -581,8 +584,8 @@ delegates to the DRep. Each payment is an ordinary output, not a direct deposit.
 are above the line, so the model charges the same delivery cost for all.
 
 Two things the lock cannot do. It cannot stop a DRep from spending other ADA that it would
-otherwise have kept, which is why the score is never shown without the
-[cases where the lock leaks](#what-is-assumed-four-response-channels). And it cannot stop a DRep
+otherwise have kept, which is why the score assumes that
+[a quarter of the lock leaks](#what-is-assumed-four-response-channels). And it cannot stop a DRep
 above the line from splitting into several below it to be paid in spendable ADA. The Sybil test
 counts pay the same whether it is locked or not, so the score does not charge for that. What
 DReps do with the ADA once it opens is not modelled.
@@ -655,14 +658,20 @@ would make a fee look worse only because the model's actors look one epoch ahead
 same expected money a fee therefore buys the same reactions as a budget, with payouts that
 move with the number of actions.
 
+Each lump is paid for the actions that brought it. Where a rule on a fee alone pays by the vote
+(`per_vote_ada`, `base_per_vote_ada`), a round pays for the actions that closed in it, not for
+the average number. If no action closed but money is left from earlier rounds, that money is
+paid at the average number.
+
 **Fewer proposals.** A fee makes proposing dearer, so fewer proposals are made. No proposer
 has paid one (today the whole deposit is returned, and it has not changed since governance
 began), so how many are put off is assumed: every 10,000 ADA of fee halves the number of
 governance actions (`assumptions.fee_halving_ada`). A fee of 1,000 ADA puts off about 7% of
 them, 5,000 ADA about 29% and 10,000 ADA half. In each run, each action history brings is
 made or not by that chance. Fewer actions bring in less money and leave DReps fewer to vote
-on: each vote earns what it did, and voting on all of them takes less effort. Which
-proposals are put off is left to chance; in practice those worth least to their proposers
+on: each vote earns what it did, and voting on all of them takes less effort. An ADA of pay
+does not buy more promotion or draw in more newcomers for that: both are measured against
+the effort of voting on the usual number of actions. Which proposals are put off is left to chance; in practice those worth least to their proposers
 would go first.
 
 Across the tested fee levels, higher fees deter more proposals and leave fewer governance
@@ -677,26 +686,29 @@ less those put off, these bring in roughly 0.08M, 0.3M and 0.43M ADA a year, all
 smallest budget. The site and the report set them beside the same rules paid from a budget.
 
 **A fee on top of a budget.** With `fee_tops_up` the two are added: each design has a budget
-and the same fee, `designs.top_up_fee_ada`, on top. The Treasury's cost is the budget's share
-of what is paid out. The fee puts off as many proposals as it would alone, and the budget is
-then spread over fewer actions, so each vote earns more. That alone raises the score, and no
-value is set against the proposals lost: a lead over the same budget without a fee is not the
-worth of the fee's money. `LESSONS.md` (C23) takes the two apart.
+and the same fee, `designs.top_up_fee_ada`, on top. Budget and fees mix in one pot, so each
+payout is the Treasury's in proportion to the budget money in the pot at that round, and the
+Treasury never pays more than the budget and its delivery. The fee puts off as many proposals
+as it would alone, and the budget is then spread over fewer actions, so each vote earns more.
+That alone raises the gains: a lead over the same budget without a fee is not the worth of the
+fee's money. `LESSONS.md` (C23) takes the two apart.
 
 **Who pays.** Proposers fund the pot directly, so a pot paid by fees alone costs the Treasury
 nothing. A fee can still have indirect costs. At epoch 673, 70 of 167 historical actions (about 42%)
 were ratified Treasury Withdrawals. Proposers could include the fee in their requests,
-passing it back to the Treasury if approved. The model excludes this possibility.
-It also puts no price on forgone proposals, including non-Treasury actions, or on
-voting effort saved. A proposer may be unwilling to pay for an action that benefits
-many others. Higher fee tiers could improve the score while discouraging valuable
-actions, so we should price deterred proposals explicitly before adding higher tiers.
+passing it back to the Treasury if approved. The model excludes this possibility, and
+the voting effort saved.
 
-The report and site show the expected number deterred
-per year and the average harm per missing action that would use up any positive score.
-The calculation divides the score by expected annual actions forgone, assuming the
-historical rate of actions and the configured deterrence. It cannot establish the actual
-social cost. A fee needs a ledger change even if its score is high.
+**What a forgone proposal costs.** A proposer may be unwilling to pay for an action that
+benefits many others, so a fee can discourage valuable actions. The score subtracts
+`ranking.forgone_action_ada`, 50,000 ADA, for each action that the fee is expected to put off
+in a year, at the historical rate of actions. This is a stated default, not an estimate:
+nobody knows what the missing actions would have been worth, and some would have been worth
+nothing. It is the same for every action and every reaction. Phase 2 will test a range of
+values and treat Treasury Withdrawals apart from other actions.
+
+The report and site also show the expected number put off per year, and the loss per missing
+action at which the score would be zero. A fee needs a ledger change even if its score is high.
 
 ### Published proposals
 
@@ -794,7 +806,9 @@ State: every DRep with voting power, and about 64,000 account rows that stand fo
 270,000 delegating accounts. Details not given there:
 
 - The reward round uses what the chain shows at the start of the epoch, before that
-  epoch's moves and votes. Money a round does not pay out, because nobody qualifies or a pay
+  epoch's moves and votes. A round pays nobody while no action has closed in the last 12
+  epochs, as there is then no recent vote to pay for: its money waits for the next vote.
+  Other money a round does not pay out, because nobody qualifies or a pay
   per vote or a rate on pledge does not need it, carries over to the next. What
   `max_award_share` holds back does not: the limit is a share of the pot, which would grow until
   everything was paid after all.
@@ -933,7 +947,7 @@ that the rule itself locks as pledge.
 |---|---|---|
 | `drep_response` | A DRep's log-odds of voting rise by `response × log(1 + average award per vote at full activity / vote cost)`, and its stopping probability falls by the inverse odds multiplier. The same strength scales rationale publishing and new registrations. | Participation |
 | `delegator_response` | A mover's log-weight for a DRep rises by `response` per point of annual yield; accounts earning less than the reference yield—in frozen R23.1, the average yield among *paying* DReps only, weighted by their own voting power—become more likely to move. Yield falls as delegation arrives. For rules that pay delegators through a narrow set of small DReps, this paying-only reference can overstate ADA leaving always-abstain even when most movers land on non-paying DReps (check `central_abstainers_stay`). | Mobilising idle ADA; where it goes |
-| `reinvest_response` | A DRep's pull on movers is multiplied by `(1 + award / upkeep)^response`: awards pay for reach. Under a power-proportional rule this adds about `response` to the exponent with which movers already favour large DReps. | Concentration under proportional pay |
+| `reinvest_response` | A DRep's pull on movers is multiplied by `(1 + award / upkeep)^response`, where upkeep is the cost of voting on history's average number of actions: awards pay for reach. Under a power-proportional rule this adds about `response` to the exponent with which movers already favour large DReps. | Concentration under proportional pay |
 | `pledge_response` | Under a rule that ties rewards or voting power to pledge, a DRep closes this share of its missing pledge over the programme. Under a pledge soft cap, only the pledge that would count for rewards is missing (no more than any cap on counted power allows), and a DRep adds each part only while the extra award it brings is at least `pledge_min_return` a year on that ADA. Under a pledge hard cap a DRep adds it to keep its voting power, whatever it earns. Either way its pledge grows to at most `pledge_wealth_multiple` times its holdings (the ADA in its linked accounts, or `untraced_wealth_share` of its voting power if more), a bound on what it could buy, and the ADA it adds joins its voting power. Under a soft cap it takes added pledge back at the same pace once it earns less than that return. | Skin in the game |
 
 `low`, `central` and `high` move all four together. `voting_only`, `yield_only`,
@@ -1021,18 +1035,21 @@ responses and changes one assumption:
   effect.
 
 **If a lock on pay leaks.** A rule can pay large DReps in ADA locked as their pledge
-([Locking pay](#every-setting-mechanismspy)). The score assumes that locked pay buys no reach. It
-also assumes that a locked ADA is worth less to the DRep than a spendable one, by
-`pledge_min_return` (5% at the central strength), when it weighs voting, registering or adding
-pledge. Nobody has tested either. So a design that locks pay also runs in two more cases
-(`ranking.lock_cases`), with the `central` reactions and the same 100 seeds as its score:
+([Locking pay](#every-setting-mechanismspy)). The lock is meant to keep that pay from buying
+reach, but nobody has tested whether it would. So a design that locks pay also runs in two more
+cases (`ranking.lock_cases`), with the `central` reactions and the same 100 seeds:
 
 - `lock_leaks`: a quarter of the locked pay buys reach all the same (`lock_reach`), as if the DRep
-  spent that much other ADA in its place;
+  spent that much other ADA in its place. **Its score is read here** (`ranking.lock_score`);
 - `lock_fails`: all of it does. The lock then only adds pledge.
 
-The site and the report show both beside the score of every such design. Neither changes its
-rank. For any other design both would equal `central`, so they are not run.
+Its `central` runs, where the lock holds in full, and `lock_fails` are shown in the report's
+*Designs that lock pay* table and in the design's details on the site. Neither changes its rank.
+Its other readings (`low`, `high`, the first six months, each reaction alone and the stress
+tests) still take the lock to hold. All cases also assume that a locked ADA is worth less to the
+DRep than a spendable one, by `pledge_min_return` (5% at the central strength), when it weighs
+voting, registering or adding pledge. For any other design the cases would equal `central`, so
+they are not run.
 
 Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
 collusion, changes in vote *direction* or quality, and price effects. Every rule also pays
@@ -1062,12 +1079,11 @@ but no `pledge_leverage`, do not top up to cross the minimum.
    (which actions arrive, who would register, which accounts move) is common across
    designs within a seed. Effects are mean paired differences from unpaid with a 95%
    interval across seeds.
-4. **Same runs.** Every design gets `designs.seeds` (100) runs in `central`, which its score is
-   read from, 40 each in `low` and `high`, 20 in two of the stress tests (`designs.more_seeds`)
+4. **Same runs.** Every design gets `designs.seeds` (100) runs in `central`, 40 each in `low` and `high`, 20 in two of the stress tests (`designs.more_seeds`)
    and `designs.check_seeds` (10) in every other scenario, each reaction alone among them. The
    first six months are read from the same runs. No design gets more runs, other seeds or a
-   second look. The extra runs of a design that locks pay (`ranking.lock_cases`) do not enter its
-   score. They only show what it would score if the lock leaked.
+   second look. The score is read from the 100 `central` runs. A design that locks pay is run on
+   the same 100 seeds with a lock that leaks, and scored there instead (`ranking.lock_score`).
 5. **Same yardstick.** Each axis gets a verdict against unpaid: better, worse, or no
    meaningful difference. Verdicts are computed per scenario, and a verdict counts as
    solid only when it holds in `low`, `central` and `high`.
@@ -1100,13 +1116,16 @@ Only one design can be tried at a time, so designs are put in order by one score
                   and skin in the game
                   − direct Treasury cost
                   − sybil_loss × split gain × total annual payouts including delivery
+                  − forgone_action_ada × actions a proposer fee puts off in a year
 
 - The changes are differences from unpaid, as everywhere else. Each unit of participation,
   decentralisation and skin in the game is worth a stated number of ADA a year, set under
   `ranking` in `config.yaml`.
-- *Direct Treasury cost* is `(1 − fee_share) × annual_cost_ada`. Each Treasury ADA
-  counts once. Proposer fees contribute zero direct Treasury cost. See *Paying from
-  a proposer fee* for indirect effects outside the score.
+- *Direct Treasury cost* is `treasury_cost_ada`, read from each run. Each Treasury ADA
+  counts once. Proposer fees contribute zero direct Treasury cost.
+- *Forgone actions* cost `ranking.forgone_action_ada` each, a stated default. Only designs
+  with a proposer fee have any. See *Paying from a proposer fee* for how they are counted and
+  for the indirect effects outside the score.
 - The largest extra group share found in the tested splits (`split_gain`) applies to
   the **full** `annual_cost_ada`, even when proposers pay everything. Each ADA that
   splitting could redirect carries a penalty of `sybil_loss` ADA. Using the same
@@ -1133,9 +1152,10 @@ Only one design can be tried at a time, so designs are put in order by one score
   the newcomer's self-delegated ADA adds pledge backing). Like the weak-response check, it is
   shown for context and does not change rank.
 
-- *If the lock leaks*: a design that locks pay is ranked as if the lock held. Its net benefit with
-  a lock that leaks a quarter, and with one that does nothing, stands beside its score wherever
-  that is shown. If those are far lower, the design is only as good as its lock.
+- *If the lock leaks*: a design that locks pay is ranked with a lock that leaks a quarter. The
+  report's *Designs that lock pay* table and the design's details also give its net benefit with
+  a lock that holds and with one that does nothing. If the last is far lower, the design is only
+  as good as its lock.
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
   beside the score: what an interim review would see. The two can put designs in
@@ -1160,25 +1180,23 @@ the game under some reaction is ranked like any other, and the site shows it. No
 penalty is added.
 
 Every design is scored on the same runs, so differences are paired and the 95% interval
-comes from the spread across seeds. Four checks show how firm the order is:
+comes from the spread across seeds. Small gaps between designs are not differences: new seeds
+can reorder the leaders. Three checks show how firm the order is:
 
-- *Tied for first*: a design that falls short of the first by no more than the luck of
-  both their runs, their two intervals combined (the square root of the sum of their squares).
-  Which of the two is better is then not known. This heuristic is neither a paired test of the gap nor a correction for selecting among hundreds. New seeds can reorder the leaders.
 - *Behind the best* (regret): in each of `low`, `central` and `high`, how far a design
   falls short of the best design for that scenario; the largest of those. A design with little regret is a safe
   choice whichever reaction turns out to be right
   ([Savage's minimax regret](https://doi.org/10.1080/01621459.1951.10500768)). Ranking by
   the worst scenario alone is not used: it favours paying nothing whenever the weakest
   reaction makes every paid design a net cost.
-- *Shaken values*: every value, and `sybil_loss`, is moved at random by up to 50% either
-  way, 2,000 times, and the share of draws in which each design ranks first is
-  reported, in the spirit of stochastic multicriteria acceptability analysis
+- *Shaken values*: every value, `sybil_loss` and `forgone_action_ada` is moved at random by up
+  to 50% either way, 2,000 times, and the share of draws in which each design ranks first is
+  reported. When the site's filters hide designs, it is counted among those left. This is in the spirit of stochastic multicriteria acceptability analysis
   ([Lahdelma and Salminen 2001](https://doi.org/10.1287/opre.49.3.444.11220)).
 - *Scaled values*: every gain's value is multiplied by the same factor. A design's net
   benefit is then a straight line in that factor; where it crosses zero is the share of the
-  stated values at which the design *pays off*. With positive gains and zero Treasury cost and
-  penalty, that share is zero. The results page draws the lines of the
+  stated values at which the design *pays off*. With positive gains and no costs to pay for,
+  that share is zero. The results page draws the lines of the
   leading designs so that one can see where the leader changes.
 
 Each design also shows its net benefit with each reaction alone (`voting_only` and the

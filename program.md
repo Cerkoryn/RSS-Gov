@@ -54,8 +54,8 @@ an existing frontier point.
 
 Inspect all five axes even when targeting two. Participation, decentralisation and
 pledge backing prefer higher values. Treasury cost and split exposure prefer lower values.
-The stored `annual_cost_ada` includes all payouts and delivery. Multiply by
-`1 − fee_share` for direct Treasury cost. Apply the Sybil penalty to the full amount.
+The stored `annual_cost_ada` includes all payouts and delivery. `treasury_cost_ada` is the
+Treasury's part, its direct cost. Apply the Sybil penalty to the full amount.
 A two-axis frontier can conceal losses on the other three and need not improve net
 benefit. Report those losses and whether the result persists across the configured
 response scenarios, single-reaction diagnostics and stress tests.

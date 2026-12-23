@@ -423,9 +423,9 @@ FIELDS = [
         step=1_000_000,
         label="Lock the pay of DReps with more voting power than this (0: off)",
         help="These DReps are still paid in full, but in ADA that is locked as their own pledge "
-        "until the programme ends, so they cannot spend it to attract more delegators. The score "
-        "assumes the lock works. Results always show beside it what happens if it leaks or "
-        "fails. Needs no declared accounts.",
+        "until the programme ends, which is meant to keep it from attracting more delegators. The "
+        "score assumes that a quarter of it does so all the same. The details show what happens if "
+        "the lock holds in full or fails. Needs no declared accounts.",
     ),
     dict(
         name="hard_cap",

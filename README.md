@@ -9,7 +9,8 @@ reward rules from a few plain building blocks, runs every combination beside eve
 tried so far and every rule people propose, at every budget and on the same runs,
 measures each on all of those dimensions at once, says how sure it is, and ranks them by
 net benefit (what their gains are worth, at stated values anyone can change, minus direct
-Treasury spending and a Sybil penalty on all payouts), so that the trade-offs of any reward design are in plain view.
+Treasury spending, a Sybil penalty on all payouts and a cost for each proposal a fee deters),
+so that the trade-offs of any reward design are in plain view.
 
 It replaces the earlier simulator (archived next to this folder as `OLD_RSS-Gov`). The
 design goal is that every number can be traced to chain data, to a stated assumption, or

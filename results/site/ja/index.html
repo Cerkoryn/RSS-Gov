@@ -6,7 +6,7 @@
 <title>ガバナンス報酬の研究 · RSS-Gov</title>
 <meta name="description" content="Cardanoガバナンスの報酬設計を比較検証する研究サイト。DRepと委任者への報酬案を、参加率・分散性・自己プレッジ・トレジャリー支出・シビルリスクの5指標で比較できます。">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="../site.css?v=ebc92895d1">
+<link rel="stylesheet" href="../site.css?v=78edf91b90">
 </head>
 <body>
 <a href="#ranking" class="skip">結果へスキップ</a>
@@ -59,6 +59,7 @@
       <input type="search" id="find" placeholder="設計を検索…" aria-label="設計を検索">
       <span class="control-group" id="kinds"></span>
       <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>ルールごとに最高純便益のみ</button>
+      <label title="トレジャリーのみの設計は、CIP-159以外のハードフォークを必要としません。それ以外は、提案者から手数料を徴収するか、投票力自体に上限を設けます。">財源 <select id="funding"><option value="all">すべて</option><option value="treasury">トレジャリーのみ</option><option value="fork">手数料・ハードフォーク要</option></select></label>
       <button class="link-btn" id="clear" type="button">絞り込みをリセット</button>
     </div>
     <div class="comparison-options control-group">
@@ -106,8 +107,8 @@
       <div id="progress"></div>
     </div>
     <div id="view-rank" hidden>
-      <p class="sub">純便益は、参加率・分散性・自己プレッジの改善効果をADA換算し、トレジャリー支出と総支給額に基づくシビルペナルティを差し引いた値です。無報酬ガバナンスは0になります。<a href="methods.html#ranking-by-net-benefit-rankingpy">計算式を見る</a></p>
-      <p class="small">順位は「中程度の反応」および「DRepが報酬を<a href="#outreach">広報に使い委任を集められる</a>」という仮定に基づきます。重みを変えると全設計の順位が再計算されます。絞り込みは表示行を隠すだけです。</p>
+      <p class="sub">純便益は、参加率・分散性・自己プレッジの改善効果をADA換算し、トレジャリー支出、総支給額に基づくシビルペナルティ、手数料で抑止される提案の損失を差し引いた値です。無報酬ガバナンスは0になります。<a href="methods.html#ranking-by-net-benefit-rankingpy">計算式を見る</a></p>
+      <p class="small">順位は「中程度の反応」および「DRepが報酬を<a href="#outreach">広報に使い委任を集められる</a>」という仮定に基づきます。重みを変えると全設計の順位が再計算されます。絞り込みは行を隠すだけで順位は変わりません。1位になる頻度は、残った設計の中で数え直します。</p>
       <div class="lead-grid">
         <div>
           <details class="more" id="sensitivity">
@@ -250,15 +251,15 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="../data.js?v=4fc7e80a16"></script>
-<script src="../ja.js?v=e90e8da6ef"></script>
+<script src="../data.js?v=bd5e97365e"></script>
+<script src="../ja.js?v=e2a4c48b41"></script>
 <script src="../common.js?v=30920af989"></script>
 <script type="application/json" id="community-data">[]</script>
 <script src="../community.js?v=e54b7c54d2"></script>
 <script src="../approvals.js?v=2586b341b7"></script>
 <script src="../checks.js?v=956581377c"></script>
-<script src="../ranking.js?v=04f621f78b"></script>
+<script src="../ranking.js?v=486d121729"></script>
 <script src="../frontier.js?v=16d4d6cab8"></script>
-<script src="../dashboard.js?v=8b9d92a5ce"></script>
+<script src="../dashboard.js?v=9ac71cab9e"></script>
 </body>
 </html>

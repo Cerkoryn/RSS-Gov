@@ -71,12 +71,23 @@ def runs(seeds=30):
                     split_gain=0.0,
                 )
             )
-    return pd.DataFrame(rows)
+    frame = pd.DataFrame(rows)
+    return frame.assign(treasury_cost_ada=frame.annual_cost_ada)  # no fee: the Treasury pays all
 
 
 def inputs(scenarios=SCENARIOS):
     frame = runs()
     return ranking.inputs(frame, scenarios, frame.groupby("scheme").split_gain.first())
+
+
+def with_treasury_share(design, t):
+    """The same design where proposers pay all but `t` of it in every run."""
+    part = np.diag([1.0, 1.0, 1.0, t, 1.0])
+    return dict(
+        design,
+        mean=design["mean"] @ part,
+        cov=np.array([part @ cov @ part for cov in design["cov"]]),
+    )
 
 
 def test_net_benefit_is_gains_at_the_stated_values_minus_cost_and_what_splitting_takes():
@@ -110,22 +121,58 @@ def test_a_big_loss_with_weak_reactions_marks_a_design_and_does_not_move_it():
     assert looser.floor.sum() > table.floor.sum() and list(looser.scheme) == list(table.index)
 
 
-def test_a_design_ties_with_the_first_when_the_gap_is_within_the_luck_of_both():
+def test_each_action_a_fee_puts_off_costs_the_same_in_every_scenario_and_no_luck():
     designs = inputs()
+    plain = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
+    designs["risky"]["forgone"] = 40 * 50_000.0
     table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
-    assert list(table.index[table.ties]) == ["risky"]  # the first ties with itself only
-    # the same two with far more luck in their runs
-    for d in designs.values():
-        d["cov"] = d["cov"] + np.eye(len(ranking.COLUMNS)) * 1e-2
-    table = ranking.table(designs, VALUE, 1.0, SCENARIOS, RULE).set_index("scheme")
-    gap = table.loc["risky", "score"] - table.loc["buys", "score"]
-    luck = np.hypot(table.loc["risky", "ci"], table.loc["buys", "ci"])
-    assert table.loc["buys", "ties"] == (gap <= luck) and table.loc["buys", "ties"]
+    before, after = plain.loc["risky"], table.loc["risky"]
+    assert list(after[SCENARIOS]) == pytest.approx(list(before[SCENARIOS] - 2e6))
+    assert after.floor_margin == pytest.approx(before.floor_margin - 2e6)
+    assert (after.ci, after.floor_ci) == (before.ci, before.floor_ci)
+    k = after.worth_from  # the gains must pay for it too
+    assert ranking.score(designs["risky"], VALUE, 1.0, k=k)[0][1] == pytest.approx(0, abs=1)
+    pd.testing.assert_series_equal(table.loc["buys", SCENARIOS], plain.loc["buys", SCENARIOS])
+    # it is shaken like the Sybil loss: where it decides who leads, some draws go either way
+    lead = plain.loc["risky", "score"] - plain.loc["buys", "score"]
+    designs["risky"]["forgone"] = lead
+    shaken = ranking.table({k: designs[k] for k in ("risky", "buys")}, VALUE, 1.0, SCENARIOS, RULE)
+    assert (shaken.set_index("scheme")["first"][["risky", "buys"]] > 0.1).all()
+
+
+def test_what_the_treasury_pays_is_read_run_by_run_not_as_a_share_of_the_payout():
+    """A budget paid in full beside fees that vary: the luck is in the fees, not in the budget."""
+    frame = runs()
+    fees = np.random.default_rng(1).normal(4e5, 1e5, len(frame))
+    paid = frame.scheme == "gamed"
+    frame.loc[paid, "annual_cost_ada"] = 2e6 + fees[paid]
+    frame.loc[paid, "treasury_cost_ada"] = 2e6
+    d = ranking.inputs(frame, SCENARIOS, frame.groupby("scheme").split_gain.first() * 0)["gamed"]
+    by, half = ranking.score(d, VALUE, 1.0)
+    assert by == pytest.approx([1e6 - 1.25e6 - 2e6] * 3) and half == pytest.approx([0] * 3, abs=1)
+    study = SimpleNamespace(
+        config=dict(ranking=dict(lock_score="lock_leaks", score="central")), results=None
+    )
+    mean, ci = ranking.paid_by_proposers(study, frame)["gamed", "central"]
+    mine = fees[paid & (frame.scenario == "central")]
+    assert mean == pytest.approx(mine.mean())
+    assert ci == pytest.approx(1.96 * mine.std(ddof=1) / np.sqrt(len(mine)))
+
+
+def test_a_design_that_locks_pay_is_scored_where_its_lock_leaks():
+    config = dict(ranking=dict(lock_score="lock_leaks", score="central"))
+    rows = [("unpaid", "central", 0), ("plain", "central", 1), ("plain", "low", 2)]
+    rows += [("locked", s, i) for i, s in enumerate(("low", "central", "lock_leaks"), 3)]
+    frame = pd.DataFrame(rows, columns=["scheme", "scenario", "x"])
+    read = ranking.official(SimpleNamespace(config=config), frame).set_index(["scheme", "scenario"])
+    assert read.x["locked", "central"] == 5 and read.x["locked", "low"] == 3
+    assert read.x["plain", "central"] == 1 and read.x["unpaid", "central"] == 0
+    assert "lock_leaks" not in read.index.get_level_values("scenario") and len(read) == 5
 
 
 @pytest.mark.parametrize("t", [0, 0.5, 1])
 def test_only_treasury_spending_counts_toward_cost_and_the_loss_allowance(t):
-    d = dict(inputs()["gamed"], treasury=t)
+    d = with_treasury_share(inputs()["gamed"], t)
     floor = dict(RULE, share=0.5)
     # 1M of gains, 2M of payouts and 40% split gain. Even at t=0, the
     # 1.5x split penalty puts net benefit below zero, with no fee allowance.
@@ -171,14 +218,14 @@ def test_warning_margin_uses_paired_cost_covariance_and_three_states():
     assert half == pytest.approx(1.96 * sample.std(ddof=1) / np.sqrt(len(sample)))
     for mean, expected in [(-3, "below"), (0, "overlap"), (3, "above")]:
         # Perfect gain/cost correlation cancels in the margin, unlike treating cost as fixed.
-        sample = np.array([[0, 0, 0, 0], [2, 0, 0, 4]])
+        sample = np.array([[0, 0, 0, 0, 0], [2, 0, 0, 4, 4]])
         cov = np.cov(sample, rowvar=False) / len(sample)
-        design = dict(mean=np.array([[mean, 0, 0, 0]]), cov=np.array([cov]), split=0)
+        design = dict(mean=np.array([[mean, 0, 0, 0, 0]]), cov=np.array([cov]), split=0)
         got = ranking.floor_margin(design, [1, 0, 0], 1, dict(floor=0, share=0.5))
         assert got[:2] == pytest.approx((mean, 0))
         assert got[2] == expected
     # A nonzero interval spanning the line is unresolved even with a negative mean.
-    d["mean"][0] = [-1e-3, 0, 0, 0]
+    d["mean"][0] = [-1e-3, 0, 0, 0, 0]
     assert ranking.floor_margin(d, VALUE, 1.0, RULE)[2] == "overlap"
 
 
@@ -220,13 +267,16 @@ def outreach(tmp_path):
     rows, samples = [], {}
     for scenario in ranking.OUTREACH_SCENARIOS:
         for seed in [2, 7, 9, 12] if scenario == "central" else [2, 7, 9]:
-            base = np.array([0.3, 20, 0.01, 0]) + seed * np.array([0.001, 1, 0, 0])
+            base = np.array([0.3, 20, 0.01, 0, 0]) + seed * np.array([0.001, 1, 0, 0, 0])
             if scenario == "central_no_reach":
-                base += [0.1, 50, 0.2, 100]
+                base += [0.1, 50, 0.2, 100, 100]
             for name, factor in [("unpaid", 0), ("paid", 1), ("proposal_1", 2)]:
-                effect = factor * np.array([seed * 0.001, seed / 2, 0.002, 1e5 + seed * 1000])
+                cost = 1e5 + seed * 1000 + (seed * 200 if scenario == "central_no_reach" else 0)
+                effect = factor * np.array([seed * 0.001, seed / 2, 0.002, cost, cost])
                 if scenario == "central_no_reach":
-                    effect += factor * np.array([seed * 0.0001, 2 - seed / 5, 0, seed * 200])
+                    effect[:2] += factor * np.array([seed * 0.0001, 2 - seed / 5])
+                if name == "proposal_1":  # proposers pay for it
+                    effect[3] = 0
                 samples[name, scenario, seed] = effect
                 rows.append(
                     dict(
@@ -237,9 +287,10 @@ def outreach(tmp_path):
                     )
                 )
     pd.DataFrame(
-        dict(scheme=["paid", "proposal_1"], split_gain=[0.2, 0.3], fee_share=[0.0, 1.0])
+        dict(scheme=["paid", "proposal_1"], split_gain=[0.2, 0.3], forgone_actions=[0.0, 40.0])
     ).to_csv(tmp_path / "static.csv", index=False)
-    return SimpleNamespace(results=tmp_path), pd.DataFrame(rows), samples
+    config = dict(ranking=dict(score="central", lock_score="lock_leaks", forgone_action_ada=50_000))
+    return SimpleNamespace(results=tmp_path, config=config), pd.DataFrame(rows), samples
 
 
 def test_outreach_uses_shared_seeds_unpaid_pairs_and_covariance_of_within_seed_changes(outreach):
@@ -247,7 +298,7 @@ def test_outreach_uses_shared_seeds_unpaid_pairs_and_covariance_of_within_seed_c
     designs = ranking.outreach_inputs(study, frame.sample(frac=1, random_state=3))
     assert set(designs) == {"paid", "proposal_1"}
     for name, design in designs.items():
-        assert design["mean"].shape == (3, 4) and design["cov"].shape == (3, 4, 4)
+        assert design["mean"].shape == (3, 5) and design["cov"].shape == (3, 5, 5)
         assert design["n"] == 3
         on, off = (
             np.array([samples[name, scenario, seed] for seed in [2, 7, 9]])
@@ -258,10 +309,11 @@ def test_outreach_uses_shared_seeds_unpaid_pairs_and_covariance_of_within_seed_c
             np.testing.assert_allclose(design["mean"][i], values.mean(axis=0), atol=1e-10)
             np.testing.assert_allclose(design["cov"][i], np.cov(values, rowvar=False) / 3)
             score = values @ ranking._weights(design, VALUE, 1.4)
-            assert scores[i] == pytest.approx(score.mean())
+            # both cases put off the same 40 actions, so that cost is not in the change
+            forgone = 40 * 50_000 if name == "proposal_1" and i < 2 else 0
+            assert scores[i] == pytest.approx(score.mean() - forgone)
             assert half[i] == pytest.approx(1.96 * score.std(ddof=1) / np.sqrt(3))
     assert designs["paid"]["split"] == 0.2
-    assert designs["paid"]["treasury"] == 1 and designs["proposal_1"]["treasury"] == 0
     # Combining independent case intervals would discard their shared luck.
     design = designs["paid"]
     _, half = ranking.score(design, VALUE, 1.4)
@@ -298,39 +350,45 @@ def test_outreach_handles_unavailable_scenarios_and_no_action_synthetic_outcomes
 @pytest.mark.parametrize("t", [0, 0.5, 1])
 def test_browser_ranking_matches_python(tmp_path, t):
     designs = inputs()
-    designs["gamed"]["treasury"] = t
-    designs["buys"]["treasury"] = t
-    designs["risky"]["treasury"] = 1 - t
-    designs["buys"]["split"] = 0.2
-    designs["gamed"]["mean"][:, 0] += 0.07
     short = inputs(["high"])  # stands in for the first six months
+    for group in (designs, short):
+        for name, share in (("gamed", t), ("buys", t), ("risky", 1 - t)):
+            group[name] = with_treasury_share(group[name], share)
+            group[name]["forgone"] = (1 - share) * 2e6
+        group["buys"]["split"] = 0.2
+    designs["gamed"]["mean"][:, 0] += 0.07
     upper = np.triu_indices(len(ranking.COLUMNS))
     exported = {
         n: dict(
             m=d["mean"].tolist(),
             c=[cov[upper].tolist() for cov in d["cov"]],
             s=d["split"],
-            t=d["treasury"],
+            f=d["forgone"],
             outreach=dict(m=d["mean"].tolist(), c=[cov[upper].tolist() for cov in d["cov"]], n=30),
             p=short[n]["mean"][0].tolist(),
             pc=[cov[upper].tolist() for cov in short[n]["cov"]],
         )
         for n, d in designs.items()
     }
-    exported["buys"]["lock"] = {k: exported["gamed"][k] for k in ("m", "c")}  # stands in for leaks
+    exported["buys"]["lock"] = {k: exported["gamed"][k] for k in ("m", "c")}  # stands in for them
     (tmp_path / "in.json").write_text(json.dumps(exported))
     script = (
         f"const R = require({json.dumps(str(website.WEB / 'ranking.js'))});"
         f"const d = JSON.parse(require('fs').readFileSync({json.dumps(str(tmp_path / 'in.json'))}));"
         f"const out = R.outreach(d, {json.dumps(VALUE)}, 1.5);"
-        f"console.log(JSON.stringify(R.table(d, {json.dumps(VALUE)}, 1.5, {ranking.SHAKE}, {json.dumps(RULE)})"
-        ".map((r) => ({ ...r, outreach: out[r.name], worthFrom: r.worthFrom === Infinity ? 'inf' : r.worthFrom }))));"
+        f"const go = (x) => R.table(x, {json.dumps(VALUE)}, 1.5, {ranking.SHAKE}, {json.dumps(RULE)})"
+        ".map((r) => ({ ...r, outreach: out[r.name], worthFrom: r.worthFrom === Infinity ? 'inf' : r.worthFrom }));"
+        "const { risky, ...rest } = d;"  # the filters of the page leave a part of the designs
+        "console.log(JSON.stringify([go(d), go(rest)]));"
     )
-    got = json.loads(subprocess.run(["node", "-e", script], capture_output=True, check=True).stdout)
-    for n in short:
-        short[n]["treasury"] = designs[n]["treasury"]
-        short[n]["split"] = designs[n]["split"]
+    run = subprocess.run(["node", "-e", script], capture_output=True, check=True)
+    got, filtered = json.loads(run.stdout)
     want = ranking.table(designs, VALUE, 1.5, SCENARIOS, RULE, short)
+    part = {n: d for n, d in designs.items() if n != "risky"}
+    part = ranking.table(part, VALUE, 1.5, SCENARIOS, RULE, short)
+    assert [r["name"] or "unpaid" for r in filtered] == list(part.scheme)
+    assert [r["first"] for r in filtered] == list(part["first"])
+    assert [r["behind"] for r in filtered] == pytest.approx(list(part.behind), rel=1e-9)
     assert [r["name"] or "unpaid" for r in got] == list(want.scheme)
     for row, (_, ref) in zip(got, want.iterrows()):
         assert row["score"] == pytest.approx(ref.score, rel=1e-9)
@@ -341,7 +399,6 @@ def test_browser_ranking_matches_python(tmp_path, t):
         assert row["floorState"] == ref.floor_state
         assert row["floorMargin"] == pytest.approx(ref.floor_margin, abs=1e-6)
         assert row["floorCi"] == pytest.approx(ref.floor_ci, abs=1e-6)
-        assert row["ties"] == bool(ref.ties)
         assert row["short"] == pytest.approx(ref.short, rel=1e-9, abs=1e-6)
         assert row["shortCi"] == pytest.approx(ref.short_ci, rel=1e-9, abs=1e-6)
         if row["worthFrom"] is None:
@@ -353,6 +410,7 @@ def test_browser_ranking_matches_python(tmp_path, t):
         assert row["first"] == ref["first"]
         if row["name"]:
             by, half = ranking.score(designs[row["name"]], VALUE, 1.5)
+            by[2] += designs[row["name"]]["forgone"]  # not in the change between the cases
             assert row["outreach"]["by"] == pytest.approx(by)
             assert row["outreach"]["half"] == pytest.approx(half, abs=1e-6)
         assert ("lock" in row) == (row["name"] == "buys")

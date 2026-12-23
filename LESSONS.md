@@ -24,12 +24,13 @@ Every lesson of earlier rounds, with how it was found, is in `LESSONS-HISTORY.md
 ## The runs
 
 Every design is a rule at every budget (1M, 2M, 5M, 10M and 20M ADA a year, over a year) or,
-for rules paid by a proposer fee, at 1,000, 5,000 and 10,000 ADA per action: 591 paid designs, all
-on the same seeds, with data to epoch 673. Unless stated, a number is net benefit in ADA a year
-with the `central` reactions over the year, and `±` is a paired 95% interval. "DReps" is the
-number of DReps holding over 67% of the voting power: more is more decentralised. "The base
-rule" is `by_pledge_skip30_d80_not70`: it led R14 to R18, and most ideas change one setting in
-it.
+for rules paid by a proposer fee, at 1,000, 5,000 and 10,000 ADA per action (plus hybrid rules
+that combine a budget with a fee): 743 paid designs (595 Treasury-only, 138 fee-only and 10
+hybrid), all on the same seeds, with data to epoch 673. Unless stated, a number is net benefit
+in ADA a year with the `central` reactions over the year, and `±` is a paired 95% interval.
+"DReps" is the number of DReps holding over 67% of the voting power: more is more decentralised.
+"The base rule" is `by_pledge_skip30_d80_not70`: it led R14 to R18, and most ideas change one
+setting in it.
 
 - **R15** (2026-12-08): 626 designs, the first with every rule at every budget.
 - **R17** (2026-12-09): fee designs, each 10,000 ADA of fee halving the actions made (assumed),
@@ -88,10 +89,19 @@ it.
   design's runs, scores or ballots changed, and the calibration is the same.
 
 - **Locked pay** (2026-12-23) adds `lock_above_ada`: a DRep above this size is paid in ADA that is
-  locked as its own pledge until the programme ends. Three ideas use it, above 50M ADA (C26). The
-  score takes the lock to hold, so each is also run with a lock that leaks a quarter and with one
-  that fails (`ranking.lock_cases`), and is never shown without them. No other design's runs,
-  scores or ballots changed, and the calibration is the same.
+  locked as its own pledge until the programme ends. Three ideas use it, above 50M ADA (C26). No
+  other design's runs, scores or ballots changed, and the calibration is the same.
+
+- **Fee engine fixes & ranking defaults** (2026-12-23) fixes four bugs affecting the 148 fee and
+  hybrid designs only: reach and newcomer entry now use voting effort at history's action rate so
+  deterring proposals no longer inflates promotion; fee-only base-per-vote and pledge-pot payouts
+  use actual closing actions and carry unspent pledge-pot remainders forward; payouts wait during
+  idle 12-epoch windows with no closing action; and `treasury_cost_ada` is tracked per seed. In
+  the ranking, deterred proposals cost `forgone_action_ada` (50,000 ADA/action), locked-pay
+  designs are scored at the 25% leak case (`lock_leaks`) with holds and fails shown beside them in
+  the report and details, and the `"tied for first"` mark is retired. Only the 148 fee/hybrid
+  designs were simulated again; all 595 Treasury-only designs, all 743 ballot IDs and the
+  calibration are unchanged.
 
 Unless a round is specified, scores below use this valuation. A few are also given **without the splitting
 loss**: what the score would be if nothing were lost to splitting. They show what a rule buys
@@ -100,14 +110,16 @@ from honest people.
 ## What money buys
 
 **C1. Few designs clear their cost with weak reactions.** History L11, L12, L48.
-- In `low`, 21 of 591 paid designs have pointwise intervals above zero, including
-  ten fee designs. Examples are `middle_out_1m` (+1.06M ± 0.46M),
-  `by_power_skip30_1m` (+0.89M ± 0.49M) and `proposer_fee_fee_10k`
-  (+0.86M ± 0.64M). Five entries share the same pledge-sized payout. The
-  intervals cover simulation noise on 40 seeds and leave selection effects open.
-- In `central`, 229 scores are positive and 165 have lower bounds above zero.
-  Of those, 56 have a 1M budget, 45 have 2M, 20 have 5M, four have 10M and
-  40 use fees. Treasury spending and split exposure remain when reactions weaken.
+- In `low`, 30 of 743 paid designs have pointwise intervals above zero: 28
+  Treasury-only and two fee-only (`issue_57_fee_1k` +0.59M ± 0.44M and
+  `issue_58_fee_1k` +0.52M ± 0.43M). Top examples are `issue_60_1m`
+  (+1.60M ± 0.51M), `issue_60_2m` (+1.34M ± 0.48M) and `issue_56_1m`
+  (+1.27M ± 0.45M). The intervals cover simulation noise on 40 seeds and leave
+  selection effects open.
+- In `central`, 253 scores are positive and 193 have lower bounds above zero.
+  Of those, 69 have a 1M Treasury budget, 58 have 2M, 31 have 5M, six have 10M,
+  23 are fee-only and six combine a budget with a fee. Treasury spending,
+  deterred-proposal costs and split exposure remain when reactions weaken.
 
 **C2. Paying DReps buys votes quickly, and stops buying at about 1M to 2M ADA a year.**
 *Holds; rests on the voting reaction.* History: L15, L47, L50.
@@ -226,31 +238,37 @@ L32, L37, L38, L42, L44.
 - Why: they pay DReps only, so they stop buying at 1M to 2M (C2), or pay delegators through the
   largest DReps (C4).
 
-**C9. Fees can score well while deterring proposals whose value is unknown.** History L11.
-- The DRep-only `proposer_fee` scores +0.83M, +2.00M and +3.02M at 1K, 5K and
-  10K per action. With delegator pay the corresponding scores are +0.18M, +0.70M
-  and +0.97M. All require a ledger change.
+**C9. Fees can buy participation at zero direct Treasury cost, but their net score turns on what
+deterred proposals are worth.** *Updated (2026-12-23) after the fee engine fixes and the default
+50,000 ADA cost per deterred action.* History L11.
+- The DRep-only `proposer_fee` now scores +0.53M ± 0.28M, +0.55M ± 0.34M and
+  +0.30M ± 0.33M at 1K, 5K and 10K per action. With delegator pay the
+  corresponding scores are −0.17M, −0.89M and −1.15M. All require a ledger
+  change.
 - At 10K the model deters half of proposals, about 42 actions a year. The DRep-only
   design pays 429,400 ± 25,911 ADA annually from fees, including delivery. Its
-  direct Treasury cost is zero. The split penalty still applies to those payouts.
-  Harm of 71,983 ADA per missing action would erase the estimated advantage over
-  unpaid governance. The model cannot infer that harm from willingness to pay.
-- A ratified withdrawal could pass a fee back to the Treasury. The score prices
-  neither this effect nor the loss of proposals, including non-Treasury actions.
-  Price those losses before considering fees above the tested range.
+  direct Treasury cost is zero, and the split penalty still applies to those payouts.
+  With `upkeep` held at history's action rate, harm of 57,183 ADA per missing
+  action erases the estimated advantage over unpaid governance (the default
+  50,000 ADA/action leaves +0.30M, inside its interval). The model cannot infer
+  that harm from willingness to pay.
+- A ratified withdrawal could pass a fee back to the Treasury. The score does not
+  price pass-through, and the 50,000 ADA/action figure is a screening default
+  rather than a calibrated cost; sweep that cost before considering fees.
 
-**C23. A fee on top of a budget scores highest mostly because fewer actions share the budget.**
-*New (2026-12-23); rests on the assumed deterrence (`fee_halving_ada`).*
-- Evidence (`budget_plus_fee` against `power_plus_pledge`, the same rule without the fee;
-  `central`, 100 seeds): +6.13M against +3.72M at 1M, +6.91M against +4.26M at 2M.
-- Taken apart with one-off runs on the same seeds. Half the actions and no fee money: +5.06M at
-  1M and +6.39M at 2M. The same fee income with every action kept (a 5K fee, no deterrence):
-  +4.42M and +4.84M. So at 2M most of the lead needs no fee income at all, and the money alone
-  is worth about 0.6M to 0.7M ADA a year.
-- Why: the budget is fixed, so with half the actions each vote earns about twice as much and
-  voting on all of them takes half the effort. The score sets no value against the proposals
-  lost (C9), so it rewards losing them.
-- Do not read these ranks as a case for a fee until lost proposals have a price.
+**C23. A fee on top of a budget no longer beats the same budget alone once deterrence is not
+rewarded.** *Revised (2026-12-23) after fixing `upkeep` scaling and pricing forgone actions at
+50,000 ADA each; rests on `fee_halving_ada` and `forgone_action_ada`.*
+- Before the fix, `budget_plus_fee` led `power_plus_pledge` (+6.13M vs +3.72M at 1M,
+  +6.91M vs +4.26M at 2M) because halving actions shrank `upkeep` in the reach and entry
+  formulas while lost proposals cost nothing.
+- With undeterred `upkeep`, per-seed Treasury accounting and 50,000 ADA per deterred action
+  (`central`, 100 seeds), `budget_plus_fee` trails `power_plus_pledge` at every budget:
+  +2.99M ± 0.43M vs +3.72M ± 0.41M at 1M (−0.73M ± 0.39M), +3.54M ± 0.42M vs +4.26M ± 0.38M
+  at 2M (−0.72M ± 0.39M) and +2.40M ± 0.47M vs +3.46M ± 0.45M at 5M (−1.06M ± 0.40M).
+- Why: the fee money alone adds only about 0.43M ADA a year at 10K, while deterring roughly
+  42 actions a year costs 2.10M ADA at 50,000 ADA each. Under the Phase 1 defaults, hybrid
+  fee top-ups rank behind the leading Treasury-only two-pot rules.
 
 ## Limits of the ranking
 
@@ -314,15 +332,20 @@ identities, as a DRep deposit is refundable.* History: L23, L25, L26, L30, L31, 
   and +0.24M ± 0.37M (inconclusive at 1M). Shaking values ±50% puts `power_plus_pledge_2m`
   first in 67% of draws. Both rules were pre-registered on holdout seeds (5000–5059, checked
   on 6000–6099), though fresh-seed confirmation still belongs before any pilot shortlist.
+- Across all 743 paid designs after the fee fixes and defaults, the `"tied for first"` mark
+  was retired and Treasury-only two-pot proposals lead: `issue_60_2m` (+4.74M ± 0.40M, first
+  in 79% of ±50% value draws), `issue_56_2m` (+4.55M ± 0.42M) and `power_plus_pledge_2m`
+  (+4.26M ± 0.38M).
 
-**C12. Direct Treasury cost alone cannot distinguish fee designs.** The former
+**C12. Direct Treasury cost alone cannot distinguish fee-only designs.** The former
 Treasury premium comparison from R16 is retired.
-- All 66 fee designs tie with unpaid at zero direct Treasury cost. Their central
-  scores range from −0.011M (`issue_13_fee_5k`) to +3.02M (`proposer_fee_fee_10k`).
-  Differences come from governance gains and split exposure on total payouts.
-- With weak reactions the loss allowance is zero for all 66. Ten paired net
-  benefit intervals are entirely positive, 56 touch or cross zero and none
-  are entirely negative.
+- All 138 fee-only designs tie with unpaid at zero direct Treasury cost (10 hybrid
+  designs add a Treasury budget). Their central scores range from −1.70M
+  (`issue_15_fee_10k`) to +1.74M (`issue_57_fee_5k`). Differences come from
+  governance gains, deterred-proposal costs and split exposure on total payouts.
+- With weak reactions the loss allowance is zero for all 138. Two paired net
+  benefit intervals are entirely positive, 57 touch or cross zero and 79 are
+  entirely negative.
 
 **C13. Counting voting power up to twice the pledge instead of once changes little up to 2M ADA
 a year and costs more the larger the budget.** *Holds; rests on the pledge reaction.* New in
@@ -558,26 +581,30 @@ and pledge reactions together.*
   makes them vote more, and makes them more attractive to people who move.
 
 **C26. Locking the largest DReps' pay avoids much of what paying them costs in decentralisation, but
-only while the lock holds.** *New (2026-12-23); rests on the reach reaction and on an untested lock.*
+only while the lock holds.** *New (2026-12-23); updated to rank at 25% leak (`lock_leaks`); rests
+on the reach reaction and on an untested lock.*
 - Evidence (`locked_pay` minus `top_m_equal`, the same equal pay for the 100 largest without the
   lock; paired, `central`, 100 seeds): +2.69M ± 0.29M at 1M, +3.63M ± 0.37M at 2M and
-  +4.80M ± 0.40M at 5M. It is all decentralisation: +2.29 ± 0.24, +3.00 ± 0.31 and +3.93 ± 0.33
-  DReps, for 0.2 to 0.3 points of participation.
-- If a quarter of the locked pay buys reach all the same, about half of that is left
-  (+1.25M ± 0.28M, +1.89M ± 0.34M, +2.14M ± 0.29M). If all of it does, nothing is left at 1M and 2M
-  (−0.04M ± 0.17M, −0.01M ± 0.18M).
+  +4.80M ± 0.40M at 5M while the lock holds. It is all decentralisation: +2.29 ± 0.24,
+  +3.00 ± 0.31 and +3.93 ± 0.33 DReps, for 0.2 to 0.3 points of participation.
+- If a quarter of the locked pay buys reach all the same (now the ranked score), about half of
+  that is left (+1.25M ± 0.28M, +1.89M ± 0.34M, +2.14M ± 0.29M; `locked_pay_2m` scores
+  +2.39M ± 0.36M, 46th). If all of it does, nothing is left at 1M and 2M (−0.04M ± 0.17M,
+  −0.01M ± 0.18M).
 - Against a leading rule that pays the 30 largest nothing (`locked_three_pots` minus
   `power_plus_pledge`): level while the lock holds at 1M and 2M (+0.19M ± 0.38M,
-  +0.12M ± 0.34M) and ahead at 5M (+1.03M ± 0.40M). With a quarter leaking it is behind by 1.78M,
-  2.52M and 3.06M, and with a failed lock by 3.43M, 4.52M and 5.21M.
+  +0.12M ± 0.34M) and ahead at 5M (+1.03M ± 0.40M). With a quarter leaking (the ranked score) it
+  is behind by 1.78M, 2.52M and 3.06M (`locked_three_pots_2m` +1.74M, 74th; `locked_three_pots_5m`
+  +0.39M, 190th), and with a failed lock by 3.43M, 4.52M and 5.21M.
 - It gets there another way: at 2M +2.26 ± 0.10 points of participation and −2.13 ± 0.28 DReps
   against `power_plus_pledge`.
 - Against base pay for everyone without a lock (`base_pay_first_2m`), `locked_three_pots_2m` is ahead
-  by 0.64M ± 0.31M, but behind by 2.00M ± 0.33M with a quarter leaking.
-- From a proposer fee less rests on the lock: `locked_pay_fee_fee_10k` scores +4.13M ± 0.34M, +3.23M
-  with a quarter leaking and +2.11M with a failed lock. Against `issue_67_fee_10k`, which pays the 30
-  largest a fixed 50 ADA a vote with no lock, that is +0.63M ± 0.35M, −0.27M ± 0.35M and
-  −1.39M ± 0.34M.
+  by 0.64M ± 0.31M while the lock holds, but behind by 2.00M ± 0.33M at the ranked 25% leak.
+- From a proposer fee less rests on the lock: after the fee fixes and 50K deterrence cost,
+  `locked_pay_fee_fee_10k` scores +1.02M ± 0.36M at the ranked 25% leak (+1.36M holds, +0.11M
+  fails). Against `issue_67_fee_10k` (+1.14M ± 0.40M), which pays the 30 largest a fixed 50 ADA a
+  vote with no lock, that is +0.22M ± 0.32M (holds), −0.12M ± 0.33M (25% leak) and
+  −1.02M ± 0.34M (fails).
 - Not priced: a DRep above the line can split into several below it to be paid in ADA it can spend.
 - Why: `reach` turns pay into delegation, and the largest DReps already hold most of it. Pay they
   cannot spend still makes them vote. A lock cannot stop them from spending other ADA instead.

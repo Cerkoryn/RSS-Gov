@@ -97,13 +97,19 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert {d["name"] for d in data["designs"]} == names
     assert set(data["ranking"]["designs"]) == names
     assert {a["name"] for a in data["axes"] if a["exact"]} == {"split_gain"}
-    assert data["meta"]["lock_cases"] == [0.25, 1]
-    leaks = {n: d["lock"] for n, d in data["ranking"]["designs"].items() if "lock" in d}
-    assert set(leaks) == {"locked_pay_1m", "locked_pay_5m"}
-    for name, lock in leaks.items():  # paired with unpaid in the score's own runs
-        own = runs[(runs.scheme == name) & (runs.scenario == "lock_fails")].set_index("seed").tau67
-        base = runs[(runs.scheme == "unpaid") & (runs.scenario == "central")].set_index("seed")
-        assert lock["m"][1][1] == pytest.approx((own - base.tau67).mean(), abs=1e-5)
+    # a design that locks pay is scored where a quarter of it leaks, on every page and table
+    assert data["meta"]["lock_score"] == 0.25 and data["meta"]["lock_cases"] == [0, 1]
+    locks = {n: d for n, d in data["ranking"]["designs"].items() if "lock" in d}
+    assert set(locks) == {"locked_pay_1m", "locked_pay_5m"}
+    base = runs[(runs.scheme == "unpaid") & (runs.scenario == "central")].set_index("seed").tau67
+    shown = {d["name"]: d["results"] for d in data["designs"]}
+    for name, d in locks.items():  # paired with unpaid in the score's own runs
+        own = runs[runs.scheme == name].set_index(["scenario", "seed"]).tau67
+        change = {s: (own[s] - base).mean() for s in ("central", "lock_leaks", "lock_fails")}
+        assert d["m"][1][1] == pytest.approx(change["lock_leaks"], abs=1e-5)
+        assert shown[name]["central"]["d"][1] == pytest.approx(change["lock_leaks"], abs=1e-5)
+        assert d["lock"]["m"][0][1] == pytest.approx(change["central"], abs=1e-5)
+        assert d["lock"]["m"][1][1] == pytest.approx(change["lock_fails"], abs=1e-5)
     assert data["meta"]["method_version"] == study.config["method_version"]
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
@@ -116,11 +122,12 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
         assert result["d"][3] == result["c"][3] == 0
         assert d["marks"]["annual_cost_ada"] == ""
         ranked = data["ranking"]["designs"][d["name"]]
-        assert ranked["t"] == 0
         raw = runs[(runs.scheme == d["name"]) & (runs.scenario == "central")].annual_cost_ada
-        assert ranked["m"][1][3] == pytest.approx(raw.mean(), rel=1e-5)
+        assert ranked["m"][1][3] == 0 and ranked["m"][1][4] == pytest.approx(raw.mean(), rel=1e-5)
+        assert ranked["f"] == pytest.approx(50_000 * d["forgone"]) and d["forgone"] > 0
         assert result["payout"] == pytest.approx(raw.mean(), rel=1e-5)
         assert result["payoutCi"] == pytest.approx(1.96 * raw.sem(), rel=1e-5)
+        assert result["fees"] == pytest.approx([raw.mean(), 1.96 * raw.sem()], rel=1e-5)
     assert all(d["fork"] for d in fee)
     assert all(
         "methods.html#paying-from-a-proposer-fee" in [r["url"] for r in d["refs"]] for d in fee
@@ -139,14 +146,13 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     ranking_part, lock_part = text.split("## Ranking by net benefit")[1].split(
         "## Designs that lock pay"
     )
-    for part in (ranking_part, lock_part):
-        for line in [x for x in part.split("\n## ")[0].splitlines() if "`locked_pay_" in x]:
-            assert part is lock_part or ("25% leaks" in line and "lock fails" in line)
-    assert "| lock holds (the score) | 25% leaks | lock fails |" in lock_part
+    assert "leaks" not in ranking_part and "tied" not in ranking_part
+    assert "| lock holds | 25% leaks (the score) | lock fails |" in lock_part
 
     # the report's tables by scenario use the ranking's own score, including the split penalty on fee payouts
     runs = runs.fillna(0.3)  # six epochs may close no action
-    few = experiment.few_seeds(runs, 3).xs("central", level=1).loc[sorted(names)]
+    few = experiment.few_seeds(ranking.official(study, runs), 3)
+    few = few.xs("central", level=1).loc[sorted(names)]
     table = ranking.ranking_table(study, runs).set_index("scheme")
     want = table.score[few.index].to_numpy()
     assert report._net(study, few).to_numpy() == pytest.approx(want, abs=1000)  # ADA; float32
@@ -245,6 +251,24 @@ def test_the_sybil_figure_is_the_same_everywhere_without_new_runs(study):
     kept = pd.read_parquet(study.results / experiment.SUMMARY).set_index("scheme")
     facts = pd.read_csv(path).set_index("scheme")
     assert kept.split_gain.to_numpy() == pytest.approx(facts.split_gain[kept.index].to_numpy())
+
+
+def test_runs_kept_from_before_the_treasurys_part_was_recorded_still_count(study):
+    """They are all of designs without a fee, for which it is everything paid."""
+    runs, summary, _ = _run(study)
+    free = [d.name for d in study.designs() if not d.scheme.fee_ada] + ["unpaid"]
+    for name, whole in ((experiment.RUNS, runs), (experiment.SUMMARY, summary)):
+        path = study.results / name
+        old = pd.read_parquet(path)
+        old = old.drop(columns=[c for c in old if c.startswith("treasury_cost_ada")])
+        old[old.scheme.isin(free)].to_parquet(path)
+    _, _, said = _run(study)
+    assert said[0].endswith(f" {len(study.config['designs']['fees_ada'])} to simulate")
+    for before, after in zip((runs, summary), experiment.stored(study)):
+        columns = [c for c in before if c.startswith("treasury_cost_ada")]
+        assert columns and "verdict" not in "".join(columns)
+        before, after = (f.set_index(["scheme", "scenario"])[columns] for f in (before, after))
+        pd.testing.assert_frame_equal(after.sort_index(), before.sort_index(), check_like=True)
 
 
 def test_the_stored_runs_are_read_back_as_written(study):

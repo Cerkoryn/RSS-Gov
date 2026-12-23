@@ -40,6 +40,7 @@
       <input type="search" id="find" placeholder="Find a design…" aria-label="Find a design">
       <span class="control-group" id="kinds"></span>
       <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best net benefit per rule</button>
+      <label title="Treasury-only designs need no hard fork beyond CIP-159. The others charge proposers a fee or cap voting power itself.">Funding <select id="funding"><option value="all">All</option><option value="treasury">Treasury only</option><option value="fork">Fee / hard fork</option></select></label>
       <button class="link-btn" id="clear" type="button">Reset filters</button>
     </div>
     <div class="comparison-options control-group">
@@ -87,8 +88,8 @@
       <div id="progress"></div>
     </div>
     <div id="view-rank" hidden>
-      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury cost and a Sybil penalty on total payouts. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
-      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs. Filters only hide rows.</p>
+      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury cost, a Sybil penalty on total payouts and a cost for each proposal a fee deters. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
+      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs. Filters hide rows without changing ranks. How often a design comes first is then counted among the rows left.</p>
       <div class="lead-grid">
         <div>
           <details class="more" id="sensitivity">

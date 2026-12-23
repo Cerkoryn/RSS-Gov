@@ -62,8 +62,10 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
   pass/fail filter: what each is worth belongs under `ranking`, in the open.
 - Every design gets the same runs: the same seeds, scenarios and programme. Do not give
   any design, a proposal or a favourite, more runs, other seeds or a second look.
-- The score of a design that locks pay assumes that the lock holds. Never show it without the
-  cases where the lock leaks (`ranking.lock_cases`), which only such designs run.
+- The score of a design that locks pay is read where a quarter of the lock leaks
+  (`ranking.lock_score`), as nobody has tested a lock that holds. What it scores if the lock
+  holds or fails (`ranking.lock_cases`, which only such designs run) belongs in the report's
+  *Designs that lock pay* table and the design's details, not beside every score.
 - A new idea is listed as a rule under `designs.ideas`, even if it leads nowhere, so that
   its trade-off can be seen. One that turns out to do what another listed rule does is taken
   off again, and `LESSONS.md` says so. A new setting needs a sentence in `designs.sentence` (and

@@ -5,7 +5,7 @@ const BY = Object.fromEntries(DES.map((s) => [s.name, s]));
 const IX = Object.fromEntries(D.axes.map((a, i) => [a.name, i]));
 const state = {
   scenario: "central", view: "frontier", selected: null, focusRow: null,
-  find: "", kinds: { grid: true, idea: true, proposal: true }, budget: "all", best: false,
+  find: "", kinds: { grid: true, idea: true, proposal: true }, budget: "all", funding: "all", best: false,
   rank: { pos: [0, 0, 0, 0], page: 0, per: 25, sig: "" }, // pos: the weight sliders
   cmp: { sort: "net", dir: 1, page: 0, per: 25, sig: "" }, measureAs: "chart",
   heat: "participation", heatv: { sort: null, dir: 1, page: 0, per: 25, sig: "" }, tab: "assumptions",
@@ -18,8 +18,9 @@ const seedSchedule = () => D.meta.scenarios.map((sc) => T(`${num(seedCount(sc), 
 const WARNING = JA
   ? { below: "弱い反応で大きな損失", overlap: "弱い反応での損失は不確定", above: "弱い反応チェックを通過" }
   : { below: "Large loss with a weak response", overlap: "Uncertain if responses are weak", above: "Passes weak-response check" };
+const feeOnly = (s) => !!s.fee && !s.budget; // the Treasury pays nothing directly
 function warningText(r) {
-  if (NET.designs[r.name]?.t === 0) return T(
+  if (feeOnly(BY[r.name])) return T(
     `With zero Treasury cost, the loss limit is zero. Weak-response net benefit is ${signed(r.floorMargin)} ±${ada(r.floorCi)} ADA/yr.`,
     `トレジャリー支出がゼロのため、許容損失はゼロです。弱い反応での純便益は年間${signed(r.floorMargin)} ±${ada(r.floorCi)} ADAです。`
   );
@@ -91,14 +92,11 @@ function ranked() {
   }
   return allCache;
 }
-// The score of a design that locks pay takes the lock to hold. Wherever it is shown, what the
-// design scores if the lock leaks or fails stands beside it. r: a row of ranked().
-const LOCK_CASES = D.meta.lock_cases.map((x) => x < 1
-  ? T(`if ${pct(x)} of the lock leaks`, `ロックの${pct(x)}が漏れる場合`)
+// A design that locks pay is scored with a lock that leaks a little. Its details also show what it
+// scores in the other cases: r.lock of a row of ranked().
+const LOCK_CASES = D.meta.lock_cases.map((x) => x === 0 ? T("if the lock holds", "ロックが完全に機能する場合")
+  : x < 1 ? T(`if ${pct(x)} of the lock leaks`, `ロックの${pct(x)}が漏れる場合`)
   : T("if the lock fails", "ロックが効かない場合"));
-const lockCases = (r) => (r.lock ? r.lock.by.map((v, i) => `${LOCK_CASES[i]} ${signed(v)}`).join(T(", ", "、")) : "");
-const withLock = (r, value) => value + (r.lock ? T(` (${lockCases(r)})`, `（${lockCases(r)}）`) : "");
-const lockNote = (r, cell) => { if (r.lock) h("div", { className: "lock-note" }, cell, pretty(lockCases(r))); }; // in a table
 // Net benefit of a design in one scenario: what its gains are worth, minus its cost and what
 // splitting could take. The ranked scenarios are read on as few seeds as what they are compared
 // with, a reaction alone or a stress test, so that the luck is the same; the ranking reads every seed.
@@ -106,15 +104,16 @@ function netIn(s, scen, seeds = D.meta.check_seeds) {
   const r = s.results[scen];
   if (!r) return null;
   const design = NET.designs[s.name];
-  const d = s.few[seeds][scen] || [...NET.gains.map(a => r.d[IX[a]]), r.payout ?? r.d[IX.annual_cost_ada]];
+  const cost = r.d[IX.annual_cost_ada];
+  const d = s.few[seeds][scen] || [...NET.gains.map(a => r.d[IX[a]]), cost, r.payout ?? cost];
   const gains = netValue().reduce((t, v, i) => t + v * d[i], 0);
-  return gains - d[3] * ((design.t ?? 1) + netLoss() * design.s);
+  return gains - d[3] - netLoss() * design.s * d[4] - (design.f ?? 0);
 }
-// What a design's gains are worth, and what it costs, a year: net benefit = k × gains − cost.
+// What a design's gains are worth, and all it costs, a year: net benefit = k × gains − cost.
 function netParts(r) {
   if (r.name === null) return { gains: 0, cost: 0 };
-  const d = NET.designs[r.name];
-  const cost = d.m[NET.rule.score][3] * ((d.t ?? 1) + netLoss() * d.s);
+  const d = NET.designs[r.name], [treasury, paid] = d.m[NET.rule.score].slice(3);
+  const cost = treasury + netLoss() * d.s * paid + (d.f ?? 0);
   return { gains: r.score + cost, cost };
 }
 
@@ -141,8 +140,6 @@ function outreach() {
     h("span", { className: "small" }, b, reachLabels[i]);
     h("strong", {}, b, title(s) + " · " + pays(s));
     h("span", { className: "reach-value" }, b, estimate(r.by[i], r.half[i]) + T("M ADA/yr", "M ADA/年"));
-    const main = ranked().by[r.name];
-    if (main.lock) h("span", { className: "small" }, b, T("Assumes its pay lock holds. Main ranking ", "報酬ロックが機能する前提です。通常の順位付け ") + withLock(main, signed(main.score)));
     b.addEventListener("click", () => openDesign(s.name));
   }
   const common = rows.filter((r) => r.rank.every((k) => k <= 10)).length;
@@ -194,7 +191,6 @@ function outreachTable() {
       const rank = i === 3 ? def.rank : r.rank[i];
       const cell = h("td", { className: "num", "data-label": label }, tr,
         i === 3 ? estimate(def.score, def.ci) : estimate(r.by[i], r.half[i]));
-      if (i === 3) lockNote(def, cell);
       if (rank) h("div", { className: "small" }, cell, T("Rank " + rank, `${rank}位`));
     });
   }
@@ -204,6 +200,7 @@ function outreachTable() {
 function visible() {
   const q = state.find.trim().toLowerCase();
   let list = DES.filter((s) => state.kinds[s.kind]
+    && (state.funding === "all" || !!s.fork === (state.funding === "fork"))
     && (state.budget === "all" || (state.budget === "fee" ? s.fee > 0 : s.budget === +state.budget)));
   if (q) list = list.filter((s) => [title(s), s.rule, s.name, words(s), window.communityProposal?.(s.rule)?.title || "", s.proposal?.author || ""].join(" ").toLowerCase().includes(q));
   if (state.best) {
@@ -289,14 +286,14 @@ function sortHeading(th, label, key, v, onSort, ascending) {
 }
 // Use the higher precision paired means already exported for the ranking. The
 // shorter display series can round different delivery costs to the same budget.
+// Their fourth column is what the Treasury pays, which is what the cost axis shows.
 const netColumns = [...NET.gains, "annual_cost_ada"];
 function val(s, axis, scen = state.scenario) {
   const index = D.meta.scenarios.indexOf(scen);
   if (index < 0) return s.results[scen]?.d[IX[axis]] ?? null;
   const data = NET.designs[s.name];
   if (axis === "split_gain") return data.s;
-  const mean = data.m[index][netColumns.indexOf(axis)];
-  return axis === "annual_cost_ada" && mean != null ? mean * (data.t ?? 1) : mean;
+  return data.m[index][netColumns.indexOf(axis)];
 }
 // How a design does on one axis over the three reactions: good, good-some, bad, bad-some or flat.
 function tone(s, axis) {
@@ -441,6 +438,8 @@ function controls() {
   for (const x of D.meta.budgets) h("option", { value: String(x) }, budget, T(`${ada(x)} ADA a year`, `年間 ${ada(x)} ADA`));
   if (DES.some((s) => s.fee)) h("option", { value: "fee" }, budget, T("Paid by a proposer fee", "提案者手数料を財源"));
   budget.addEventListener("change", () => { state.budget = budget.value; renderAll(); });
+  const funding = $("#funding");
+  funding.addEventListener("change", () => { state.funding = funding.value; renderAll(); });
   $("#best-only").addEventListener("click", () => { state.best = !state.best; renderAll(); });
   for (const b of $("#view").children) b.addEventListener("click", () => { state.view = b.dataset.v; renderAll(); });
   for (const b of $("#measure-as").children) b.addEventListener("click", () => {
@@ -458,7 +457,7 @@ function controls() {
     recent.hidden = false;
     recent.onclick = () => {
       state.find = find.value = "";
-      state.budget = budget.value = "all";
+      state.budget = budget.value = state.funding = funding.value = "all";
       state.best = false;
       state.kinds = { grid: false, idea: false, proposal: true };
       state.view = "measures";
@@ -485,7 +484,7 @@ function controls() {
   }
   $("#clear").onclick = () => {
     state.find = find.value = "";
-    state.budget = budget.value = "all";
+    state.budget = budget.value = state.funding = funding.value = "all";
     state.best = false;
     for (const k of Object.keys(state.kinds)) state.kinds[k] = true;
     if (state.cmp.sort === "newest") state.cmp.sort = "net";
@@ -499,7 +498,7 @@ function syncControls() {
   for (const b of $("#view").children) b.setAttribute("aria-pressed", b.dataset.v === state.view);
   for (const b of $("#measure-as").children) b.setAttribute("aria-pressed", b.dataset.m === state.measureAs);
   $("#measure-sort").value = state.cmp.sort;
-  const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.best)
+  const active = Number(!!state.find.trim()) + Number(state.budget !== "all") + Number(state.funding !== "all") + Number(state.best)
     + Object.values(state.kinds).filter(x => !x).length;
   $("#filter-n").textContent = active || "";
   $("#reaction").hidden = state.view === "rank";
@@ -517,6 +516,10 @@ function weakSummary() {
     ? `全設計の弱い反応チェック · 大きな損失 ${count("below")}件 · 不確定 ${count("overlap")}件 · 通過 ${count("above")}件`
     : `Weak response across all designs · ${count("below")} with large losses · ${count("overlap")} uncertain · ${count("above")} pass.`;
 }
+const forgoneText = () => T(
+  `Each governance action a proposer fee is expected to deter costs ${num(NET.forgone_action_ada, 0)} ADA. This is a stated default. Phase 2 will test a range.`,
+  `提案者手数料で抑止が見込まれる提案は、1件につき${num(NET.forgone_action_ada, 0)} ADAの損失として差し引きます。これは仮の既定値で、フェーズ2で幅を持たせて検証します。`
+);
 function rankSide() {
   const side = $("#rank-side");
   side.textContent = "";
@@ -526,11 +529,13 @@ function rankSide() {
     `1×設定時、参加率1ポイント増は年間${ada(NET.value[0] / 100)} ADA、67%ラインのDRep1人増は年間${ada(NET.value[1])} ADA、自己プレッジ1ポイント増は年間${ada(NET.value[2] / 100)} ADAの価値として換算します。`,
     "シビルリスクは、複数DRepへの分裂で余分に獲得されうる報酬分にペナルティを掛けます。",
     "トレジャリーからの支出だけをコストに計上します。シビルペナルティは提案者負担分を含む支給総額から計算します。",
+    forgoneText(),
     weakSummary(),
   ] : [
     `At 1×, one percentage point of participation is worth ${ada(NET.value[0] / 100)} ADA/yr, one extra DRep at the 67% threshold is worth ${ada(NET.value[1])} ADA/yr, and one percentage point of pledge backing is worth ${ada(NET.value[2] / 100)} ADA/yr.`,
     "Sybil risk penalises extra rewards a group could capture by splitting into several DReps.",
     "Only direct Treasury spending counts as cost. The penalty applies to all payouts, including those funded by proposers.",
+    forgoneText(),
     weakSummary(),
   ], T("How ranking weights work", "重み付けの仕組み"));
   h("p", { className: "small" }, side, T("Slide right to value a measure more, or all the way left to ignore it.", "右に動かすほど重視します。左端にすると評価から外します。"));
@@ -546,9 +551,12 @@ function weightSlider(side, label, i) {
   const input = h("input", { type: "range", min: LOW, max: HIGH, step: 0.25, value: state.rank.pos[i] }, box);
   input.addEventListener("input", () => { state.rank.pos[i] = +input.value; out.textContent = weightText(+input.value); renderAll(); });
 }
+// The designs the filters leave, and unpaid. They keep their rank among all (ranked().by), but how
+// often each comes first and how far it is behind the best are counted among these.
 function rankRows() {
-  const keep = new Set(visible().map((s) => s.name));
-  return ranked().rows.filter((r) => r.name === null || keep.has(r.name));
+  const list = visible();
+  if (list.length === DES.length) return ranked().rows;
+  return Ranking.table(Object.fromEntries(list.map((s) => [s.name, NET.designs[s.name]])), netValue(), netLoss(), NET.shake, NET.rule);
 }
 function rankList(rows) {
   const host = $("#rank-list");
@@ -559,14 +567,12 @@ function rankList(rows) {
     "順位は「中程度の反応」で決まります。±は95%シミュレーション区間であり、僅差は別の乱数実行で入れ替わる場合があります。",
     `「弱い反応で大きな損失」は、反応が弱いときに年間トレジャリー支出の${pct(NET.floor.cost_share)}を超える損失が出る設計を示します。手数料のみの場合、許容損失はゼロです。誤差の範囲で判別できない場合は不確定と表示します。警告は順位を変えません。`,
     "「大口占有でスコア上昇」は、大口新規参入テストで1主体が報酬の25%以上を獲得しつつ純便益が上がる設計を示します（自己プレッジ計上による。順位は変わりません）。",
-    "上位DRepの報酬をロックする設計は、ロックが機能する前提で順位を付けます。その下の行に、ロックした報酬の4分の1または全部が委任獲得に使われた場合の純便益を示します。",
-    "「1位と同率圏」は、1位との差が両者の誤差幅の範囲内であることを示します（多数の中から上位を選ぶ選択バイアスは未補正）。",
+    `上位DRepの報酬をロックする設計は、ロックした報酬の${pct(D.meta.lock_score)}が委任獲得に使われる前提で順位を付けます。ロックが完全に機能する場合とまったく効かない場合の値は、設計の詳細に示します。`,
   ] : [
     "The medium response sets the ranking. ± shows a 95% simulation interval. Small gaps can disappear on another run.",
     `“Large loss with a weak response” flags designs that lose more than ${pct(NET.floor.cost_share)} of annual Treasury cost if responses are weak. Fee-only designs have a zero loss limit. Uncertain means runs are too close to call. Warnings do not change rank.`,
     "“Score rises under capture” flags designs whose net benefit rises in a wealthy-newcomer stress test while one actor takes 25% or more of payouts (mostly via its own pledge). It does not change rank.",
-    "A design that locks the pay of its largest DReps is ranked as if the lock works. The line under it gives its net benefit if the locked pay still attracts delegators: a quarter of it, or all of it.",
-    "“Tied for first” means the gap falls within the combined uncertainty of the two scores. This estimate does not account for selecting the best of many designs.",
+    `A design that locks the pay of its largest DReps is ranked as if ${pct(D.meta.lock_score)} of the locked pay still attracts delegators. Its details show the net benefit if the lock holds in full or fails.`,
   ], T("How to read the ranking", "順位の見方"));
   const v = state.rank;
   const all = rows, list = page(all, v, state.focusRow);
@@ -596,8 +602,6 @@ function rankList(rows) {
       if (r.floorState !== "above") h("span", { className: "tag warning-" + r.floorState, title: warningText(r) }, sub, WARNING[r.floorState]);
       const cap = captureRise(s);
       if (cap) h("span", { className: "tag warning-overlap", title: captureRiseText(cap) }, sub, T("Score rises under capture", "大口占有でスコア上昇"));
-      if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: T("Too close to resolve on these runs (combined-interval heuristic, without selection correction)", "現在の実行回数では1位との差を判別できません（合算誤差による目安、多重選択補正なし）") }, sub, T("Tied for first", "1位と同率圏"));
-      if (r.lock) h("span", { className: "lock-note" }, nm, T("Assumes the pay lock holds: ", "報酬ロックが機能する前提: ") + lockCases(r));
       h("span", { className: "capture-context", title: T(`Day-one DRep award concentration, largest annual wealthy-newcomer gross capture in the tested medium scenarios, and extra share gained by splitting across tested attacks (one ${ada(D.meta.outsider)}-ADA outsider across 2–5,000 DReps, or an incumbent split 2–20× with cooperating delegators). Only extra splitting enters the score.`, `初日のDRep上位10人集中度、中程度ストレステストにおける大口新規参入者の最大獲得シェア、試した分裂（${ada(D.meta.outsider)} ADAの外部者による2〜5,000体分裂、または委任者同行の既存DRep2〜20体分裂）による追加獲得シェア。スコアに反映されるのは分裂上乗せ分のみです。`) }, nm, captureText(s));
     }
     if (s) b.setAttribute("aria-label", [
@@ -617,14 +621,14 @@ function rankList(rows) {
       const w = r.worthFrom;
       b.title = JA ? [
         `95%区間 · 年間 ${signed(r.score - r.ci)} 〜 ${signed(r.score + r.ci)} ADA`,
-        `各反応シナリオでの1位との最大差 · 年間 ${ada(r.behind)} ADA`,
+        `表示対象の中で各反応シナリオの1位との最大差 · 年間 ${ada(r.behind)} ADA`,
         w === Infinity ? "損益分岐倍率なし" : `損益分岐となる改善価値の倍率 · 現在設定の ${num(w, 2)}×`,
-        `改善価値とシビル罰則を最大±${pct(NET.shake)}ランダムに揺らした試行で1位になる確率: ${pct(r.first)}`,
+        `改善価値と各コスト項目の単価を最大±${pct(NET.shake)}ランダムに揺らした試行で、表示対象の中で1位になる確率: ${pct(r.first)}`,
       ].join("\n") : [
         `95% interval · ${signed(r.score - r.ci)} to ${signed(r.score + r.ci)} ADA a year`,
-        `Largest gap to the leader across responses · ${ada(r.behind)} ADA a year`,
+        `Largest gap across responses to the best design listed · ${ada(r.behind)} ADA a year`,
         w === Infinity ? "No break-even weight" : `Break-even value of gains · ${num(w, 2)}× current weights`,
-        `Ranks first in ${pct(r.first)} of trials varying gain values and the Sybil penalty by up to ${pct(NET.shake)}`,
+        `First among the designs listed in ${pct(r.first)} of trials varying every value and penalty by up to ${pct(NET.shake)}`,
       ].join("\n");
       b.dataset.design = s.name;
       b.addEventListener("click", () => openDesign(s.name));
@@ -712,10 +716,6 @@ function rankChart(rows) {
     `*First among the ${lines.length} shown and unpaid. Other designs may lead at different values. The ${lines.length} current leaders are numbered by rank. At "as set" they stand where the list puts them, and the scale changes only the three gains. A line above zero means the gains outweigh the costs at that valuation.`,
     `*表示した${lines.length}設計と無報酬の中での1位です。評価倍率が変わると、表示外の設計が全体の1位になる場合があります。現在の上位${lines.length}設計を順位番号で示しています。横軸は3つの改善価値のみをまとめて拡大・縮小した倍率です。線が0より上にあれば、その評価基準では便益がコストを上回ります。`
   ));
-  for (const l of lines) if (l.r.lock) h("p", { className: "small", style: "margin:4px 0 0" }, host, T(
-    `Design ${l.rank} is drawn as if its pay lock holds: ${withLock(l.r, signed(l.r.score))}.`,
-    `${l.rank}位の設計は、報酬ロックが機能する前提で描いています: ${withLock(l.r, signed(l.r.score))}。`
-  ));
 }
 
 // ---------- each measure: the same designs, as a chart or a table ----------
@@ -739,8 +739,7 @@ function annualCost(s, sc) {
   return annualAmount(val(s, "annual_cost_ada", sc), s.results[sc].c?.[IX.annual_cost_ada]);
 }
 function proposerPayout(s, sc) {
-  const r = s.results[sc], share = 1 - (NET.designs[s.name].t ?? 1);
-  const amount = annualAmount(r.payout * share, r.payoutCi == null ? null : r.payoutCi * share);
+  const amount = annualAmount(...s.results[sc].fees);
   return T(`${amount}/yr paid by proposers`, `提案者負担は年間 ${amount}`);
 }
 const measureValue = (s, a, sc) => a.name === "annual_cost_ada" ? annualCost(s, sc) : fmt(a.name, val(s, a.name, sc));
@@ -989,9 +988,7 @@ function effect(s, axis, scenario = "central") {
 // Use the diagnostic seed set throughout, including the combined response.
 function responseMean(s, axis, scenario) {
   const i = netColumns.indexOf(axis);
-  const raw = s.few[D.meta.check_seeds][scenario]?.[i];
-  if (raw == null) return s.results[scenario]?.d[IX[axis]];
-  return axis === "annual_cost_ada" ? raw * (NET.designs[s.name].t ?? 1) : raw;
+  return s.few[D.meta.check_seeds][scenario]?.[i] ?? s.results[scenario]?.d[IX[axis]];
 }
 // Standalone values are sensitivities, not additive or causal shares.
 function restsOn(s) {
@@ -1027,10 +1024,7 @@ function smallTable(host, heads, rows, onPick) {
   for (const row of rows) {
     const r = h("tr", { className: (row.name && onPick ? "pick" : "") + (row.self ? " self" : "") }, body);
     if (row.name && onPick) pick(r, row.name);
-    row.cells.forEach((x, i) => {
-      const cell = h("td", { className: i ? "num" : "" }, r, x);
-      if (i === 1 && row.score) lockNote(row.score, cell);
-    });
+    row.cells.forEach((x, i) => h("td", { className: i ? "num" : "" }, r, x));
   }
 }
 function submittedAt(s) {
@@ -1045,14 +1039,13 @@ function scoreSummary(host, s, expanded = false) {
   const score = (v, ci) => `${millions(v)}M ± ${num(ci / 1e6, 2)}M` + T(" ADA/yr", " ADA/年");
   h("div", {}, box, T("Net benefit · Medium response", "純便益 · 中程度の反応"));
   h("strong", {}, box, score(r.score, r.ci));
-  if (r.lock) {
-    h("div", {}, box, T("This assumes the lock on pay holds. Nobody has tested that.", "報酬ロックが機能する前提の値です。実際に機能するかは検証されていません。"));
-    r.lock.by.forEach((v, i) => h("div", {}, box, pretty(LOCK_CASES[i]) + " · " + score(v, r.lock.half[i])));
-  }
+  if (r.lock) h("div", {}, box, T(
+    `Assumes ${pct(D.meta.lock_score)} of locked pay still attracts delegators. Nobody has tested that. `,
+    `ロックした報酬の${pct(D.meta.lock_score)}が委任獲得に使われる前提です（未検証）。`
+  ) + r.lock.by.map((v, i) => pretty(LOCK_CASES[i]) + " · " + signed(v)).join(T(". ", "、")) + T(".", "。"));
   const custom = state.rank.pos.some(Boolean);
   h("div", {}, box, T(`Rank ${r.rank} of ${DES.length}`, `${DES.length}件中${r.rank}位`)
-    + (custom ? T(" (custom weights)", "（カスタム重み）") : "")
-    + (r.ties && r.rank > 1 ? T(" · Tied for first", " · 1位と同率圏") : ""));
+    + (custom ? T(" (custom weights)", "（カスタム重み）") : ""));
   if (state.scenario !== NET.score_scenario) {
     const i = D.meta.scenarios.indexOf(state.scenario);
     const { half } = Ranking.score(NET.designs[s.name], netValue(), netLoss());
@@ -1097,7 +1090,7 @@ function detail() {
     const box = h("div", {}, li);
     h("div", { className: "what" }, box, a.short);
     h("div", { className: "say" }, box, effect(s, a.name, state.scenario));
-    if (!a.exact && !(a.name === "annual_cost_ada" && NET.designs[s.name].t === 0)) {
+    if (!a.exact && !(a.name === "annual_cost_ada" && feeOnly(s))) {
       const range = D.meta.scenarios.map((sc) => `${SCEN_SHORT[sc]} ${measureValue(s, a, sc)}`).join(" · ");
       h("div", { className: "range" }, box, range + (t.endsWith("some") ? T(" · depends on the response", " · 反応の強さに依存") : ""));
     }
@@ -1135,12 +1128,13 @@ function detail() {
     ));
   if (s.fee) {
     item(null, T("What the score leaves out", "スコアに含まれない影響"), T(
-      "Proposers could include fees in Treasury Withdrawal requests. Ratified withdrawals made up 42% of past actions (70 of 167). The score excludes this indirect cost and the value of deterred proposals, including non-Treasury actions.",
-      "トレジャリー引き出しの申請額に手数料が上乗せされる可能性があります。可決された引き出しは過去の全167件中70件（約42%）です。この間接費用や、引き出し以外も含めて見送られた提案の価値はスコアに含めません。"
+      "Proposers could include fees in Treasury Withdrawal requests. Ratified withdrawals made up 42% of past actions (70 of 167). The score excludes this indirect cost.",
+      "トレジャリー引き出しの申請額に手数料が上乗せされる可能性があります。可決された引き出しは過去の全167件中70件（約42%）です。この間接費用はスコアに含めません。"
     ));
-    if (s.forgone != null && s.forgone > 0) item(null, T("Proposals forgone", "抑止が見込まれる提案数"), T(
-      `${num(s.forgone, 1)} expected actions a year (${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))}). Harm of ${ada(Math.max(0, r.score) / s.forgone)} ADA per forgone action would exhaust a positive net benefit at these weights${r.score <= 0 ? " (the score is already nonpositive)" : ""}.`,
-      `年間約${num(s.forgone, 1)}件（${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))}）の提案が抑止される見込みです。現在の重みでは、失われる1提案あたりの損失が${ada(Math.max(0, r.score) / s.forgone)} ADAを超えるとプラスの純便益が相殺されます${r.score <= 0 ? "（現在のスコアはすでに0以下です）" : ""}。`
+    const breakEven = NET.forgone_action_ada + r.score / s.forgone; // loss per action at a score of zero
+    if (s.forgone > 0) item(null, T("Proposals forgone", "抑止が見込まれる提案数"), T(
+      `${num(s.forgone, 1)} expected actions a year (${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))}). The score counts ${num(NET.forgone_action_ada, 0)} ADA lost for each, a stated default. ${breakEven > 0 ? `At these weights a loss of ${ada(breakEven)} ADA for each would bring net benefit to zero.` : "At these weights net benefit is below zero even with no loss for them."}`,
+      `年間約${num(s.forgone, 1)}件（${pct(1 - 0.5 ** (s.fee / D.meta.fee_halving))}）の提案が抑止される見込みです。スコアでは1件につき${num(NET.forgone_action_ada, 0)} ADAの損失（仮の既定値）を差し引いています。${breakEven > 0 ? `現在の重みでは、1件あたりの損失が${ada(breakEven)} ADAのとき純便益が0になります。` : "現在の重みでは、この損失を0としても純便益はマイナスです。"}`
     ));
   }
   item(null, T("On-chain data required", "必要なオンチェーンデータ"), s.inputs.map((x) => JA?.inputs[x] || x).join(T("; ", "、")) + T(".", "。"));
@@ -1161,7 +1155,7 @@ function detail() {
     section(host, s.fee && !s.budget ? T("Fee comparison", "手数料水準ごとの比較") : T("Budget comparison", "予算規模ごとの比較"));
     smallTable(host, [T("Funding", "財源"), T("Net benefit", "純便益"), T("Rank", "順位")], same.map((q) => {
       const x = ranked().by[q.name];
-      return { name: q.name === s.name ? null : q.name, self: q.name === s.name, score: x, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
+      return { name: q.name === s.name ? null : q.name, self: q.name === s.name, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
     }), true);
   }
   // what it is built from, and what is built from it
@@ -1175,7 +1169,7 @@ function detail() {
     section(host, T("Related designs", "関連する設計"));
     smallTable(host, [T("Design", "設計"), T("Net benefit", "純便益"), T("Rank", "順位")], [base, ...built].filter(Boolean).map((q) => {
       const x = ranked().by[q.name];
-      return { name: q.name, score: x, cells: [`${title(q)}, ${paysShort(q)}`, signed(x.score), String(x.rank)] };
+      return { name: q.name, cells: [`${title(q)}, ${paysShort(q)}`, signed(x.score), String(x.rank)] };
     }), true);
   }
 
@@ -1265,8 +1259,8 @@ function detail() {
   const moreStress = h("details", { className: "more" }, host);
   h("summary", {}, moreStress, T("Single-response breakdown and stress tests", "単一反応の内訳とストレステスト"));
   h("p", { className: "small" }, moreStress, T(
-    `Each response enabled at medium strength, then all four together, over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs). Values are relative to unpaid at your current weights. Net benefit subtracts Treasury cost and the split penalty from the outcome value. Responses interact, so standalone values are not causal shares.`,
-    `各反応を1つずつ「中」の強さで有効にした場合と、4つ同時の場合を${num(D.meta.check_seeds, 0)}回の同一シードで比較（通常の順位付けは${seedCount(NET.score_scenario)}回）。現在の重みで無報酬との差を示します。純便益は指標価値からトレジャリー支出と分裂ペナルティを差し引いた額です。反応は相互作用するため、単独の値は因果的な寄与割合ではありません。`
+    `Each response enabled at medium strength, then all four together, over ${num(D.meta.check_seeds, 0)} matched runs (main ranking uses ${seedCount(NET.score_scenario)} runs). Values are relative to unpaid at your current weights. Net benefit subtracts Treasury cost, the split penalty and the loss from deterred proposals from the outcome value. Responses interact, so standalone values are not causal shares.`,
+    `各反応を1つずつ「中」の強さで有効にした場合と、4つ同時の場合を${num(D.meta.check_seeds, 0)}回の同一シードで比較（通常の順位付けは${seedCount(NET.score_scenario)}回）。現在の重みで無報酬との差を示します。純便益は指標価値からトレジャリー支出、分裂ペナルティ、提案の抑止による損失を差し引いた額です。反応は相互作用するため、単独の値は因果的な寄与割合ではありません。`
   ));
   if (rest.caveat) h("p", { className: "small" }, moreStress, rest.caveat.trim());
   smallTable(moreStress, [T("Response", "反応チャネル"), T("Before costs (M ADA/yr)", "コスト控除前（百万ADA/年）"), T("Net benefit (M ADA/yr)", "純便益（百万ADA/年）")], [...rest.parts.map((p) => ({ cells: [p.c.label, millions(p.worth), millions(netIn(s, p.c.name))] })), { self: true, cells: [T("All four together", "4つすべて同時"), millions(rest.all), millions(netIn(s, "central"))] }]);
@@ -1528,11 +1522,11 @@ function validation() {
 // ---------- glossary ----------
 function glossary() {
   const m = D.meta;
-  const terms = JA ? JA.glossary(m, ada, num, MONTHS) : [
+  const terms = JA ? JA.glossary(m, ada, num, MONTHS, NET.forgone_action_ada) : [
     ["Unpaid governance", `The baseline simulating ${MONTHS(m.epochs)} months of governance without rewards, fitted to Cardano’s voting and delegation history.`],
     ["Design", `One reward rule paired with an annual budget (${m.budgets.map(x => ada(x)).join(", ")} ADA) or a proposer fee (${m.fees.map(x => num(x, 0)).join(", ")} ADA per action). A few rules add a ${num(m.top_up_fee, 0)} ADA fee to each budget.`],
     ["Grid, ideas and proposals", "Grid designs systematically combine core building blocks. Ideas test named proposals and variations. Proposals come from contributors. All share the same simulations."],
-    ["Net benefit", "The ADA value of governance gains minus Treasury cost and a Sybil splitting penalty, per year. Adjust the weights to match your priorities."],
+    ["Net benefit", `The ADA value of governance gains minus Treasury cost, a Sybil splitting penalty and ${num(NET.forgone_action_ada, 0)} ADA for each governance action a proposer fee is expected to deter, per year. Adjust the weights to match your priorities.`],
     ["Treasury cost", "Each ADA the Treasury spends on payouts and delivery counts as 1 ADA. Proposer fees cost the Treasury 0 ADA directly. The Sybil penalty applies to total payouts including delivery, regardless of funding."],
     ["Assumed response", "Weak, medium and strong reflect how strongly DReps and delegators might respond to rewards. Because no DRep has been paid on mainnet, actual responses are unknown."],
     ["Stress test", "A simulation that changes one assumption, such as whether always-abstain holders react to yield, to test how sensitive results are to it."],

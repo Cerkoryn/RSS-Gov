@@ -635,3 +635,12 @@ def test_skipping_by_share_skips_the_largest_that_together_hold_at_most_that_sha
         m.Scheme(skip_share=0.5, k_exclude=2)
     with pytest.raises(ValueError):
         m.Scheme(skip_share=1.0)
+
+
+def test_only_designs_whose_runs_changed_lose_their_kept_runs():
+    version = m.rules_version
+    capped = dict(max_award_share=0.05, redistribute_cap=True)
+    assert version(m.Scheme()) == version(m.Scheme(budget_ada=1e6)) == 6
+    assert version(m.Scheme(budget_ada=1e6, **capped)) == 7
+    assert version(m.Scheme(fee_ada=1e3)) == version(m.Scheme(budget_ada=1e6, fee_ada=1e3)) == 8
+    assert version(m.Scheme(fee_ada=1e3, **capped)) == 8

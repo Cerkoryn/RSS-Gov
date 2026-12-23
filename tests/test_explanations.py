@@ -43,7 +43,7 @@ const channels = ['voting_only','yield_only','reinvest_only','pledge_only'].map(
 function design(name, matched, main) {
   const values = [.0298, 0, -.0368, 0];
   return {name, rule:name, kind:'idea', idea:name, fee:0, budget:1e6, scheme:{},
-    few:{10:{central:[matched,0,0,1e5]}},
+    few:{10:{central:[matched,0,0,1e5,1e5]}},
     results: Object.fromEntries([
       ['central', {d:[main,0,-.001,1e5], c:[.00001,.00001,.00001,0]}],
       ['low', {d:[.005,.4,-.001,1e5], c:[.00001,.00001,.00001,0]}],
@@ -58,7 +58,7 @@ const RSS = {designs:[a,b], axes, form:{defaults:{}},
     scenario_seeds:{central:100},channels,lock_cases:[]},
   ranking:{value:[1e8,1.25e6,4.5e8], gains:axes.slice(0,3).map(a=>a.name),
     sybil_loss:0, designs:Object.fromEntries([a,b].map(s=>[s.name,{
-      m:[s.results.low.d,s.results.central.d,s.results.central.d],t:1,s:0}]))},
+      m:['low','central','central'].map(sc=>[...s.results[sc].d,1e5]),s:0}]))},
 };
 const ctx = vm.createContext({document,window:{RSS},assert,console,addEventListener(){}});
 for (const name of ['ja.js','common.js','ranking.js','dashboard.js']) {
@@ -80,17 +80,14 @@ state.rank.pos[0] = 1;
 assert(Math.abs(restsOn(s).all + 1.8e6) < 1e-7);
 state.rank.pos[0] = 0;
 s.fee = 100;
-NET.designs.A.t = 0;
-NET.designs.A.s = 0.2;
-s.results.central.payout = 1e5;
-s.results.central.payoutCi = 1234;
+NET.designs.A.m[1][3] = 0;
+s.results.central.fees = [1e5, 1234];
 s.results.central.c[3] = 0;
 const feeNote = effect(s, 'annual_cost_ada');
 assert(feeNote.includes('0 ADA') && feeNote.includes('100,000 ± 1,234 ADA'));
 assert(feeNote.includes(JA ? '提案者負担' : 'paid by proposers'));
 assert(feeNote.includes(JA ? 'トレジャリー支出' : 'Treasury'));
-NET.designs.A.t = 1;
-NET.designs.A.s = 0;
+NET.designs.A.m[1][3] = 1e5;
 assert(restsOn(s).caveat.includes(JA ? '提案抑止' : 'deterrence'));
 assert(restsOn(s).caveat.includes(JA ? '比較はない' : 'unavailable'));
 s.fee = 0;

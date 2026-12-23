@@ -283,6 +283,10 @@ def analyse(study, schemes):
             split_gain=0.0,
             newcomer_extra=0.0,
             fee_share=0.0,
+            # governance actions a year that the fee is expected to put off
+            forgone_actions=today.actions
+            * model.EPOCHS_PER_YEAR
+            * (1 - model.proposals_made(scheme, study.params)),
         )
         if scheme.paid:
             # A fee per action is counted at the average pace of closing actions in history,

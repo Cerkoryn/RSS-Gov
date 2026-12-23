@@ -422,8 +422,8 @@ def _alone(s, r, changed):
 def rules_version(s):
     """What a design's key (experiment.py) records of this code. Bump when a change to the
     rules, or to what the model returns, changes what existing designs give, so that their
-    kept runs are not reused: 6 for all; 7 for redistribute_cap, the only designs changed since."""
-    return 7 if s.redistribute_cap else 6
+    kept runs are not reused: 6 for all; 7 for redistribute_cap; 8 for a proposer fee."""
+    return 8 if s.fee_ada > 0 else 7 if s.redistribute_cap else 6
 
 
 def skipped(s, r, order):

@@ -6,7 +6,7 @@
 <title>Researching governance incentives · RSS-Gov</title>
 <meta name="description" content="Explore research on Cardano governance incentives. Compare simulated rewards for DReps and delegators across participation, decentralisation, skin in the game, Treasury cost and Sybil risk.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="site.css?v=ebc92895d1">
+<link rel="stylesheet" href="site.css?v=78edf91b90">
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to the results</a>
@@ -59,6 +59,7 @@
       <input type="search" id="find" placeholder="Find a design…" aria-label="Find a design">
       <span class="control-group" id="kinds"></span>
       <button class="toggle" id="best-only" type="button" aria-pressed="false" style="--kind: var(--ink)"><span class="dot"></span>Best net benefit per rule</button>
+      <label title="Treasury-only designs need no hard fork beyond CIP-159. The others charge proposers a fee or cap voting power itself.">Funding <select id="funding"><option value="all">All</option><option value="treasury">Treasury only</option><option value="fork">Fee / hard fork</option></select></label>
       <button class="link-btn" id="clear" type="button">Reset filters</button>
     </div>
     <div class="comparison-options control-group">
@@ -106,8 +107,8 @@
       <div id="progress"></div>
     </div>
     <div id="view-rank" hidden>
-      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury cost and a Sybil penalty on total payouts. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
-      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs. Filters only hide rows.</p>
+      <p class="sub">Net benefit puts an ADA value on gains in participation, decentralisation and skin in the game, then subtracts direct Treasury cost, a Sybil penalty on total payouts and a cost for each proposal a fee deters. Unpaid governance scores zero. <a href="methods.html#ranking-by-net-benefit-rankingpy">See the formula</a></p>
+      <p class="small">Ranks assume a medium response and that DReps can spend rewards on <a href="#outreach">promotion to attract delegators</a>. Adjusting weights re-ranks all designs. Filters hide rows without changing ranks. How often a design comes first is then counted among the rows left.</p>
       <div class="lead-grid">
         <div>
           <details class="more" id="sensitivity">
@@ -250,14 +251,14 @@
   <div class="drawer-body" id="detail"></div>
 </aside>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=4fc7e80a16"></script>
+<script src="data.js?v=bd5e97365e"></script>
 <script src="common.js?v=30920af989"></script>
 <script type="application/json" id="community-data">[]</script>
 <script src="community.js?v=e54b7c54d2"></script>
 <script src="approvals.js?v=2586b341b7"></script>
 <script src="checks.js?v=956581377c"></script>
-<script src="ranking.js?v=04f621f78b"></script>
+<script src="ranking.js?v=486d121729"></script>
 <script src="frontier.js?v=16d4d6cab8"></script>
-<script src="dashboard.js?v=8b9d92a5ce"></script>
+<script src="dashboard.js?v=9ac71cab9e"></script>
 </body>
 </html>

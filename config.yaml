@@ -1,7 +1,7 @@
 # RSS-Gov study configuration. Everything a result depends on is in this file,
 # the data pull it points at, and the code.
 
-method_version: R23.1    # Phase 1 contribution cycle, epoch 673
+method_version: R23.2    # Phase 1 contribution cycle, epoch 673
 data: data/pull
 pools: data/pools     # stake-pool history for the yield-chasing estimate (`rss-gov data pools`)
 results: results
@@ -176,21 +176,27 @@ axes:
 # change them. They give each axis's plausible range (participation -5 to +20 points,
 # decentralisation -5 to +15 DReps, skin in the game -0.5 to +5 points) the worth of the
 # whole cost range, 25M ADA a year, so no axis counts for more than another to begin with.
-# The Treasury pays 1 - fee_share of annual payouts including delivery (annual_cost_ada).
-# The Sybil penalty applies to the full payout, including proposer-funded ADA.
+# Each run records what the Treasury pays, delivery included (treasury_cost_ada), and all that
+# is paid (annual_cost_ada). The Sybil penalty applies to the full payout, including
+# proposer-funded ADA.
 ranking:
   value:                                     # ADA a year that `per` more of an axis is worth
     participation: {per: 0.01, ada: 1000000} #   1 point more of delegated ADA voting
     tau67: {per: 1, ada: 1250000}            #   1 more DRep needed to hold over 67% of the power
     backing: {per: 0.01, ada: 4500000}       #   1 point more of delegated ADA backed by pledge
   sybil_loss: 1.0
+  # What one governance action that a proposer fee puts off is worth, ADA: a stated default, not
+  # an estimate. Phase 2 sweeps it (notes/phase-2.md).
+  forgone_action_ada: 50000
   short_epochs: 36         # six months: the same runs, read after their first half
   score: central
   floor: {scenario: low, cost_share: 0.5}
-  # The score takes a lock on pay (`lock_above_ada`) to hold: locked pay buys no reach. Nobody
-  # has tested that, and a DRep can spend other ADA it would have kept. So a design that locks
-  # pay is also run with the score's reactions and seeds where this share of locked pay buys
-  # reach all the same, and its score is never shown without these.
+  # A lock on pay (`lock_above_ada`) is meant to keep locked pay from buying reach. Nobody has
+  # tested that, and a DRep can spend other ADA it would have kept. So a design that locks pay
+  # is also run with the score's reactions and seeds where this share of locked pay buys reach
+  # all the same. Its score is read in `lock_score`, one of these cases. The report shows it
+  # beside the lock that holds and the one that fails.
+  lock_score: lock_leaks
   lock_cases:
     lock_leaks: {lock_reach: 0.25}
     lock_fails: {lock_reach: 1}

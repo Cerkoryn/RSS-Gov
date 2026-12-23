@@ -5,7 +5,8 @@ numbers), so comparisons are paired: a design's effect is the mean of (design - 
 within a seed, with an interval across seeds. Every design gets the same runs:
 `designs.seeds` in the scenario the score is read in, and in every other scenario the number
 in `designs.more_seeds` or else `designs.check_seeds`. A design that locks pay also runs in
-`ranking.lock_cases`, where the lock leaks; elsewhere nothing could change. What a design's runs depend on is kept
+`ranking.lock_cases`, where the lock leaks, and is scored in one of them (ranking.official);
+elsewhere nothing could change. What a design's runs depend on is kept
 as its key, so `run` simulates only designs that are new or whose key changed (a new
 calibration, other settings); the rest are read back.
 
@@ -36,7 +37,8 @@ SHORT = "short"  # the runs' first `short_epochs`, as a scenario of its own in r
 RUNS = "runs.parquet"
 SUMMARY = "summary.parquet"
 STATIC = "static.csv"
-RANKED = ["participation", "tau67", "backing", "annual_cost_ada"]  # kept per seed
+# Kept per seed. `annual_cost_ada` is everything paid, `treasury_cost_ada` the Treasury's part.
+RANKED = ["participation", "tau67", "backing", "annual_cost_ada", "treasury_cost_ada"]
 PAIRED_STRESS = ("central_no_retention", "central_no_reach")
 CHUNK = 16  # designs simulated between two writes, so a long run can resume
 _STUDY = None
@@ -237,6 +239,7 @@ METRICS = [
     "tau67",
     "backing",
     "annual_cost_ada",
+    "treasury_cost_ada",
     "supported_ratified",
     "turnout",
     "represented_share",
@@ -302,7 +305,18 @@ def stored(study):
         return pd.DataFrame(columns=["scheme", "scenario", "seed"]), pd.DataFrame(
             columns=["scheme", "scenario", "key"]
         )
-    return pd.read_parquet(out / RUNS), _with_split(study, pd.read_parquet(out / SUMMARY))
+    runs, summary = (_with_treasury(pd.read_parquet(out / name)) for name in (RUNS, SUMMARY))
+    return runs, _with_split(study, summary)
+
+
+def _with_treasury(frame):
+    """Runs kept from before the Treasury's part was recorded are all of designs without a fee
+    (`mechanisms.rules_version`): for them it is everything paid."""
+    for suffix in ("", "_ci", "_diff", "_diff_ci"):
+        part, whole = f"treasury_cost_ada{suffix}", f"annual_cost_ada{suffix}"
+        if whole in frame:
+            frame[part] = frame[part].fillna(frame[whole]) if part in frame else frame[whole]
+    return frame
 
 
 def _with_split(study, summary):

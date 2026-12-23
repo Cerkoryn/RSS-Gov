@@ -276,13 +276,14 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
     )
     activity, rationale_share = _activity(window, np.zeros(D), np.zeros(D))
 
-    carry = 0.0
+    fee_only = scheme.fee_ada > 0 and scheme.budget_ada == 0
+    carry = share = 0.0  # unpaid money of earlier rounds; the Treasury's share of the pot
     entry_multiplier = np.ones(n_new)  # how much more likely each candidate is to register
     series, actions = [], []
-    spent = paid = top10 = rounds = entrants = whale_paid = 0.0
+    spent = from_treasury = paid = top10 = rounds = entrants = whale_paid = 0.0
     whale_k = 1  # how many DReps the newcomer runs with its ADA
     drep_total, acct_total = np.zeros(D), np.zeros(A)  # ADA earned over the programme
-    so_far = None  # (spent, payments) at the interim
+    so_far = None  # (spent, from_treasury, payments) at the interim
     top_up = 1 - (1 - scenario.pledge_response) ** (1 / epochs)
     action_i = candidate_i = exit_i = 0
 
@@ -331,6 +332,9 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         # follows the steady flow a DRep can count on: the fee times the average closings.
         pot = scheme.income(epochs, n_closing[t]) + carry
         seen = scheme.income(epochs, action_rate) + carry if scheme.fee_ada else pot
+        # Budget and fees mix in the pot: whatever leaves it, now or after being carried over, is
+        # the Treasury's in proportion to the budget money in it.
+        share = (scheme.budget_ada / epochs + share * carry) / pot if pot > 0 else 0.0
         delegators = np.zeros(len(live))  # read only through min_delegators or basis
         held_pledge = pledge  # the pledge the rules may count
         if hold:
@@ -351,11 +355,17 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             pledge=held_pledge[live],
             actions=action_rate,
         )
-        award, yields = mechanisms.allocate(scheme, rnd, pot)
+        # A fee alone pays a lump for the actions that brought it: pay per vote counts those.
+        # While no action closed in the whole window there is no recent vote to pay for: the pot
+        # waits.
+        due = replace(rnd, actions=float(n_closing[t] or action_rate)) if fee_only else rnd
+        recent = any(row[0].any() for row in window)
+        award, yields = mechanisms.allocate(scheme, due, pot if recent else 0.0)
         received = award + yields * rnd.power
         # What a limit per DRep or on the pledge pot holds back stays unspent: carried over, it
-        # would raise the limit, a share of the pot, or the other pots, until all was paid.
-        limit = scheme.max_award_share > 0 or scheme.pledge_pot_rate > 0
+        # would raise the limit, a share of the pot, or the other pots, until all was paid. But
+        # a yearly rate on pledge cannot be held against one lump of fees: what is over waits.
+        limit = scheme.max_award_share > 0 or (scheme.pledge_pot_rate > 0 and not fee_only)
         held_back = limit and received.sum() > 0
         carry = 0.0 if held_back else pot - received.sum()
         mine = ws[registered[ws]]  # the last live slots: awards, and yield on its own ADA
@@ -375,16 +385,20 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             acct_total[held] += yield_by_slot[target[held]] * acct_ada[held]
         if received.sum() > 0:
             spent += received.sum()
+            from_treasury += share * received.sum()
             paid += (received > 0).sum()
             top10 += np.sort(received)[-10:].sum() / received.sum()
             rounds += 1
-        if seen != pot:
+        if scheme.fee_ada or not recent:
             award, yields = mechanisms.allocate(scheme, rnd, seen)
 
         # 4. DReps respond to what one more vote is worth to them.
         shift, shift_rationale = np.zeros(D), np.zeros(D)
         reach = np.ones(D)
         upkeep = params.vote_cost_ada * action_rate  # voting on everything, per epoch
+        # Pay buys reach, and draws newcomers, against the upkeep at history's pace: proposals a
+        # fee puts off do not make an ADA go further.
+        usual_upkeep = params.vote_cost_ada * world.action_rate
         left = epochs - 1 - t  # rounds still to come
         # Pledge added now first counts `hold` rounds after the next: a DRep looks at what it
         # earns once all its pledge counts, in the share of the rounds left after the wait.
@@ -392,7 +406,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         after_wait = max(left - hold, 0) / left if left > 0 else 0.0
         if seen > 0 and scenario.reinvest_response > 0:
             spent_on_reach = award * np.where(in_lock, scenario.lock_reach, 1.0)
-            reach[live] = np.power(1 + spent_on_reach / upkeep, scenario.reinvest_response)
+            reach[live] = np.power(1 + spent_on_reach / usual_upkeep, scenario.reinvest_response)
         if seen > 0 and scheme.pledge_leverage > 0 and top_up > 0:
             # DReps whose voting power is capped by their pledge add some of what is
             # missing. Under a pledge soft cap, only what counts for rewards is missing, and a
@@ -502,7 +516,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                 1 - scenario.pledge_min_return * mechanisms.locked(scheme, power)
             )
             entry_multiplier[soon] = np.minimum(
-                params.entry_cap, 1 + scenario.drep_response * np.log1p(newcomer / upkeep)
+                params.entry_cap, 1 + scenario.drep_response * np.log1p(newcomer / usual_upkeep)
             )
 
         # Some DReps stop voting for good. What raises the log-odds that a DRep votes lowers
@@ -609,7 +623,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
                 zip(np.flatnonzero(registered), live_power / live_power.sum())
             )
         if t + 1 == interim:
-            so_far = (spent, _payments(drep_total, acct_total, acct_count))
+            so_far = (spent, from_treasury, _payments(drep_total, acct_total, acct_count))
 
     if trace:
         return series, actions
@@ -624,24 +638,30 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         values = [a[key] for a in actions if where(a)]
         return float(np.mean(values)) if values else np.nan
 
-    def cost(spent, payments, epochs):
-        return float((spent + payments * params.payout_fee_ada) * EPOCHS_PER_YEAR / epochs)
+    def costs(spent, from_treasury, payments, epochs):
+        """A year's payouts with delivery, and the Treasury's part: delivery splits as the pay."""
+        total = float((spent + payments * params.payout_fee_ada) * EPOCHS_PER_YEAR / epochs)
+        return total, total * float(from_treasury / spent) if spent > 0 else 0.0
 
     ballots = sum(a["ballots"] for a in actions)
     payments = _payments(drep_total, acct_total, acct_count)
+    annual_cost, treasury_cost = costs(spent, from_treasury, payments, epochs)
     short = {}
     if so_far is not None:
         last = world.epoch + interim
+        short_cost, short_treasury = costs(*so_far, interim)
         short = dict(
             short_participation=action_mean("participation", lambda a: a["epoch"] <= last),
             short_backing=late_mean("backing", series[interim // 2 : interim]),
-            short_annual_cost_ada=cost(*so_far, interim),
+            short_annual_cost_ada=short_cost,
+            short_treasury_cost_ada=short_treasury,
             short_tau67=late_mean("tau67", series[interim // 2 : interim]),
         )
     return dict(
         participation=action_mean("participation"),
         backing=late_mean("backing"),
-        annual_cost_ada=cost(spent, payments, epochs),
+        annual_cost_ada=annual_cost,
+        treasury_cost_ada=treasury_cost,
         payments=float(payments),
         turnout=action_mean("turnout"),
         turnout_active=action_mean("turnout_active"),

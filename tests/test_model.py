@@ -171,6 +171,110 @@ def test_a_fee_puts_proposals_off_so_fewer_actions_bring_less(world, params):
     assert 0.3 < actions(a) / actions(b) < 0.7
 
 
+def closings(monkeypatch, world, counts):
+    """Let exactly `counts` actions close, one number per epoch, whatever the seed."""
+    counts = np.array(counts)
+    rows = world.actions[np.zeros(counts.sum(), int)]
+    monkeypatch.setattr(model, "replay", lambda *_: (counts, rows))
+
+
+@pytest.mark.parametrize("money", [dict(budget_ada=26_000.0), dict(fee_ada=1_000.0)])
+def test_no_one_is_paid_for_a_window_without_a_closed_action(world, params, monkeypatch, money):
+    """The pot waits for the next vote; none of it is lost, and none goes to idle DReps."""
+    params = replace(params, fee_halving_ada=np.inf)
+    scheme = mechanisms.Scheme(name="s", alpha=0.0, **money)
+    counts = [1] * 6 + [0] * 18 + [2, 0]  # rounds 18 to 24 look back on 12 epochs without one
+
+    def out(n):
+        closings(monkeypatch, world, counts[:n])
+        epochs = dict(budget_ada=1_000.0 * n) if scheme.budget_ada else {}
+        return model.run(world, params, replace(scheme, **epochs), epochs=n, seed=3)
+
+    whole = 26_000 if scheme.budget_ada else 8_000
+    before = 18_000 if scheme.budget_ada else 6_000
+    assert out(18)["spent_ada"] == out(25)["spent_ada"] == pytest.approx(before)
+    assert out(26)["spent_ada"] == pytest.approx(whole)
+
+
+def test_a_fee_alone_pays_per_vote_for_the_actions_that_brought_it(world, params, monkeypatch):
+    """Behaviour still follows the usual pace, and so does pay beside a steady budget."""
+    params = replace(params, fee_halving_ada=np.inf)
+    counts = [3, 0, 1, 5]
+    closings(monkeypatch, world, counts)
+    allocate, seen = mechanisms.allocate, []
+
+    def watch(scheme, r, pot, *rest):
+        if scheme.base_per_vote_ada:  # not the parts it splits the pot into
+            seen.append((r.actions, pot))
+        return allocate(scheme, r, pot, *rest)
+
+    monkeypatch.setattr(mechanisms, "allocate", watch)
+    fee = mechanisms.Scheme(
+        name="s", alpha=0.0, n_pay=5, base_per_vote_ada=50.0, power_share=0.0, fee_ada=1_000.0
+    )
+    usual = world.action_rate
+    model.run(world, params, fee, epochs=4, seed=3)
+    assert [n for n, _ in seen[::2]] == [3, usual, 1, 5]
+    assert [n for n, _ in seen[1::2]] == [usual] * 4
+    assert [pot for _, pot in seen[::2]] == pytest.approx([3_000, 0, 1_000, 5_000])
+    seen.clear()
+    model.run(world, params, replace(fee, budget_ada=4_000.0), epochs=4, seed=3)
+    assert [n for n, _ in seen] == [usual] * 8
+
+
+def test_what_the_pledge_pot_leaves_of_a_fee_waits_for_the_next_round(world, params, monkeypatch):
+    """A yearly rate on pledge is over in one round of a lump; a limit per DRep still binds."""
+    params = replace(params, fee_halving_ada=np.inf)
+    closings(monkeypatch, world, [4] + [0] * 11)
+    pots = dict(alpha=1.0, pledge_leverage=1.0, power_share=0.5, pledge_pot_rate=1e-4)
+
+    def spent(**rule):
+        scheme = mechanisms.Scheme(name="s", fee_ada=10_000.0, **rule)
+        return model.run(world, params, scheme, epochs=12, seed=3)["spent_ada"]
+
+    assert spent(**pots) == pytest.approx(40_000, rel=0.01)
+    assert spent(alpha=0.0, n_pay=10, max_award_share=0.05) <= 20_000 + 1e-6
+
+
+def test_proposals_a_fee_puts_off_do_not_make_pay_go_further(world, params, monkeypatch):
+    """Pay buys reach and draws newcomers against the upkeep of the usual number of actions."""
+    sure = replace(world, p=np.full_like(world.p, 0.998), entrant_p=np.full(2, 0.998))
+    calm = replace(params, lapse_rate=0.0)
+    scheme = mechanisms.Scheme(name="s", budget_ada=2e6)
+    scenario = model.Scenario("s", drep_response=1.0, reinvest_response=0.5)
+
+    def mean(key, made):
+        monkeypatch.setattr(model, "proposals_made", lambda *_: made)
+        runs = [model.run(sure, calm, scheme, scenario, 12, seed)[key] for seed in range(8)]
+        return np.mean(runs)
+
+    for key in ("entrants", "effective_n"):  # the same pay, everyone voting either way
+        assert mean(key, 0.25) == pytest.approx(mean(key, 1.0), rel=0.02), key
+
+
+def test_the_treasury_is_charged_for_its_budget_and_not_for_fees(world, params):
+    def out(budget, fee, **rule):
+        scheme = mechanisms.Scheme(name="s", alpha=0.0, budget_ada=budget, fee_ada=fee, **rule)
+        return model.run(world, params, scheme, epochs=12, seed=3, interim=6)
+
+    year = model.EPOCHS_PER_YEAR / 12
+    only = out(240_000.0, 0.0)
+    assert only["treasury_cost_ada"] == only["annual_cost_ada"]
+    assert only["short_treasury_cost_ada"] == only["short_annual_cost_ada"]
+    fee = out(0.0, 5_000.0)
+    assert fee["treasury_cost_ada"] == fee["short_treasury_cost_ada"] == 0 < fee["annual_cost_ada"]
+    both = out(240_000.0, 5_000.0)
+    paid = both["spent_ada"]
+    assert paid > 240_000  # all of the budget and all of the fees, each with its own delivery
+    assert both["treasury_cost_ada"] == pytest.approx(both["annual_cost_ada"] * 240_000 / paid)
+    assert both["treasury_cost_ada"] * paid / both["annual_cost_ada"] <= 240_000 + 1e-6
+    assert both["annual_cost_ada"] - both["treasury_cost_ada"] >= (paid - 240_000) * year
+    # money a limit holds back is never charged to anyone
+    held = out(240_000.0, 5_000.0, n_pay=5, max_award_share=0.05)
+    assert 0 < held["treasury_cost_ada"] < 0.3 * 240_000 * year
+    assert out(0.0, 0.0)["treasury_cost_ada"] == 0
+
+
 def test_cost_counts_what_was_paid_plus_delivery(world, params):
     out = run(world, params, "delegator_flat", budget=200_000.0)
     paid = out["spent_ada"] + out["payments"] * params.payout_fee_ada

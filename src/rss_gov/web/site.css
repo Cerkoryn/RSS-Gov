@@ -393,8 +393,6 @@ button.rank-row:hover { background: var(--wash); }
 .rank-row .nm .t { font-weight: 560; font-size: 14px; }
 .rank-row .nm .m { font-size: 11.5px; color: var(--muted); }
 .rank-row .capture-context { font-size: 10.5px; color: var(--ink-2); line-height: 1.5; }
-.lock-note { font-size: 11.5px; font-weight: 400; color: var(--ink-2); line-height: 1.5; white-space: normal; }
-td.num .lock-note { max-width: 190px; margin-left: auto; }
 .rank-row .tag.warning-below { color: var(--bad-text); }
 .rank-row .tag.warning-overlap { border: 1px dashed var(--ink-2); }
 .rank-row .nm .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
@@ -458,7 +456,7 @@ input[type="search"] { font: inherit; font-size: 14px; padding: 6px 12px; border
 #view svg { width: 19px; height: 19px; stroke-width: 2; }
 #reaction { color: var(--ink-2); gap: 10px; font-size: 13px; }
 #measure-response button { min-width: 78px; min-height: 30px; padding-inline: 8px; }
-#filters-btn, .axes label, #budget, #find, #progress select { font-size: 13px; height: 36px; font-weight: 520; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ring-2); }
+#filters-btn, .axes label, #budget, #funding, #find, #progress select { font-size: 13px; height: 36px; font-weight: 520; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ring-2); }
 #filters-btn { gap: 7px; padding: 0 12px; }
 #filter-n:empty { display: none; }
 #filter-n { color: var(--c1); font-weight: 700; }
@@ -730,7 +728,7 @@ html[lang="ja"] .rank-row { grid-template-columns: 24px minmax(0, 1fr) repeat(3,
 
 /* Keep the comparison scope and the overall benchmark visible together. */
 .comparison-options { padding: 12px clamp(12px, 2vw, 26px); border-bottom: 1px solid var(--grid); gap: 8px 22px; }
-.comparison-options label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 550; }
+.comparison-options label, #filters label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 550; }
 #budget { max-width: 100%; }
 .axis-limit { margin: 0; }
 .axis-limit strong { color: var(--ink); }

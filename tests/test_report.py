@@ -12,10 +12,9 @@ def test_outreach_report_shows_union_and_keeps_official_levels_separate(monkeypa
     names = ["proposal_99", *[f"rule_{i}" for i in range(1, 24)]]
     inputs = {
         name: dict(
-            mean=np.array([[0, i, 0, 0], [0, 24 - i, 0, 0], [0, 24 - 2 * i, 0, 0]]),
-            cov=np.zeros((3, 4, 4)),
+            mean=np.array([[0, i, 0, 0, 0], [0, 24 - i, 0, 0, 0], [0, 24 - 2 * i, 0, 0, 0]]),
+            cov=np.zeros((3, 5, 5)),
             split=0,
-            treasury=1,
             n=10,
         )
         for i, name in enumerate(names)
@@ -39,6 +38,27 @@ def test_outreach_report_shows_union_and_keeps_official_levels_separate(monkeypa
     assert len([line for line in text.splitlines() if line.startswith("| `")]) == 20
     assert "+30.00 ± 1.00" in text  # official levels are not replaced with matched levels
     assert "paired change, off − on" in text
+
+
+def test_a_newcomer_that_takes_a_lot_is_shown_whether_or_not_the_score_rises(monkeypatch):
+    tests = [dict(name=n, base="central", whale=True, seeds=1) for n in ("whale", "split")]
+    monkeypatch.setattr(report, "stress", lambda study: tests)
+    monkeypatch.setattr(report, "_net", lambda study, view: view.net)
+    # share taken and net benefit in each test, against a net benefit of 0 without the newcomer
+    cases = dict(
+        rises=[(0.3, 1), (0.6, -1)], falls=[(0.3, -1), (0.325, -1)], little=[(0.1, 1), (0.2, 1)]
+    )
+    index = ["scheme", "scenario"]
+    base = pd.DataFrame([dict(scheme=n, scenario="central", net=0) for n in cases])
+    monkeypatch.setattr(report.experiment, "few_seeds", lambda runs, n: base.set_index(index))
+    summary = pd.DataFrame(
+        dict(scheme=n, scenario=t["name"], whale_take=take, net=net)
+        for n, rows in cases.items()
+        for t, (take, net) in zip(tests, rows)
+    )
+    study = SimpleNamespace(config=dict(ranking=dict(score="central")))
+    got = report._capture(study, pd.DataFrame(), summary, list(cases))
+    assert got == dict(rises=(0.3, True), falls=(0.325, False))
 
 
 def test_validation_summary_is_dynamic_signed_and_separates_average_from_latest():

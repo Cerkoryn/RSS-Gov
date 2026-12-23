@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from rss_gov import designs as listing, experiment, model, ranking, static  # noqa: E402
+from rss_gov import designs as listing, experiment, ranking, static  # noqa: E402
 from rss_gov.experiment import BASELINE  # noqa: E402
 
 
@@ -38,7 +38,7 @@ EVIDENCE = dict(
         "needs DReps to declare their accounts and sign for them",
     ),
     annual_cost_ada=(
-        "Treasury share of simulated payouts including delivery",
+        "what the Treasury pays in the simulated runs, delivery included",
         "the programme's own books",
     ),
     split_gain=(
@@ -333,61 +333,39 @@ def _net(study, view):
     value, loss = ranking.values(study.config)
     facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").loc[view.index]
     gains = view[[f"{g}_diff" for g in ranking.GAINS]] @ np.array(value)
-    return gains - view.annual_cost_ada_diff * (1 - facts.fee_share + loss * facts.split_gain)
+    taken = view.annual_cost_ada_diff * facts.split_gain
+    forgone = facts.forgone_actions * study.config["ranking"]["forgone_action_ada"]
+    return gains - view.treasury_cost_ada_diff - loss * taken - forgone
 
 
-CAPTURE_RISE_THRESHOLD = 0.25  # newcomer share in a whale stress test that triggers the mark
+CAPTURE_RISE_THRESHOLD = 0.25  # newcomer share in a whale stress test that is shown
 
 
-def _capture_rise(study, runs, summary, schemes):
-    """Schemes whose score rises in a score-scenario whale test while one newcomer takes >= 25%."""
+def _capture(study, runs, summary, schemes):
+    """{scheme: (share, rises)} where one newcomer takes at least the threshold in a whale test of
+    the score's reactions: the largest share it takes in a test that raises the matched score,
+    or, where none does, the largest it takes at all."""
     if runs is None or summary is None or not len(summary):
         return {}
     score = study.config["ranking"]["score"]
-    tests = [t for t in stress(study) if t["whale"] and t["base"] == score]
-    if not tests:
-        return {}
     s = summary.set_index(["scheme", "scenario"])
-    few_by_n, out = {}, {}
-    for t in tests:
-        n = t["seeds"]
-        if n not in few_by_n:
-            few_by_n[n] = experiment.few_seeds(runs, n)
-        if score not in few_by_n[n].index.get_level_values("scenario"):
+    out = {}
+    for t in stress(study):
+        if not t["whale"] or t["base"] != score or t["name"] not in set(summary.scenario):
             continue
-        if t["name"] not in s.index.get_level_values("scenario"):
+        few = experiment.few_seeds(runs, t["seeds"])
+        if score not in few.index.get_level_values("scenario"):
             continue
-        base_rows = few_by_n[n].xs(score, level="scenario")
+        base_rows = few.xs(score, level="scenario")
         test_rows = s.xs(t["name"], level="scenario")
         common = [k for k in schemes if k in base_rows.index and k in test_rows.index]
-        if not common:
-            continue
-        b, q = _net(study, base_rows.loc[common]), _net(study, test_rows.loc[common])
-        takes = test_rows.loc[common, "whale_take"]
+        rises = _net(study, test_rows.loc[common]) > _net(study, base_rows.loc[common])
         for name in common:
-            take = float(takes.loc[name])
-            if take >= CAPTURE_RISE_THRESHOLD and float(q.loc[name]) > float(b.loc[name]):
-                if name not in out or take > out[name]:
-                    out[name] = take
-    return out
-
-
-def _lock_names(study):
-    reach = [case.lock_reach for case in study.lock_cases.values()]
-    return [f"{x:.0%} leaks" if x < 1 else "lock fails" for x in reach]
-
-
-def _lock_cases(study, runs):
-    """{design: what it scores if its lock on pay leaks, in words} for the designs that lock pay.
-    Their score takes the lock to hold, so these stand beside it wherever it is shown."""
-    if runs is None or runs.empty:
-        return {}
-    value, loss = ranking.values(study.config)
-    out = {}
-    for design, inputs in ranking.lock_inputs(study, runs).items():
-        by = zip(_lock_names(study), ranking.score(inputs, value, loss)[0])
-        out[design] = "; ".join(f"{name} {_money(v)}" for name, v in by)
-    return out
+            take = float(test_rows.loc[name, "whale_take"])
+            if take >= CAPTURE_RISE_THRESHOLD:
+                found = (bool(rises[name]), take)
+                out[name] = max(out.get(name, found), found)
+    return {name: (take, rises) for name, (rises, take) in out.items()}
 
 
 def _locks(study, runs, table):
@@ -395,24 +373,31 @@ def _locks(study, runs, table):
     if runs.empty or not (locks := ranking.lock_inputs(study, runs)):
         return []
     value, loss = ranking.values(study.config)
+    r = study.config["ranking"]
+    leak = study.lock_cases[r["lock_score"]].lock_reach
+    others = ["lock holds" if x == 0 else "lock fails" if x == 1 else f"{x:.0%} leaks"
+              for x in ranking.lock_cases(study).values()]  # fmt: skip
     rows = []
-    for i, r in enumerate(table.itertuples(), 1):
-        if r.scheme not in locks:
+    for i, row in enumerate(table.itertuples(), 1):
+        if row.scheme not in locks:
             continue
-        by, half = ranking.score(locks[r.scheme], value, loss)
-        cells = [(r.score, r.ci), *zip(by, half)]
-        names = ["lock holds (the score)", *_lock_names(study)]
+        first, *rest = zip(*ranking.score(locks[row.scheme], value, loss))
+        cells = [first, (row.score, row.ci), *rest]
+        names = [others[0], f"{leak:.0%} leaks (the score)", *others[1:]]
         shown = {n: f"{_money(v)} ± {h / 1e6:.1f}M" for n, (v, h) in zip(names, cells)}
-        rows.append({"rank": i, "design": f"`{r.scheme}`", **shown})
+        rows.append({"rank": i, "design": f"`{row.scheme}`", **shown})
     return [
         "## Designs that lock pay",
         "",
         "These designs pay DReps above a size in ADA locked as their own pledge until the "
-        "programme ends (`lock_above_ada`). The score assumes that locked pay attracts no "
-        "delegators. No one has tested this, and a DRep could spend other ADA instead. So "
-        "each design is also run on the same seeds with part of the locked pay, or all of it, "
-        "attracting delegators as spendable pay does. A design that is only good while the lock "
-        "holds is only as sure as the lock. The other tables of leaders take the lock to hold.",
+        "programme ends (`lock_above_ada`), which is meant to keep that pay from attracting "
+        f"delegators. No one has tested this, and a DRep could spend other ADA instead. So the "
+        f"score assumes that {leak:.0%} of the locked pay attracts delegators as spendable pay "
+        "does. That share is an assumption too. Beside it, on the same seeds, stand a lock that "
+        "holds in full and one that fails: a design that is only good while the lock holds is "
+        "only as sure as the lock. With weak and strong reactions, over the first months, and in "
+        "the tables of single reactions and stress tests, these designs were only run with a lock "
+        "that holds.",
         "",
         _table(pd.DataFrame(rows)),
         "",
@@ -427,30 +412,27 @@ def _ranking(study, table, info, runs=None, summary=None):
     _, loss = ranking.values(study.config)
     worth = study.config["ranking"]["value"]
     rows = pd.concat([table.head(TOP), table[table.scheme == BASELINE]]).drop_duplicates("scheme")
-    capture = _capture_rise(study, runs, summary, [n for n in rows.scheme if n != BASELINE])
-    locks = _lock_cases(study, runs)
+    capture = _capture(study, runs, summary, [n for n in rows.scheme if n != BASELINE])
     shown = pd.DataFrame(
         {
             "rank": rows.index + 1,
             "design": ["paying nothing" if n == BASELINE else f"`{n}`" for n in rows.scheme],
             "idea": [info[n].idea if n in info else "" for n in rows.scheme],
-            f"`{score}`": [
-                f"{_money(v)} ± {h / 1e6:.1f}M" + (f" ({locks[n]})" if n in locks else "")
-                for n, v, h in zip(rows.scheme, rows.score, rows.ci)
-            ],
+            f"`{score}`": [f"{_money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)],
             **{f"`{s}`": [_money(v) for v in rows[s]] for s in scenarios if s != score},
             "big loss if weak": rows.floor_state.map(
                 {"below": "yes", "overlap": "uncertain", "above": "no"}
             ),
             "capture raises score": [
-                f"yes ({capture[n]:.0%})" if n in capture else "" for n in rows.scheme
+                ""
+                if n not in capture
+                else f"yes ({capture[n][0]:.0%})"
+                if capture[n][1]
+                else f"{capture[n][0]:.0%}"
+                for n in rows.scheme
             ],
             f"first {study.short_epochs} epochs": [
                 "" if np.isnan(v) else _money(v) for v in rows.short
-            ],
-            "tied for first": [
-                "yes" if t and i and n != BASELINE else ""
-                for i, n, t in zip(rows.index, rows.scheme, rows.ties)
             ],
             "behind the best": [f"{v / 1e6:.1f}M" for v in rows.behind],
             "pays off from": [
@@ -476,29 +458,30 @@ def _ranking(study, table, info, runs=None, summary=None):
         "paid-outreach comparison below uses a separate, common subset of seeds on both sides.",
         "",
         "One score per design: what its gains are worth at the values in `config.yaml` "
-        "(`ranking`), minus direct Treasury cost and a penalty for the extra group share found by splitting into several "
-        f"DReps, in ADA a year, with the `{score}` reactions, over the programme "
+        "(`ranking`), minus direct Treasury cost, a penalty for the extra group share found by splitting into several "
+        "DReps and a cost for each governance action a proposer fee is expected to put off, "
+        f"in ADA a year, with the `{score}` reactions, over the programme "
         f"({study.epochs} epochs). *Big loss if weak* marks a design that with the weakest "
         f"reactions (`{floor['scenario']}`) loses more than {floor['cost_share']:.0%} of its "
         "annual Treasury cost. For fee-only designs the loss limit is zero. A 95% interval touching the threshold is uncertain. "
-        f"*Capture raises score* marks a design whose net benefit rises in a `{score}` whale stress test while one newcomer takes at least {CAPTURE_RISE_THRESHOLD:.0%} of payouts (mostly via its own pledge). Neither mark changes rank. Values are judgements, not "
+        f"*Capture raises score* marks a design whose net benefit rises in a `{score}` whale stress test while one newcomer takes at least {CAPTURE_RISE_THRESHOLD:.0%} of payouts (mostly via its own pledge). A share without *yes* means that it takes that much and the net benefit does not rise. Neither mark changes rank. Values are judgements, not "
         "measurements: "
         f"{worth['participation']['ada'] / 1e6:g}M ADA a year for 1 point of participation, "
         f"{worth['tau67']['ada'] / 1e6:g}M for 1 more DRep holding over 67% of the power, "
         f"{worth['backing']['ada'] / 1e6:g}M for 1 point of pledge backing. Each ADA paid from "
         "the Treasury counts as one ADA of cost. Proposer fees contribute zero direct "
         f"Treasury cost. The Sybil penalty is {loss:g} × split gain × total annual payouts "
-        "including delivery, whoever pays. Paying nothing scores 0. ± is the 95% "
+        "including delivery, whoever pays. Each governance action put off costs "
+        f"{study.config['ranking']['forgone_action_ada']:,.0f} ADA, a stated default like the "
+        "other values (Phase 2 will test a range). Paying nothing scores 0. ± is the 95% "
         "interval over the same seeds for every design.",
         "",
         f"*First {study.short_epochs} epochs*: the same runs read after their first "
-        f"{study.short_epochs} epochs, what an interim review would see. *Tied for first*: it falls "
-        "short of the first by no more than the luck of both their runs (their ± combined), so "
-        "which of the two is better is not known. *Behind the best*: "
+        f"{study.short_epochs} epochs, what an interim review would see. *Behind the best*: "
         "the most it falls short of the best design in any one scenario. *Pays off from*: the "
-        f"share of these values at which its gains cover Treasury cost and the penalty with the `{score}` reactions. "
-        f"*First*: how often it ranks first when every value moves by up to {ranking.SHAKE:.0%} "
-        "either way.",
+        f"share of these values at which its gains cover its costs with the `{score}` reactions. "
+        f"*First*: how often it ranks first when every value, costs included, moves by up to "
+        f"{ranking.SHAKE:.0%} either way.",
         "",
         f"Of {len(table) - 1} designs, {counts.get('below', 0)} show a big loss if weak, "
         f"{counts.get('overlap', 0)} are uncertain and {counts.get('above', 0)} clear the threshold. "
@@ -523,7 +506,6 @@ def _outreach(study, runs, official, info):
     ordered = [sorted(scores, key=lambda n: (-scores[n]["mean"][i], n)) for i in (0, 1)]
     ranks = [{name: i + 1 for i, name in enumerate(names)} for names in ordered]
     union = list(dict.fromkeys([*ordered[0][:10], *ordered[1][:10]]))
-    locks = _lock_cases(study, runs)
     paid = official[official.scheme != BASELINE].reset_index(drop=True)
     default_rank = {name: i + 1 for i, name in enumerate(paid.scheme)}
     default = paid.set_index("scheme")
@@ -552,7 +534,6 @@ def _outreach(study, runs, official, info):
                 "official central score": interval(
                     default.loc[name, "score"], default.loc[name, "ci"]
                 )
-                + (f" ({locks[name]})" if name in locks else "")
                 if name in default.index
                 else "",
             }
@@ -586,14 +567,10 @@ def _outreach(study, runs, official, info):
     ]
 
 
-def _budgets(study, table, info, runs):
+def _budgets(study, table, info):
     """Each idea, each proposal and the leading grid rules at every budget."""
     rank = {n: i + 1 for i, n in enumerate(table.scheme)}
-    locks = _lock_cases(study, runs)
-    score = {
-        n: _money(v) + (f" ({locks[n]})" if n in locks else "")
-        for n, v in zip(table.scheme, table.score)
-    }
+    score = {n: _money(v) for n, v in zip(table.scheme, table.score)}
     rules = {}
     for d in info.values():
         rules.setdefault(d.rule, []).append(d)
@@ -609,7 +586,7 @@ def _budgets(study, table, info, runs):
         {
             "best rank": [rank.get(best[r].name, "") for r in shown],
             "rule": [f"`{r}`" for r in shown],
-            "idea": [best[r].idea or "grid" for r in shown],
+            "idea": [best[r].idea or best[r].kind for r in shown],
         }
     )
     for b in budgets:
@@ -700,25 +677,16 @@ def _stress(study, summary, runs, leaders):
     ]
 
 
-def forgone(study, scheme):
-    """Expected annual proposals deterred under the assumed fee response."""
-    return (
-        study.world.action_rate
-        * model.EPOCHS_PER_YEAR
-        * (1 - model.proposals_made(scheme, study.params))
-    )
-
-
-def _fees(study, table, info, summary):
-    central = summary[summary.scenario == study.config["ranking"]["score"]].set_index("scheme")
-    share = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").fee_share
+def _fees(study, table, info, runs):
+    score, price = (study.config["ranking"][k] for k in ("score", "forgone_action_ada"))
+    paid = ranking.paid_by_proposers(study, runs)
+    forgone = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").forgone_actions
     rows = []
     for r in table.itertuples():
-        if r.scheme not in info or not (scheme := info[r.scheme].scheme).fee_ada:
+        if r.scheme not in info or not info[r.scheme].scheme.fee_ada:
             continue
-        lost = forgone(study, scheme)
-        payout = central.loc[r.scheme, ["annual_cost_ada_diff", "annual_cost_ada_diff_ci"]]
-        mean, half = payout * share[r.scheme]
+        lost = forgone[r.scheme]
+        mean, half = paid[r.scheme, score]
         rows.append(
             {
                 "design": f"`{r.scheme}`",
@@ -726,7 +694,7 @@ def _fees(study, table, info, summary):
                     f"{mean:,.0f} ± {half:,.0f}"
                 ),
                 "expected actions forgone / year": f"{lost:.1f}",
-                "break-even loss per action (ADA)": f"{max(r.score, 0) / lost:,.0f}"
+                "break-even loss per action (ADA)": f"{max(price + r.score / lost, 0):,.0f}"
                 if lost
                 else "—",
             }
@@ -743,10 +711,11 @@ def _fees(study, table, info, summary):
         "Lower fees allow more governance actions but leave a smaller reward pot. "
         "Proposers could include fees in withdrawal requests. Ratified Treasury Withdrawals "
         "accounted for 70 of 167 actions at epoch 673 (42%). The score excludes this possible "
-        "pass-through and the value of deterred proposals, including non-Treasury actions. "
-        "The table divides positive central scores by the expected "
-        "number deterred. At this average harm per missing action the score would reach "
-        "zero. Zero means the design already scores at or below zero.",
+        f"pass-through. It counts {price:,.0f} ADA lost for each action expected to be put off, "
+        "whatever its kind, a stated default and not an estimate. The break-even loss is the "
+        "average harm per missing action at which the central score would be zero: below the "
+        "default, the design scores below zero, and zero means that it would even if deterring "
+        "actions did no harm.",
         "",
         _table(pd.DataFrame(rows)),
         "",
@@ -767,14 +736,11 @@ def _paired_stress(study, runs, leaders):
     data = runs.set_index(["scheme", "scenario", "seed"]).sort_index()
     rows = []
     for name in leaders:
-        r = facts.loc[name]
-        weights = ranking._weights(
-            {"treasury": 1 - r.fee_share, "split": r.split_gain}, value, loss
-        )
+        weights = ranking._weights({"split": facts.split_gain[name]}, value, loss)
         row = {"design": f"`{name}`"}
         for case in cases:
-            changed = data.loc[(name, case), experiment.RANKED].astype(float)
-            normal = data.loc[(name, central), experiment.RANKED].loc[changed.index]
+            changed = data.loc[(name, case), list(ranking.COLUMNS)].astype(float)
+            normal = data.loc[(name, central), list(ranking.COLUMNS)].loc[changed.index]
             gap = (changed - normal) @ weights / 1e6
             row[case] = f"{gap.mean():+.2f} ± {1.96 * gap.sem():.2f}" if len(gap) > 1 else "—"
         rows.append(row)
@@ -899,7 +865,8 @@ def write(study):
         "",
         f"Method {study.config.get('method_version', '')} · Epoch {data.tip_epoch} · "
         f"{study.epochs} epochs per run. Treasury rules have annual ceilings of {budgets} ADA. "
-        "Fee rules charge proposers per action and have zero direct Treasury cost. "
+        "Rules paid only by a fee charge proposers per action and have zero direct Treasury cost. "
+        "Rules with a fee on top of a budget draw on both the Treasury and proposers. "
         "Total simulated payouts include delivery and may differ from available funding. See [the method](../METHODS.md) and "
         "[interactive results](site/index.html).",
         "",
@@ -1002,12 +969,12 @@ def write(study):
         text += _ranking(study, table, info, runs, summary)
         text += _locks(study, runs, table)
         text += _outreach(study, runs, table, info)
-        text += _budgets(study, table, info, runs)
+        text += _budgets(study, table, info)
         text += _rests(study, summary, few, leaders)
         text += _stress(study, summary, runs, leaders)
         text += _paired_stress(study, runs, leaders)
         text += _facts(study, leaders)
-        text += _fees(study, table, info, summary)
+        text += _fees(study, table, info, runs)
 
     text += [
         "## How to read this",

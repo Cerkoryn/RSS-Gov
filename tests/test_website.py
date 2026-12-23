@@ -298,20 +298,21 @@ def test_fee_frontier_keeps_zero_cost_ties_and_unpaid_on_either_axis():
     subprocess.run(["node", "-e", script, str(website.WEB / "frontier.js")], check=True)
 
 
-def test_display_cost_scales_estimate_interval_and_verdict_but_keeps_payouts():
+def test_the_cost_axis_shows_what_the_treasury_pays_and_keeps_payouts():
     axis = experiment.Axis("annual_cost_ada", "Treasury cost", "ADA/year", "lower", 500_000)
-    facts = pd.DataFrame({"fee_share": [0, 0.5, 1]}, index=["budget", "mixed", "fee"])
     summary = pd.DataFrame(
         dict(
-            scheme=facts.index,
+            scheme=["budget", "mixed", "fee"],
             annual_cost_ada_diff=800_000,
             annual_cost_ada_diff_ci=20_000,
             annual_cost_ada_verdict=-1,
+            treasury_cost_ada_diff=[800_000, 400_000, 0],
+            treasury_cost_ada_diff_ci=[20_000, 10, 0],
         )
     )
-    website._treasury_costs(summary, facts, axis)
+    website._treasury_costs(summary, axis)
     assert summary.annual_cost_ada_diff.tolist() == [800_000, 400_000, 0]
-    assert summary.annual_cost_ada_diff_ci.tolist() == [20_000, 10_000, 0]
+    assert summary.annual_cost_ada_diff_ci.tolist() == [20_000, 10, 0]
     assert summary.annual_cost_ada_verdict.tolist() == [-1, 0, 0]
     assert summary.payout_diff.eq(800_000).all()
     assert summary.payout_diff_ci.eq(20_000).all()

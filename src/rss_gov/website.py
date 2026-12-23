@@ -196,13 +196,12 @@ def _ballot_id(settings, *, version=1):
     return f"{settings['name']}@{digest[:32]}"
 
 
-def _treasury_costs(summary, facts, axis):
-    """Scale only the display table. Rankings and matched comparisons use gross payouts."""
-    t = 1 - summary.scheme.map(facts.fee_share)
+def _treasury_costs(summary, axis):
+    """On the pages the cost axis is what the Treasury pays; everything paid is shown as `payout`."""
     for suffix in ("diff", "diff_ci"):
         column = f"annual_cost_ada_{suffix}"
         summary[f"payout_{suffix}"] = summary[column]
-        summary[column] = t * summary[column]
+        summary[column] = summary[f"treasury_cost_ada_{suffix}"]
     summary["annual_cost_ada_verdict"] = [
         axis.verdict(mean, half)
         for mean, half in zip(summary.annual_cost_ada_diff, summary.annual_cost_ada_diff_ci)
@@ -219,6 +218,7 @@ def build(study):
     whole, short = scoring.designs(study, runs)
     outreach = scoring.outreach_inputs(study, runs)
     locks = scoring.lock_inputs(study, runs)
+    fees = scoring.paid_by_proposers(study, runs)
     tests = report.stress(study)
     few = {
         n: experiment.few_seeds(runs, n)
@@ -226,7 +226,8 @@ def build(study):
     }
     ranking_axes = [f"{a}_diff" for a in scoring.COLUMNS]
     facts = pd.read_csv(out / experiment.STATIC).set_index("scheme")
-    _treasury_costs(summary, facts, next(a for a in study.axes if a.name == "annual_cost_ada"))
+    _treasury_costs(summary, next(a for a in study.axes if a.name == "annual_cost_ada"))
+    summary = scoring.official(study, summary)
     summary = summary.set_index(["scheme", "scenario"])
     simulated = set(summary.index.unique(level=0))
     listed = study.designs()
@@ -246,8 +247,10 @@ def build(study):
             r = dict(d=_short((row[f"{a}_diff"] for a in names), 6))
             if scenario in ranked:
                 r["c"] = _short((row[f"{a}_diff_ci"] for a in names), 6)
-            if whole[d.name]["treasury"] < 1:
+            if s.fee_ada:
                 r["payout"], r["payoutCi"] = _short([row.payout_diff, row.payout_diff_ci], 6)
+                if scenario in ranked:
+                    r["fees"] = _short(fees[d.name, scenario], 6)
             if scenario in whales:
                 r["take"] = _short([row["whale_take"]], 3)[0]
             results[scenario] = r
@@ -262,7 +265,7 @@ def build(study):
             base=d.base,
             budget=s.budget_ada,
             fee=s.fee_ada or 0,  # some rule files say false; the pages format a number
-            forgone=report.forgone(study, s),
+            forgone=facts.forgone_actions[d.name],
             fork=feasible["requires_hard_fork"],
             inputs=feasible["inputs"],  # its notes: Checks.notes in the browser
             pledge=s.reads_pledge,
@@ -274,7 +277,7 @@ def build(study):
                 for a in names
             },
             results=results,
-            # the ranked scenarios on as few seeds as the others get: gains, then cost
+            # the ranked scenarios on as few seeds as the others get: gains, then costs
             few={
                 n: {sc: _short(f.loc[(d.name, sc), ranking_axes], 6) for sc in ranked}
                 for n, f in few.items()
@@ -306,7 +309,9 @@ def build(study):
 
     def inputs(n):
         d = whole[n]
-        row = dict(m=d["mean"].tolist(), c=spread(d), s=d["split"], t=d["treasury"])
+        row = dict(m=d["mean"].tolist(), c=spread(d), s=d["split"])
+        if d["forgone"]:
+            row["f"] = d["forgone"]
         if n in short:
             row.update(p=short[n]["mean"][0].tolist(), pc=spread(short[n]))
         if n in outreach:
@@ -344,8 +349,9 @@ def build(study):
                     if k.endswith("_only")
                 ],
                 stress=tests,
-                # the share of locked pay that buys reach in each case of `lock` below
-                lock_cases=[case.lock_reach for case in study.lock_cases.values()],
+                # the share of locked pay that buys reach in the score and in each case of `lock` below
+                lock_score=study.lock_cases[config["ranking"]["lock_score"]].lock_reach,
+                lock_cases=list(scoring.lock_cases(study).values()),
                 validation_passed=study.validation_passed,
                 validation=calibration,
                 outsider=static.largest_account(study.world),
@@ -362,6 +368,7 @@ def build(study):
                 gains=list(scoring.GAINS),
                 value=value,  # ADA a year per unit of each gain, in the axis's own units
                 sybil_loss=loss,
+                forgone_action_ada=config["ranking"]["forgone_action_ada"],
                 shake=scoring.SHAKE,
                 rule=scoring.rule(config, ranked),
                 floor=config["ranking"]["floor"],
