@@ -1,0 +1,56 @@
+- name: issue_60
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.8
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.33
+  power_share: 0.33
+  per_vote_ada: 0.0
+  base_per_vote_ada: 0.0
+  base_n_pay: 0
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'The three-pot rule (a third each equally, by voting power and by pledge,
+    to the next 100 DReps after the 20 largest) paid from a budget, with an 80% minimum
+    vote rate.
+
+
+    Should improve: net benefit at 1M and 2M against `power_plus_pledge`, with less
+    for a wealthy newcomer to capture, because the pledge pot is a third instead of
+    half.
+
+
+    Gives up: simplicity, with three pots, two cut-off ranks and a stricter gate.
+    Known weakness of the test: the model values one more vote as if the DRep already
+    voted on everything, even for one far below the gate, which flatters high gates.
+    A lead of this rule over the same one at 70% should be read with that in mind.
+    Screened on 30 private seeds (820000–820029), which the published runs do not
+    use, after several variants were tried, so expect some of the lead to be luck.'
+  author: Cerkoryn
+  submitted: '2026-12-23T05:31:11Z'
+  source: 'issue #60'
