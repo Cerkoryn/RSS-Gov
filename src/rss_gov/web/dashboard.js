@@ -91,6 +91,14 @@ function ranked() {
   }
   return allCache;
 }
+// The score of a design that locks pay takes the lock to hold. Wherever it is shown, what the
+// design scores if the lock leaks or fails stands beside it. r: a row of ranked().
+const LOCK_CASES = D.meta.lock_cases.map((x) => x < 1
+  ? T(`if ${pct(x)} of the lock leaks`, `ロックの${pct(x)}が漏れる場合`)
+  : T("if the lock fails", "ロックが効かない場合"));
+const lockCases = (r) => (r.lock ? r.lock.by.map((v, i) => `${LOCK_CASES[i]} ${signed(v)}`).join(T(", ", "、")) : "");
+const withLock = (r, value) => value + (r.lock ? T(` (${lockCases(r)})`, `（${lockCases(r)}）`) : "");
+const lockNote = (r, cell) => { if (r.lock) h("div", { className: "lock-note" }, cell, pretty(lockCases(r))); }; // in a table
 // Net benefit of a design in one scenario: what its gains are worth, minus its cost and what
 // splitting could take. The ranked scenarios are read on as few seeds as what they are compared
 // with, a reaction alone or a stress test, so that the luck is the same; the ranking reads every seed.
@@ -133,6 +141,8 @@ function outreach() {
     h("span", { className: "small" }, b, reachLabels[i]);
     h("strong", {}, b, title(s) + " · " + pays(s));
     h("span", { className: "reach-value" }, b, estimate(r.by[i], r.half[i]) + T("M ADA/yr", "M ADA/年"));
+    const main = ranked().by[r.name];
+    if (main.lock) h("span", { className: "small" }, b, T("Assumes its pay lock holds. Main ranking ", "報酬ロックが機能する前提です。通常の順位付け ") + withLock(main, signed(main.score)));
     b.addEventListener("click", () => openDesign(s.name));
   }
   const common = rows.filter((r) => r.rank.every((k) => k <= 10)).length;
@@ -184,6 +194,7 @@ function outreachTable() {
       const rank = i === 3 ? def.rank : r.rank[i];
       const cell = h("td", { className: "num", "data-label": label }, tr,
         i === 3 ? estimate(def.score, def.ci) : estimate(r.by[i], r.half[i]));
+      if (i === 3) lockNote(def, cell);
       if (rank) h("div", { className: "small" }, cell, T("Rank " + rank, `${rank}位`));
     });
   }
@@ -548,11 +559,13 @@ function rankList(rows) {
     "順位は「中程度の反応」で決まります。±は95%シミュレーション区間であり、僅差は別の乱数実行で入れ替わる場合があります。",
     `「弱い反応で大きな損失」は、反応が弱いときに年間トレジャリー支出の${pct(NET.floor.cost_share)}を超える損失が出る設計を示します。手数料のみの場合、許容損失はゼロです。誤差の範囲で判別できない場合は不確定と表示します。警告は順位を変えません。`,
     "「大口占有でスコア上昇」は、大口新規参入テストで1主体が報酬の25%以上を獲得しつつ純便益が上がる設計を示します（自己プレッジ計上による。順位は変わりません）。",
+    "上位DRepの報酬をロックする設計は、ロックが機能する前提で順位を付けます。その下の行に、ロックした報酬の4分の1または全部が委任獲得に使われた場合の純便益を示します。",
     "「1位と同率圏」は、1位との差が両者の誤差幅の範囲内であることを示します（多数の中から上位を選ぶ選択バイアスは未補正）。",
   ] : [
     "The medium response sets the ranking. ± shows a 95% simulation interval. Small gaps can disappear on another run.",
     `“Large loss with a weak response” flags designs that lose more than ${pct(NET.floor.cost_share)} of annual Treasury cost if responses are weak. Fee-only designs have a zero loss limit. Uncertain means runs are too close to call. Warnings do not change rank.`,
     "“Score rises under capture” flags designs whose net benefit rises in a wealthy-newcomer stress test while one actor takes 25% or more of payouts (mostly via its own pledge). It does not change rank.",
+    "A design that locks the pay of its largest DReps is ranked as if the lock works. The line under it gives its net benefit if the locked pay still attracts delegators: a quarter of it, or all of it.",
     "“Tied for first” means the gap falls within the combined uncertainty of the two scores. This estimate does not account for selecting the best of many designs.",
   ], T("How to read the ranking", "順位の見方"));
   const v = state.rank;
@@ -584,6 +597,7 @@ function rankList(rows) {
       const cap = captureRise(s);
       if (cap) h("span", { className: "tag warning-overlap", title: captureRiseText(cap) }, sub, T("Score rises under capture", "大口占有でスコア上昇"));
       if (r.ties && by[s.name].rank > 1) h("span", { className: "tag", title: T("Too close to resolve on these runs (combined-interval heuristic, without selection correction)", "現在の実行回数では1位との差を判別できません（合算誤差による目安、多重選択補正なし）") }, sub, T("Tied for first", "1位と同率圏"));
+      if (r.lock) h("span", { className: "lock-note" }, nm, T("Assumes the pay lock holds: ", "報酬ロックが機能する前提: ") + lockCases(r));
       h("span", { className: "capture-context", title: T(`Day-one DRep award concentration, largest annual wealthy-newcomer gross capture in the tested medium scenarios, and extra share gained by splitting across tested attacks (one ${ada(D.meta.outsider)}-ADA outsider across 2–5,000 DReps, or an incumbent split 2–20× with cooperating delegators). Only extra splitting enters the score.`, `初日のDRep上位10人集中度、中程度ストレステストにおける大口新規参入者の最大獲得シェア、試した分裂（${ada(D.meta.outsider)} ADAの外部者による2〜5,000体分裂、または委任者同行の既存DRep2〜20体分裂）による追加獲得シェア。スコアに反映されるのは分裂上乗せ分のみです。`) }, nm, captureText(s));
     }
     if (s) b.setAttribute("aria-label", [
@@ -697,6 +711,10 @@ function rankChart(rows) {
   h("p", { className: "small", style: "margin:4px 0 0" }, host, T(
     `*First among the ${lines.length} shown and unpaid. Other designs may lead at different values. The ${lines.length} current leaders are numbered by rank. At "as set" they stand where the list puts them, and the scale changes only the three gains. A line above zero means the gains outweigh the costs at that valuation.`,
     `*表示した${lines.length}設計と無報酬の中での1位です。評価倍率が変わると、表示外の設計が全体の1位になる場合があります。現在の上位${lines.length}設計を順位番号で示しています。横軸は3つの改善価値のみをまとめて拡大・縮小した倍率です。線が0より上にあれば、その評価基準では便益がコストを上回ります。`
+  ));
+  for (const l of lines) if (l.r.lock) h("p", { className: "small", style: "margin:4px 0 0" }, host, T(
+    `Design ${l.rank} is drawn as if its pay lock holds: ${withLock(l.r, signed(l.r.score))}.`,
+    `${l.rank}位の設計は、報酬ロックが機能する前提で描いています: ${withLock(l.r, signed(l.r.score))}。`
   ));
 }
 
@@ -1009,7 +1027,10 @@ function smallTable(host, heads, rows, onPick) {
   for (const row of rows) {
     const r = h("tr", { className: (row.name && onPick ? "pick" : "") + (row.self ? " self" : "") }, body);
     if (row.name && onPick) pick(r, row.name);
-    row.cells.forEach((x, i) => h("td", { className: i ? "num" : "" }, r, x));
+    row.cells.forEach((x, i) => {
+      const cell = h("td", { className: i ? "num" : "" }, r, x);
+      if (i === 1 && row.score) lockNote(row.score, cell);
+    });
   }
 }
 function submittedAt(s) {
@@ -1024,6 +1045,10 @@ function scoreSummary(host, s, expanded = false) {
   const score = (v, ci) => `${millions(v)}M ± ${num(ci / 1e6, 2)}M` + T(" ADA/yr", " ADA/年");
   h("div", {}, box, T("Net benefit · Medium response", "純便益 · 中程度の反応"));
   h("strong", {}, box, score(r.score, r.ci));
+  if (r.lock) {
+    h("div", {}, box, T("This assumes the lock on pay holds. Nobody has tested that.", "報酬ロックが機能する前提の値です。実際に機能するかは検証されていません。"));
+    r.lock.by.forEach((v, i) => h("div", {}, box, pretty(LOCK_CASES[i]) + " · " + score(v, r.lock.half[i])));
+  }
   const custom = state.rank.pos.some(Boolean);
   h("div", {}, box, T(`Rank ${r.rank} of ${DES.length}`, `${DES.length}件中${r.rank}位`)
     + (custom ? T(" (custom weights)", "（カスタム重み）") : "")
@@ -1136,7 +1161,7 @@ function detail() {
     section(host, s.fee && !s.budget ? T("Fee comparison", "手数料水準ごとの比較") : T("Budget comparison", "予算規模ごとの比較"));
     smallTable(host, [T("Funding", "財源"), T("Net benefit", "純便益"), T("Rank", "順位")], same.map((q) => {
       const x = ranked().by[q.name];
-      return { name: q.name === s.name ? null : q.name, self: q.name === s.name, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
+      return { name: q.name === s.name ? null : q.name, self: q.name === s.name, score: x, cells: [pays(q), `${signed(x.score)} ±${ada(x.ci)}`, String(x.rank)] };
     }), true);
   }
   // what it is built from, and what is built from it
@@ -1150,7 +1175,7 @@ function detail() {
     section(host, T("Related designs", "関連する設計"));
     smallTable(host, [T("Design", "設計"), T("Net benefit", "純便益"), T("Rank", "順位")], [base, ...built].filter(Boolean).map((q) => {
       const x = ranked().by[q.name];
-      return { name: q.name, cells: [`${title(q)}, ${paysShort(q)}`, signed(x.score), String(x.rank)] };
+      return { name: q.name, score: x, cells: [`${title(q)}, ${paysShort(q)}`, signed(x.score), String(x.rank)] };
     }), true);
   }
 
@@ -1159,6 +1184,7 @@ function detail() {
   const moreSpend = h("details", { className: "more", style: "margin-top:20px" }, host);
   h("summary", {}, moreSpend, T("Annual net benefit and spending", "年間純便益と支出の内訳"));
   const netRows = D.meta.scenarios.map((sc, i) => ({ cells: [SCEN[sc], signed(r.by[i]) + (sc === NET.score_scenario ? ` ±${ada(r.ci)}` : "")] }));
+  r.lock?.by.forEach((v, i) => netRows.push({ cells: [SCEN[NET.score_scenario] + T(", ", "・") + LOCK_CASES[i], `${signed(v)} ±${ada(r.lock.half[i])}`] }));
   if (r.short !== null) netRows.push({ cells: [T(`First ${MONTHS(D.meta.short_epochs)} months (medium)`, `最初の${MONTHS(D.meta.short_epochs)}か月（中程度の反応）`), `${signed(r.short)} ±${ada(r.shortCi)}`] });
   smallTable(moreSpend, [T("Scenario", "シナリオ"), T("Net benefit (ADA/yr)", "純便益（ADA/年）")], netRows);
   h("p", { className: "small", style: "margin:10px 0 6px" }, moreSpend, T(

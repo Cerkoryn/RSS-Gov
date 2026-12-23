@@ -140,6 +140,22 @@ def outreach_inputs(study, runs):
     return out
 
 
+def lock_inputs(study, runs=None):
+    """The same for each design that locks pay, with a lock that leaks: a row for each of
+    `ranking.lock_cases`. The score takes the lock to hold, so it is never shown without these.
+    They are compared with unpaid in the score's own runs, where nothing could leak."""
+    if runs is None:
+        runs, _ = experiment.stored(study)
+    cases = list(study.lock_cases)
+    unpaid = runs[(runs.scheme == BASELINE) & (runs.scenario == study.config["ranking"]["score"])]
+    paid = runs[(runs.scheme != BASELINE) & runs.scenario.isin(cases)]
+    if paid.empty:
+        return {}
+    facts = pd.read_csv(study.results / experiment.STATIC).set_index("scheme")
+    runs = pd.concat([paid, *(unpaid.assign(scenario=case) for case in cases)])
+    return inputs(runs, cases, facts.split_gain, 1 - facts.fee_share)
+
+
 def _weights(design, value, sybil_loss, k=1.0):
     """What one unit of each column is worth: the gains at k times their value, then cost."""
     paid = design.get("treasury", 1.0) + sybil_loss * design["split"]

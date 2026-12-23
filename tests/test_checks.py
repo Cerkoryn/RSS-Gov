@@ -109,6 +109,7 @@ RULES = [
         redistribute_cap=True,
     ),
     dict(alpha=1.0, base_per_vote_ada=40.0),
+    dict(alpha=0.5, pledge_leverage=2.0, lock_above_ada=2e6),
     dict(
         alpha=1.0,
         k_exclude=4,

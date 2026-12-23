@@ -87,6 +87,12 @@ it.
   11 such rules were run again; no central score moved by more than 0.07M ADA. No other
   design's runs, scores or ballots changed, and the calibration is the same.
 
+- **Locked pay** (2026-12-23) adds `lock_above_ada`: a DRep above this size is paid in ADA that is
+  locked as its own pledge until the programme ends. Three ideas use it, above 50M ADA (C26). The
+  score takes the lock to hold, so each is also run with a lock that leaks a quarter and with one
+  that fails (`ranking.lock_cases`), and is never shown without them. No other design's runs,
+  scores or ballots changed, and the calibration is the same.
+
 Unless a round is specified, scores below use this valuation. A few are also given **without the splitting
 loss**: what the score would be if nothing were lost to splitting. They show what a rule buys
 from honest people.
@@ -550,3 +556,28 @@ and pledge reactions together.*
   interval at every budget: not established.
 - Why: the 30 largest hold most of the voting power and are paid nothing by the parent rule. Pay
   makes them vote more, and makes them more attractive to people who move.
+
+**C26. Locking the largest DReps' pay avoids much of what paying them costs in decentralisation, but
+only while the lock holds.** *New (2026-12-23); rests on the reach reaction and on an untested lock.*
+- Evidence (`locked_pay` minus `top_m_equal`, the same equal pay for the 100 largest without the
+  lock; paired, `central`, 100 seeds): +2.69M ± 0.29M at 1M, +3.63M ± 0.37M at 2M and
+  +4.80M ± 0.40M at 5M. It is all decentralisation: +2.29 ± 0.24, +3.00 ± 0.31 and +3.93 ± 0.33
+  DReps, for 0.2 to 0.3 points of participation.
+- If a quarter of the locked pay buys reach all the same, about half of that is left
+  (+1.25M ± 0.28M, +1.89M ± 0.34M, +2.14M ± 0.29M). If all of it does, nothing is left at 1M and 2M
+  (−0.04M ± 0.17M, −0.01M ± 0.18M).
+- Against a leading rule that pays the 30 largest nothing (`locked_three_pots` minus
+  `power_plus_pledge`): level while the lock holds at 1M and 2M (+0.19M ± 0.38M,
+  +0.12M ± 0.34M) and ahead at 5M (+1.03M ± 0.40M). With a quarter leaking it is behind by 1.78M,
+  2.52M and 3.06M, and with a failed lock by 3.43M, 4.52M and 5.21M.
+- It gets there another way: at 2M +2.26 ± 0.10 points of participation and −2.13 ± 0.28 DReps
+  against `power_plus_pledge`.
+- Against base pay for everyone without a lock (`base_pay_first_2m`), `locked_three_pots_2m` is ahead
+  by 0.64M ± 0.31M, but behind by 2.00M ± 0.33M with a quarter leaking.
+- From a proposer fee less rests on the lock: `locked_pay_fee_fee_10k` scores +4.13M ± 0.34M, +3.23M
+  with a quarter leaking and +2.11M with a failed lock. Against `issue_67_fee_10k`, which pays the 30
+  largest a fixed 50 ADA a vote with no lock, that is +0.63M ± 0.35M, −0.27M ± 0.35M and
+  −1.39M ± 0.34M.
+- Not priced: a DRep above the line can split into several below it to be paid in ADA it can spend.
+- Why: `reach` turns pay into delegation, and the largest DReps already hold most of it. Pay they
+  cannot spend still makes them vote. A lock cannot stop them from spending other ADA instead.

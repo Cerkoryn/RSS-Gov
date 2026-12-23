@@ -317,6 +317,7 @@ def test_browser_ranking_matches_python(tmp_path, t):
         )
         for n, d in designs.items()
     }
+    exported["buys"]["lock"] = {k: exported["gamed"][k] for k in ("m", "c")}  # stands in for leaks
     (tmp_path / "in.json").write_text(json.dumps(exported))
     script = (
         f"const R = require({json.dumps(str(website.WEB / 'ranking.js'))});"
@@ -354,3 +355,13 @@ def test_browser_ranking_matches_python(tmp_path, t):
             by, half = ranking.score(designs[row["name"]], VALUE, 1.5)
             assert row["outreach"]["by"] == pytest.approx(by)
             assert row["outreach"]["half"] == pytest.approx(half, abs=1e-6)
+        assert ("lock" in row) == (row["name"] == "buys")
+        if "lock" in row:
+            leaks = {
+                **designs["buys"],
+                "mean": designs["gamed"]["mean"],
+                "cov": designs["gamed"]["cov"],
+            }
+            by, half = ranking.score(leaks, VALUE, 1.5)
+            assert row["lock"]["by"] == pytest.approx(by)
+            assert row["lock"]["half"] == pytest.approx(half, abs=1e-6)

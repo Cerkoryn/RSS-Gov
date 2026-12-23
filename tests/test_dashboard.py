@@ -59,7 +59,7 @@ const RSS = { designs: [s], axes: names.map(name => ({name, short: name, family:
   form: {defaults: {}, fields: []},
   meta: {epochs_per_year:73, epochs:73, short_epochs:36, check_seeds:10, fee_halving:10,
     outsider:100, scenarios:['low','central','high'], scenario_seeds:{low:40,central:100,high:40},
-    channels: [], budgets:[100], fees:[10], L:[1], stress:[
+    channels: [], budgets:[100], fees:[10], L:[1], lock_cases:[0.25,1], stress:[
       {name:'central_whale',base:'central',whale:true,seeds:10},
       {name:'central_whale_split',base:'central',whale:true,seeds:20}]},
 };
@@ -145,6 +145,7 @@ assert($('#rank-list').textContent.includes('Group split gain: 54.0 pp'));
 assert(weakSummary().includes('1 with large losses'));
 assert($('#detail').textContent.includes('40 weak, 100 medium, 40 strong'));
 assert($('#detail').textContent.includes('2.0 expected actions a year'));
+assert(!$('#rank-list').textContent.includes('lock') && !$('#detail').textContent.includes('lock'));
 assert($('#detail').textContent.includes('Harm of 73 ADA per forgone action'));
 assert($('#detail').textContent.includes('100 ± 25 ADA'));
 assert($('#detail').textContent.includes('44.2 pp'));
@@ -169,6 +170,20 @@ assert($('#detail').textContent.includes('higher fees deter more proposals'));
 assert($('#detail').textContent.includes('Lower fees allow more proposals'));
 assert($('#detail').textContent.includes('Passes weak-response check'));
 assert(weakSummary().includes('1 pass'));
+// A design that locks pay never shows its score without the cases where the lock leaks.
+NET.designs.test.lock = {m: [[1,0,0,100],[-1,0,0,100]], c: NET.designs.test.c.slice(0, 2)};
+allCache.key = null; state.view = 'rank'; renderAll(); detail();
+const lock = ranked().by.test.lock;
+assert.equal(lock.by.length, 2);
+const cases = 'if 25% of the lock leaks ' + signed(lock.by[0]) + ', if the lock fails ' + signed(lock.by[1]);
+assert($('#rank-list').textContent.includes('Assumes the pay lock holds: ' + cases));
+assert($('#detail').textContent.includes('This assumes the lock on pay holds'));
+assert($('#detail').textContent.includes('If the lock fails · '));
+smallTable($('#detail'), ['Design', 'Net benefit'], [{cells: ['test', '+1'], score: ranked().by.test}]);
+assert($('#detail').textContent.includes(pretty(cases)));
+$('#outreach-find').value = ''; $('#outreach-set').value = 'all';
+outreachTable();
+assert($('#outreach-table').textContent.includes(pretty(cases)));
 `, ctx);
 """
     script = f"const WEB = {json.dumps(str(website.WEB))};\n" + script

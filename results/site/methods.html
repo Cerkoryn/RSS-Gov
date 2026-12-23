@@ -6,7 +6,7 @@
 <title>How RSS-Gov works</title>
 <meta name="description" content="How RSS-Gov compares reward designs for Cardano governance: the building blocks, data, model, assumptions, validation and how to read the results.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=e7951c3fcd">
-<link rel="stylesheet" href="site.css?v=0ca354fa1f">
+<link rel="stylesheet" href="site.css?v=ebc92895d1">
 </head>
 <body>
 <nav class="site" aria-label="Site">
@@ -282,7 +282,8 @@ in six steps:</p>
 
 <p><em>The legend shows which parts copy unpaid governance history, which part is
 the reward rule under test, and which parts are assumed responses to rewards. With every
-response switched off, a paid run is identical to an unpaid one.</em></p>
+response switched off, a paid run is identical to an unpaid one, except that a proposer fee
+still puts proposals off and <a href="#every-setting-mechanismspy">locked pay</a> still becomes pledge.</em></p>
 <h3 id="how-dreps-behave">How DReps behave<a class="headerlink" href="#how-dreps-behave" title="Permanent link">#</a></h3>
 <p><strong>Without rewards</strong>, everything a DRep does copies its own history:</p>
 <ul>
@@ -821,6 +822,23 @@ bonus. A DRep weighing one more vote counts what its base pay leaves for the res
   What a DRep expects from voting or adding pledge is worked out the same way, with the
   excess shared out again as it would be if that DRep alone changed.</li>
 </ul>
+<p><strong>Locking pay.</strong> With <code>lock_above_ada</code>, a DRep with more voting power than this is paid just as
+much, but in ADA that is locked as its own pledge until the programme ends. The aim is to pay
+the largest DReps without paying for their promotion. After each round the locked ADA joins
+the DRep's pledge and its voting power. The DRep can neither spend it nor take it back. The
+size is counted again every round, so a DRep that grows past the line is paid in locked ADA from
+then on.</p>
+<p>Such pay would go to a time-locked script address that carries the DRep's own stake key. The
+ADA then stays delegated to the DRep, needs no declared account and no ledger change, and
+opens on a set date. A programme would have to check on chain that the stake key still
+delegates to the DRep. Each payment is an ordinary output, not a direct deposit. Few DReps
+are above the line, so the model charges the same delivery cost for all.</p>
+<p>Two things the lock cannot do. It cannot stop a DRep from spending other ADA that it would
+otherwise have kept, which is why the score is never shown without the
+<a href="#what-is-assumed-four-response-channels">cases where the lock leaks</a>. And it cannot stop a DRep
+above the line from splitting into several below it to be paid in spendable ADA. The Sybil test
+counts pay the same whether it is locked or not, so the score does not charge for that. What
+DReps do with the ADA once it opens is not modelled.</p>
 <p>A share of the pot can go to delegators, always through a DRep that is paid and voted.
 Delegators are paid per ADA they delegate: a DRep's delegators always share its part in
 proportion to their ADA. Paying every delegating account the same would pay anyone who
@@ -1213,7 +1231,8 @@ manifest. The 40- and 73-epoch checks overlap. A miss at 713 calls for diagnosis
 and a warning on affected conclusions while preserving the original paths to 746.</p>
 <h3 id="what-is-assumed-four-response-channels">What is assumed: four response channels<a class="headerlink" href="#what-is-assumed-four-response-channels" title="Permanent link">#</a></h3>
 <p>Each trade-off has its own channel, so a result can be traced to the assumption it rests
-on. With every channel at zero, paying changes nothing (the tests check this).</p>
+on. With every channel at zero, paying changes nothing (the tests check this), apart from pay
+that the rule itself locks as pledge.</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -1325,6 +1344,19 @@ responses and changes one assumption:</p>
   (because splitting later would restart the wait). Without a wait, <code>whale_stays</code> has no
   effect.</li>
 </ul>
+<p><strong>If a lock on pay leaks.</strong> A rule can pay large DReps in ADA locked as their pledge
+(<a href="#every-setting-mechanismspy">Locking pay</a>). The score assumes that locked pay buys no reach. It
+also assumes that a locked ADA is worth less to the DRep than a spendable one, by
+<code>pledge_min_return</code> (5% at the central strength), when it weighs voting, registering or adding
+pledge. Nobody has tested either. So a design that locks pay also runs in two more cases
+(<code>ranking.lock_cases</code>), with the <code>central</code> reactions and the same 100 seeds as its score:</p>
+<ul>
+<li><code>lock_leaks</code>: a quarter of the locked pay buys reach all the same (<code>lock_reach</code>), as if the DRep
+  spent that much other ADA in its place;</li>
+<li><code>lock_fails</code>: all of it does. The lock then only adds pledge.</li>
+</ul>
+<p>The site and the report show both beside the score of every such design. Neither changes its
+rank. For any other design both would equal <code>central</code>, so they are not run.</p>
 <p>Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
 collusion, changes in vote <em>direction</em> or quality, and price effects. Every rule also pays
 piecework per vote (weight multiplies by vote rate), and the DRep response rises monotonically
@@ -1355,7 +1387,8 @@ but no <code>pledge_leverage</code>, do not top up to cross the minimum.</p>
    read from, 40 each in <code>low</code> and <code>high</code>, 20 in two of the stress tests (<code>designs.more_seeds</code>)
    and <code>designs.check_seeds</code> (10) in every other scenario, each reaction alone among them. The
    first six months are read from the same runs. No design gets more runs, other seeds or a
-   second look.</li>
+   second look. The extra runs of a design that locks pay (<code>ranking.lock_cases</code>) do not enter its
+   score. They only show what it would score if the lock leaked.</li>
 <li><strong>Same yardstick.</strong> Each axis gets a verdict against unpaid: better, worse, or no
    meaningful difference. Verdicts are computed per scenario, and a verdict counts as
    solid only when it holds in <code>low</code>, <code>central</code> and <code>high</code>.</li>
@@ -1371,7 +1404,7 @@ keeps what the search found.</p>
 (the calibration, the scenarios and assumptions, the programme, the scoring scenario
 that determines the seed schedule and short horizon, the seeds, and the rule's
 settings, but not its name; how a fee puts proposals off counts only for designs with a
-fee). <code>rss-gov run</code> simulates only designs that have no runs under
+fee, and the lock cases only for designs that lock pay). <code>rss-gov run</code> simulates only designs that have no runs under
 their current key and drops designs no longer listed. A proposal costs only its own runs,
 a renamed design keeps its runs, a changed one is run again, and new chain data runs
 everything again. The runs are in git (<code>results/runs.parquet</code>, <code>results/summary.parquet</code>),
@@ -1419,11 +1452,14 @@ so GitHub's runners reuse them.</p>
   shown for context and does not change rank.</p>
 </li>
 <li>
-<p><em>Over six months</em>: the net benefit over the programme's first 36 epochs
+<p><em>If the lock leaks</em>: a design that locks pay is ranked as if the lock held. Its net benefit with
+  a lock that leaks a quarter, and with one that does nothing, stands beside its score wherever
+  that is shown. If those are far lower, the design is only as good as its lock.</p>
+</li>
+<li><em>Over six months</em>: the net benefit over the programme's first 36 epochs
   (<code>ranking.short_epochs</code>) of the same runs, with the <code>central</code> reactions, is reported
   beside the score: what an interim review would see. The two can put designs in
-  different orders (<code>LESSONS.md</code>).</p>
-</li>
+  different orders (<code>LESSONS.md</code>).</li>
 </ul>
 <p>What a gain is worth is a judgement, not a measurement. The starting values give each
 axis's plausible range the same worth as the whole cost range, 25M ADA a year: 1M ADA a
@@ -1553,7 +1589,7 @@ hard cap would rely on.</p>
   </div>
 </main>
 <footer class="site"><div class="inner"></div></footer>
-<script src="data.js?v=8f70569f9b"></script>
+<script src="data.js?v=4fc7e80a16"></script>
 <script>
 if (matchMedia("(max-width: 900px)").matches) document.getElementById("contents").open = false;
 </script>

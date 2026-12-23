@@ -172,6 +172,7 @@ _BALLOT_ADDED = {
         base_max_share=1.0,
         pledge_pot_rate=0.0,
     ),
+    5: {"lock_above_ada": 0.0},
 }
 _BALLOT_NEUTRAL = {k: v for added in _BALLOT_ADDED.values() for k, v in added.items()}
 
@@ -217,6 +218,7 @@ def build(study):
     runs, summary = experiment.stored(study)
     whole, short = scoring.designs(study, runs)
     outreach = scoring.outreach_inputs(study, runs)
+    locks = scoring.lock_inputs(study, runs)
     tests = report.stress(study)
     few = {
         n: experiment.few_seeds(runs, n)
@@ -310,6 +312,8 @@ def build(study):
         if n in outreach:
             pair = outreach[n]
             row["outreach"] = dict(m=pair["mean"], c=spread(pair), n=pair["n"])
+        if n in locks:
+            row["lock"] = dict(m=locks[n]["mean"], c=spread(locks[n]))
         return row
 
     site = config.get("site") or {}
@@ -340,6 +344,8 @@ def build(study):
                     if k.endswith("_only")
                 ],
                 stress=tests,
+                # the share of locked pay that buys reach in each case of `lock` below
+                lock_cases=[case.lock_reach for case in study.lock_cases.values()],
                 validation_passed=study.validation_passed,
                 validation=calibration,
                 outsider=static.largest_account(study.world),

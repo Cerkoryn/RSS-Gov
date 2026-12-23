@@ -275,6 +275,79 @@ def test_pledge_added_is_limited_by_wealth_and_votes_with_the_drep(world, params
     assert free["drep_power"] > poor["drep_power"] > base["drep_power"]
 
 
+ALL = dict(
+    drep_response=1.0,
+    delegator_response=0.5,
+    reinvest_response=0.5,
+    pledge_response=0.5,
+    pledge_min_return=0.05,
+)
+
+
+def test_a_lock_line_above_every_drep_is_the_rule_without_it(world, params):
+    def out(line):
+        scheme = rule("power_plus_pledge", 5e6, lock_above_ada=line)
+        return model.run(world, params, scheme, model.Scenario("s", **ALL), epochs=12, seed=3)
+
+    assert out(1e15) == out(0.0) != out(1.0)
+
+
+def test_locked_pay_becomes_pledge_even_without_a_response(world, params):
+    """The lock is part of the rule, not a reaction: the ADA paid stays delegated to the DRep."""
+    unpaid = run(world, params)
+    paid = run(world, params, "equal", budget=5e6)
+    lock = model.run(
+        world, params, rule("equal", 5e6, lock_above_ada=1.0), model.Scenario(), epochs=12, seed=3
+    )
+    assert paid["backing"] == unpaid["backing"] and lock["backing"] > unpaid["backing"]
+    assert lock["spent_ada"] == pytest.approx(5e6)
+    # on average half of it is out over the run, and three quarters over the second half
+    assert 0.6 * 5e6 < lock["drep_power"] - unpaid["drep_power"] < 0.9 * 5e6
+
+
+def test_locked_pay_buys_only_the_reach_that_leaks(world, params):
+    def out(leak=0.0, reach=0.5, line=1.0):
+        scheme = rule("proportional", 5e6, lock_above_ada=line)
+        scenario = model.Scenario("s", reinvest_response=reach, lock_reach=leak)
+        return [
+            model.run(world, params, scheme, scenario, epochs=12, seed=s)["effective_n"]
+            for s in range(6)
+        ]
+
+    assert out() == out(reach=0.0)  # nothing leaks: as if pay bought no reach at all
+    assert np.mean(out()) > np.mean(out(leak=0.25)) > np.mean(out(leak=1.0))
+    assert out(line=0.0) == out(leak=1.0, line=0.0)  # nothing locked: a leak means nothing
+
+
+def test_a_locked_ada_is_worth_less_to_a_drep_by_the_return_it_wants(world, params):
+    def ballots(line, hurdle):
+        scheme = rule("equal", 5e6, lock_above_ada=line)
+        scenario = model.Scenario("s", drep_response=1.0, pledge_min_return=hurdle)
+        return sum(
+            model.run(world, params, scheme, scenario, epochs=12, seed=s)["ballots"]
+            for s in range(4)
+        )
+
+    assert ballots(0.0, 0.9) == ballots(0.0, 0.0)
+    assert ballots(1.0, 0.9) < ballots(1.0, 0.0)
+
+
+def test_locked_pay_is_not_taken_back(world, params, monkeypatch):
+    """A DRep may take back pledge it added itself. With none added there is nothing to take."""
+    asked = []
+    gain = mechanisms.pledge_gain
+
+    def spy(scheme, rnd, pot, step):
+        asked.append(step.min())
+        return gain(scheme, rnd, pot, step)
+
+    monkeypatch.setattr(mechanisms, "pledge_gain", spy)
+    scheme = rule("power_plus_pledge", 5e6, lock_above_ada=1.0)
+    scenario = model.Scenario("s", pledge_response=0.5, pledge_min_return=1e9)
+    model.run(world, params, scheme, scenario, epochs=12, seed=3)
+    assert asked and min(asked) == 0.0
+
+
 def test_no_confidence_ada_backs_a_motion_of_no_confidence_and_nothing_else(world, params):
     """As in the ledger: always-no-confidence counts as yes there, and as no on the rest."""
     special = world.acct_target == model.NO_CONFIDENCE

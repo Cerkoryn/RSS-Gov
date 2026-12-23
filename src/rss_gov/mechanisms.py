@@ -5,6 +5,7 @@ is always proportional to the share of recently closed actions it voted on. A `S
 a point in one parametric family that covers proportional, equal, power-law, capped,
 exclude-K/pay-N (middle-out, with or without roll-down), top-m and threshold-share,
 fixed pay per vote, base pay before the rest, equal-plus-power and power-plus-pledge blends,
+pay locked as pledge above a size,
 activity-gated, rationale-bonus,
 delegator-count, pledge-weighted and delegator-sharing designs; designs.py builds the
 designs that are ranked from it and says each in words. Amounts are ADA (floats); a
@@ -93,6 +94,10 @@ class Scheme:
     # least it held at any of them (0: from the next round). ADA taken out stops counting at
     # once; ADA added waits N epochs. Pledge in place when the programme starts counts.
     pledge_hold_epochs: int = 0
+    # A DRep with more voting power than this is paid in locked ADA (0 = off): its award becomes
+    # pledge, delegated to itself, that it cannot spend or move until the programme ends. The
+    # split of the money is the same.
+    lock_above_ada: float = 0.0
 
     def __post_init__(self):
         if self.delegator_mode not in {"passthrough", "flat", "per_drep"}:
@@ -164,6 +169,7 @@ class Scheme:
             self.pledge_rate,
             self.pledge_pot_rate,
             self.base_per_vote_ada,
+            self.lock_above_ada,
         )
         if min(*amounts, self.per_vote_ada) < 0:
             raise ValueError("amounts must be non-negative")
@@ -219,6 +225,11 @@ class Scheme:
             notes.append(
                 "Pledge counts once held for a time: each declared account's balance and "
                 "delegation at every epoch boundary, which the chain keeps."
+            )
+        if self.lock_above_ada > 0:
+            notes.append(
+                "Locked pay goes to a time-locked script address that carries the DRep's own stake "
+                "key. The DRep can still spend other ADA it would have kept."
             )
         if self.hard_cap:
             notes.append(
@@ -289,6 +300,11 @@ def _refit(s, parts, pot, paid):
     scale = pot / np.maximum(paid, 1e-300)
     others = [(fraction * scale, w) for fraction, w in parts[:-1]]
     return [*others, (np.maximum(1 - sum(f for f, _ in others), 0.0), parts[-1][1])]
+
+
+def locked(s, power):
+    """Which DReps, by voting power, are paid in locked ADA."""
+    return power > (s.lock_above_ada or math.inf)
 
 
 def counted_power(s, r):

@@ -310,6 +310,11 @@ def sentence(s, period="a year"):
         )
     if s.pledge_wait:
         out.append(f"Pledge counts once held for {s.pledge_hold_epochs} epochs.")
+    if s.lock_above_ada:
+        out.append(
+            f"A DRep with more than {_ada(s.lock_above_ada)} of voting power gets its pay locked as "
+            "its own pledge until the programme ends."
+        )
     if s.hard_cap:
         out.append(f"Voting power itself is capped at {_times(s.pledge_leverage)}pledge.")
     return " ".join(out)

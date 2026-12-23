@@ -102,7 +102,8 @@ in six steps:
 
 *The legend shows which parts copy unpaid governance history, which part is
 the reward rule under test, and which parts are assumed responses to rewards. With every
-response switched off, a paid run is identical to an unpaid one.*
+response switched off, a paid run is identical to an unpaid one, except that a proposer fee
+still puts proposals off and [locked pay](#every-setting-mechanismspy) still becomes pledge.*
 
 ### How DReps behave
 
@@ -566,6 +567,26 @@ Two settings stop the pot being spent in full; the unspent ADA is never paid:
   What a DRep expects from voting or adding pledge is worked out the same way, with the
   excess shared out again as it would be if that DRep alone changed.
 
+**Locking pay.** With `lock_above_ada`, a DRep with more voting power than this is paid just as
+much, but in ADA that is locked as its own pledge until the programme ends. The aim is to pay
+the largest DReps without paying for their promotion. After each round the locked ADA joins
+the DRep's pledge and its voting power. The DRep can neither spend it nor take it back. The
+size is counted again every round, so a DRep that grows past the line is paid in locked ADA from
+then on.
+
+Such pay would go to a time-locked script address that carries the DRep's own stake key. The
+ADA then stays delegated to the DRep, needs no declared account and no ledger change, and
+opens on a set date. A programme would have to check on chain that the stake key still
+delegates to the DRep. Each payment is an ordinary output, not a direct deposit. Few DReps
+are above the line, so the model charges the same delivery cost for all.
+
+Two things the lock cannot do. It cannot stop a DRep from spending other ADA that it would
+otherwise have kept, which is why the score is never shown without the
+[cases where the lock leaks](#what-is-assumed-four-response-channels). And it cannot stop a DRep
+above the line from splitting into several below it to be paid in spendable ADA. The Sybil test
+counts pay the same whether it is locked or not, so the score does not charge for that. What
+DReps do with the ADA once it opens is not modelled.
+
 A share of the pot can go to delegators, always through a DRep that is paid and voted.
 Delegators are paid per ADA they delegate: a DRep's delegators always share its part in
 proportion to their ADA. Paying every delegating account the same would pay anyone who
@@ -905,7 +926,8 @@ and a warning on affected conclusions while preserving the original paths to 746
 ### What is assumed: four response channels
 
 Each trade-off has its own channel, so a result can be traced to the assumption it rests
-on. With every channel at zero, paying changes nothing (the tests check this).
+on. With every channel at zero, paying changes nothing (the tests check this), apart from pay
+that the rule itself locks as pledge.
 
 | Channel | What it does | Trade-off it drives |
 |---|---|---|
@@ -998,6 +1020,20 @@ responses and changes one assumption:
   (because splitting later would restart the wait). Without a wait, `whale_stays` has no
   effect.
 
+**If a lock on pay leaks.** A rule can pay large DReps in ADA locked as their pledge
+([Locking pay](#every-setting-mechanismspy)). The score assumes that locked pay buys no reach. It
+also assumes that a locked ADA is worth less to the DRep than a spendable one, by
+`pledge_min_return` (5% at the central strength), when it weighs voting, registering or adding
+pledge. Nobody has tested either. So a design that locks pay also runs in two more cases
+(`ranking.lock_cases`), with the `central` reactions and the same 100 seeds as its score:
+
+- `lock_leaks`: a quarter of the locked pay buys reach all the same (`lock_reach`), as if the DRep
+  spent that much other ADA in its place;
+- `lock_fails`: all of it does. The lock then only adds pledge.
+
+The site and the report show both beside the score of every such design. Neither changes its
+rank. For any other design both would equal `central`, so they are not run.
+
 Not modelled: delegators leaving a DRep whose voting power is capped, vote buying,
 collusion, changes in vote *direction* or quality, and price effects. Every rule also pays
 piecework per vote (weight multiplies by vote rate), and the DRep response rises monotonically
@@ -1030,7 +1066,8 @@ but no `pledge_leverage`, do not top up to cross the minimum.
    read from, 40 each in `low` and `high`, 20 in two of the stress tests (`designs.more_seeds`)
    and `designs.check_seeds` (10) in every other scenario, each reaction alone among them. The
    first six months are read from the same runs. No design gets more runs, other seeds or a
-   second look.
+   second look. The extra runs of a design that locks pay (`ranking.lock_cases`) do not enter its
+   score. They only show what it would score if the lock leaked.
 5. **Same yardstick.** Each axis gets a verdict against unpaid: better, worse, or no
    meaningful difference. Verdicts are computed per scenario, and a verdict counts as
    solid only when it holds in `low`, `central` and `high`.
@@ -1048,7 +1085,7 @@ keeps what the search found.
 (the calibration, the scenarios and assumptions, the programme, the scoring scenario
 that determines the seed schedule and short horizon, the seeds, and the rule's
 settings, but not its name; how a fee puts proposals off counts only for designs with a
-fee). `rss-gov run` simulates only designs that have no runs under
+fee, and the lock cases only for designs that lock pay). `rss-gov run` simulates only designs that have no runs under
 their current key and drops designs no longer listed. A proposal costs only its own runs,
 a renamed design keeps its runs, a changed one is run again, and new chain data runs
 everything again. The runs are in git (`results/runs.parquet`, `results/summary.parquet`),
@@ -1096,6 +1133,9 @@ Only one design can be tried at a time, so designs are put in order by one score
   the newcomer's self-delegated ADA adds pledge backing). Like the weak-response check, it is
   shown for context and does not change rank.
 
+- *If the lock leaks*: a design that locks pay is ranked as if the lock held. Its net benefit with
+  a lock that leaks a quarter, and with one that does nothing, stands beside its score wherever
+  that is shown. If those are far lower, the design is only as good as its lock.
 - *Over six months*: the net benefit over the programme's first 36 epochs
   (`ranking.short_epochs`) of the same runs, with the `central` reactions, is reported
   beside the score: what an interim review would see. The two can put designs in

@@ -405,11 +405,25 @@ def test_base_pay_comes_first_and_the_rest_of_the_rule_splits_what_is_left():
         (dict(base_per_vote_ada=10, per_vote_ada=5, alpha=0), "per_vote_ada 0"),
         (dict(base_per_vote_ada=10, base_max_share=0), "base_max_share"),
         (dict(fee_tops_up=True), "proposer fee"),
+        (dict(lock_above_ada=-1), "non-negative"),
     ],
 )
 def test_the_newer_blocks_refuse_rules_they_mean_nothing_in(rule, message):
     with pytest.raises(ValueError, match=message):
         m.Scheme(**rule)
+
+
+def test_locked_pay_changes_who_is_paid_in_locked_ada_and_not_how_much():
+    power = np.array([10.0, 50.0, 51.0])
+    assert m.locked(m.Scheme(lock_above_ada=50), power).tolist() == [False, False, True]
+    assert not m.locked(m.Scheme(), power).any()
+    plain, lock = rule("top_m_equal", 1e6), rule("locked_pay", 1e6)
+    assert m.replace(lock, name=plain.name, lock_above_ada=0.0) == plain
+    r = make_round()
+    for a, b in zip(m.allocate(plain, r, 100.0), m.allocate(lock, r, 100.0)):
+        assert a.tolist() == b.tolist()
+    needs = lock.feasibility()
+    assert needs["pilot_testable"] and "time-locked" in needs["notes"][0]
 
 
 def test_top_weight_pays_the_largest_a_fraction_instead_of_nothing():

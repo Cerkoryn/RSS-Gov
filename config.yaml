@@ -187,6 +187,13 @@ ranking:
   short_epochs: 36         # six months: the same runs, read after their first half
   score: central
   floor: {scenario: low, cost_share: 0.5}
+  # The score takes a lock on pay (`lock_above_ada`) to hold: locked pay buys no reach. Nobody
+  # has tested that, and a DRep can spend other ADA it would have kept. So a design that locks
+  # pay is also run with the score's reactions and seeds where this share of locked pay buys
+  # reach all the same, and its score is never shown without these.
+  lock_cases:
+    lock_leaks: {lock_reach: 0.25}
+    lock_fails: {lock_reach: 1}
 
 # What is ranked (designs.py). A design is a rule and a budget: every rule runs at every
 # budget below, so no idea is judged at a budget that suits another, and every design gets
@@ -295,6 +302,14 @@ designs:
        sources: [cip1117, fee], base: by_pledge_skip30, rule: {fee_ada: true}}
     - {name: proposer_fee_delegators, idea: Pay DReps and delegators from a fee on each governance action (hard fork),
        sources: [cip1117, fee], base: by_pledge_skip30_d80_not70, rule: {fee_ada: true}}
+    # Pay everyone, but lock the pay of the largest as their own pledge.
+    - {name: locked_pay, idea: "Equal pay for the largest 100, locked as pledge above 50M ADA",
+       sources: [own], rule: {alpha: 0, n_pay: 100, lock_above_ada: 50000000}}
+    - {name: locked_pay_fee, idea: "Equal pay for the largest 100 from a proposer fee, locked above 50M ADA (hard fork)",
+       sources: [own], rule: {alpha: 0, n_pay: 100, lock_above_ada: 50000000, fee_ada: true}}
+    - {name: locked_three_pots, idea: "Largest 100 paid equally, by power and by pledge, locked above 50M ADA",
+       sources: [own], rule: {alpha: 1, n_pay: 100, equal_share: 0.33, power_share: 0.33,
+                              pledge_leverage: true, lock_above_ada: 50000000}}
 
 # Where ideas come from, cited on the site: a title and a link.
 sources:

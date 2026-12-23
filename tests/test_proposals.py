@@ -247,6 +247,14 @@ def test_a_stored_rule_without_a_fee_keeps_its_ballot_id(tmp_path):
     assert first.scheme.fee_ada is False  # as stored: the ID hashes false, not 0.0
 
 
+def test_a_lock_on_pay_makes_it_another_rule_even_where_pledge_is_not_read(tmp_path):
+    config = {**yaml.safe_load(CONFIG.read_text()), "results": str(tmp_path)}
+    s, _ = proposals.accept(config, dict(name="locked", alpha=1, lock_above_ada=30_000_000))
+    assert proposals.normalized(s).lock_above_ada == 3e7 and not s.reads_pledge
+    with pytest.raises(ValueError, match="already listed as locked_pay"):
+        proposals.accept(config, dict(name="copy", alpha=0, n_pay=100, lock_above_ada=50_000_000))
+
+
 def test_base_pay_settings_mean_nothing_without_base_pay():
     s = mechanisms.scheme(base_n_pay=100, base_max_share=0.25)
     assert proposals.normalized(s) == proposals.normalized(mechanisms.Scheme())

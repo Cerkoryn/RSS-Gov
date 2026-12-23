@@ -393,6 +393,8 @@ button.rank-row:hover { background: var(--wash); }
 .rank-row .nm .t { font-weight: 560; font-size: 14px; }
 .rank-row .nm .m { font-size: 11.5px; color: var(--muted); }
 .rank-row .capture-context { font-size: 10.5px; color: var(--ink-2); line-height: 1.5; }
+.lock-note { font-size: 11.5px; font-weight: 400; color: var(--ink-2); line-height: 1.5; white-space: normal; }
+td.num .lock-note { max-width: 190px; margin-left: auto; }
 .rank-row .tag.warning-below { color: var(--bad-text); }
 .rank-row .tag.warning-overlap { border: 1px dashed var(--ink-2); }
 .rank-row .nm .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }

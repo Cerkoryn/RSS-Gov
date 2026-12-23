@@ -13,7 +13,7 @@ from rss_gov import mechanisms, ranking, website
 from tests.conftest import make_params
 
 CONFIG = Path(__file__).parents[1] / "config.yaml"
-IDEAS = ("proportional", "capped", "skipped_paid_quarter", "proposer_fee")
+IDEAS = ("proportional", "capped", "skipped_paid_quarter", "proposer_fee", "locked_pay")
 PROPOSAL = dict(name="Flat test", alpha=0.0, k_exclude=3, author="tester", hypothesis="why")
 
 
@@ -33,6 +33,7 @@ def study(pull, monkeypatch):
     d["more_seeds"] = dict(low=2, high=2, central_abstainers_stay=2, central_size_pull=2)
     d["grid"].update(split=["equal", "pledge"], skip=[0, 30], next={}, delegators=[0, 0.8])
     d["ideas"] = [i for i in d["ideas"] if i["name"] in IDEAS]
+    d["ideas"][-1]["rule"]["lock_above_ada"] = 2_000_000  # the synthetic DReps hold 1M to 6M
     data = dataset.load(pull)
     params = make_params()
     world = calibrate.build_world(data, data.tip_epoch, params)
@@ -69,14 +70,20 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     tied = {d.name for d in listed if d.scheme.pledge_leverage == 1 and d.kind == "grid"}
     assert tied and {n.replace("_L2", "") for n in twins} == tied
     assert set(summary.scheme) == names | {experiment.BASELINE}
-    seeds = dict((name, len(s)) for name, s in experiment.plan(study))
+    seeds = dict((name, len(s)) for name, s in experiment.plan(study, locks=True))
     for (name, scenario), group in summary.groupby(["scheme", "scenario"]):
         assert group.seeds.iloc[0] == seeds[scenario], (name, scenario)
-    assert summary.groupby("scheme").scenario.nunique().eq(len(study.scenarios)).all()
+    # a design that locks pay also runs in the cases where the lock leaks; paying nothing does not
+    count = summary.groupby("scheme").scenario.nunique()
+    locks = count.index.str.startswith("locked_pay")
+    assert locks.sum() == 2 and len(study.lock_cases) == 2
+    assert count[~locks].eq(len(study.scenarios)).all()
+    assert count[locks].eq(len(study.scenarios) + 2).all()
     # per seed: the ranked reactions, and the first months of the score's runs
     assert set(runs.scenario) == {
         *study.ranking_scenarios,
         *experiment.PAIRED_STRESS,
+        *study.lock_cases,
         experiment.SHORT,
     }
     kept = runs.groupby(["scheme", "scenario"]).seed.nunique().unstack()
@@ -90,6 +97,13 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert {d["name"] for d in data["designs"]} == names
     assert set(data["ranking"]["designs"]) == names
     assert {a["name"] for a in data["axes"] if a["exact"]} == {"split_gain"}
+    assert data["meta"]["lock_cases"] == [0.25, 1]
+    leaks = {n: d["lock"] for n, d in data["ranking"]["designs"].items() if "lock" in d}
+    assert set(leaks) == {"locked_pay_1m", "locked_pay_5m"}
+    for name, lock in leaks.items():  # paired with unpaid in the score's own runs
+        own = runs[(runs.scheme == name) & (runs.scenario == "lock_fails")].set_index("seed").tau67
+        base = runs[(runs.scheme == "unpaid") & (runs.scenario == "central")].set_index("seed")
+        assert lock["m"][1][1] == pytest.approx((own - base.tau67).mean(), abs=1e-5)
     assert data["meta"]["method_version"] == study.config["method_version"]
     kinds = {d["kind"] for d in data["designs"]}
     assert kinds == {"grid", "idea"}
@@ -122,6 +136,13 @@ def test_every_design_gets_the_same_runs_and_reaches_the_site_and_report(study):
     assert 'src="frontier.js?v=' in (folder / "index.html").read_text()
     text = report.write(study).read_text()
     assert "## Ranking by net benefit" in text and "## Every idea at every budget" in text
+    ranking_part, lock_part = text.split("## Ranking by net benefit")[1].split(
+        "## Designs that lock pay"
+    )
+    for part in (ranking_part, lock_part):
+        for line in [x for x in part.split("\n## ")[0].splitlines() if "`locked_pay_" in x]:
+            assert part is lock_part or ("25% leaks" in line and "lock fails" in line)
+    assert "| lock holds (the score) | 25% leaks | lock fails |" in lock_part
 
     # the report's tables by scenario use the ranking's own score, including the split penalty on fee payouts
     runs = runs.fillna(0.3)  # six epochs may close no action
@@ -156,6 +177,10 @@ def test_only_new_or_changed_designs_are_simulated_again(study):
     # changed: run again, at each budget; the others are kept
     ideas[1] = dict(ideas[1], rule=dict(ideas[1]["rule"], cap_ada=10_000_000))
     _, summary, said = _run(study)
+    assert said[0].endswith(" 2 to simulate")
+    # another case of a leaking lock: only the designs that lock pay are run again
+    study.config["ranking"]["lock_cases"]["lock_leaks"]["lock_reach"] = 0.5
+    _, _, said = _run(study)
     assert said[0].endswith(" 2 to simulate")
     # gone from the list: gone from the files
     del ideas[1]

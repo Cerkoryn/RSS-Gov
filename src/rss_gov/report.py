@@ -372,6 +372,53 @@ def _capture_rise(study, runs, summary, schemes):
     return out
 
 
+def _lock_names(study):
+    reach = [case.lock_reach for case in study.lock_cases.values()]
+    return [f"{x:.0%} leaks" if x < 1 else "lock fails" for x in reach]
+
+
+def _lock_cases(study, runs):
+    """{design: what it scores if its lock on pay leaks, in words} for the designs that lock pay.
+    Their score takes the lock to hold, so these stand beside it wherever it is shown."""
+    if runs is None or runs.empty:
+        return {}
+    value, loss = ranking.values(study.config)
+    out = {}
+    for design, inputs in ranking.lock_inputs(study, runs).items():
+        by = zip(_lock_names(study), ranking.score(inputs, value, loss)[0])
+        out[design] = "; ".join(f"{name} {_money(v)}" for name, v in by)
+    return out
+
+
+def _locks(study, runs, table):
+    """Every design that locks pay, with the lock holding, leaking and failing."""
+    if runs.empty or not (locks := ranking.lock_inputs(study, runs)):
+        return []
+    value, loss = ranking.values(study.config)
+    rows = []
+    for i, r in enumerate(table.itertuples(), 1):
+        if r.scheme not in locks:
+            continue
+        by, half = ranking.score(locks[r.scheme], value, loss)
+        cells = [(r.score, r.ci), *zip(by, half)]
+        names = ["lock holds (the score)", *_lock_names(study)]
+        shown = {n: f"{_money(v)} ± {h / 1e6:.1f}M" for n, (v, h) in zip(names, cells)}
+        rows.append({"rank": i, "design": f"`{r.scheme}`", **shown})
+    return [
+        "## Designs that lock pay",
+        "",
+        "These designs pay DReps above a size in ADA locked as their own pledge until the "
+        "programme ends (`lock_above_ada`). The score assumes that locked pay attracts no "
+        "delegators. No one has tested this, and a DRep could spend other ADA instead. So "
+        "each design is also run on the same seeds with part of the locked pay, or all of it, "
+        "attracting delegators as spendable pay does. A design that is only good while the lock "
+        "holds is only as sure as the lock. The other tables of leaders take the lock to hold.",
+        "",
+        _table(pd.DataFrame(rows)),
+        "",
+    ]
+
+
 def _ranking(study, table, info, runs=None, summary=None):
     """Every design ranked by net benefit over the programme at the values in config.yaml."""
     scenarios = study.ranking_scenarios
@@ -381,12 +428,16 @@ def _ranking(study, table, info, runs=None, summary=None):
     worth = study.config["ranking"]["value"]
     rows = pd.concat([table.head(TOP), table[table.scheme == BASELINE]]).drop_duplicates("scheme")
     capture = _capture_rise(study, runs, summary, [n for n in rows.scheme if n != BASELINE])
+    locks = _lock_cases(study, runs)
     shown = pd.DataFrame(
         {
             "rank": rows.index + 1,
             "design": ["paying nothing" if n == BASELINE else f"`{n}`" for n in rows.scheme],
             "idea": [info[n].idea if n in info else "" for n in rows.scheme],
-            f"`{score}`": [f"{_money(v)} ± {h / 1e6:.1f}M" for v, h in zip(rows.score, rows.ci)],
+            f"`{score}`": [
+                f"{_money(v)} ± {h / 1e6:.1f}M" + (f" ({locks[n]})" if n in locks else "")
+                for n, v, h in zip(rows.scheme, rows.score, rows.ci)
+            ],
             **{f"`{s}`": [_money(v) for v in rows[s]] for s in scenarios if s != score},
             "big loss if weak": rows.floor_state.map(
                 {"below": "yes", "overlap": "uncertain", "above": "no"}
@@ -472,6 +523,7 @@ def _outreach(study, runs, official, info):
     ordered = [sorted(scores, key=lambda n: (-scores[n]["mean"][i], n)) for i in (0, 1)]
     ranks = [{name: i + 1 for i, name in enumerate(names)} for names in ordered]
     union = list(dict.fromkeys([*ordered[0][:10], *ordered[1][:10]]))
+    locks = _lock_cases(study, runs)
     paid = official[official.scheme != BASELINE].reset_index(drop=True)
     default_rank = {name: i + 1 for i, name in enumerate(paid.scheme)}
     default = paid.set_index("scheme")
@@ -500,6 +552,7 @@ def _outreach(study, runs, official, info):
                 "official central score": interval(
                     default.loc[name, "score"], default.loc[name, "ci"]
                 )
+                + (f" ({locks[name]})" if name in locks else "")
                 if name in default.index
                 else "",
             }
@@ -533,10 +586,14 @@ def _outreach(study, runs, official, info):
     ]
 
 
-def _budgets(study, table, info):
+def _budgets(study, table, info, runs):
     """Each idea, each proposal and the leading grid rules at every budget."""
     rank = {n: i + 1 for i, n in enumerate(table.scheme)}
-    score = table.set_index("scheme").score
+    locks = _lock_cases(study, runs)
+    score = {
+        n: _money(v) + (f" ({locks[n]})" if n in locks else "")
+        for n, v in zip(table.scheme, table.score)
+    }
     rules = {}
     for d in info.values():
         rules.setdefault(d.rule, []).append(d)
@@ -557,13 +614,11 @@ def _budgets(study, table, info):
     )
     for b in budgets:
         tag = listing.budget_tag(b)
-        out[f"{tag.upper()} a year"] = [
-            _money(score[f"{r}_{tag}"]) if f"{r}_{tag}" in score else "" for r in shown
-        ]
+        out[f"{tag.upper()} a year"] = [score.get(f"{r}_{tag}", "") for r in shown]
     out["proposer fee, per action"] = [
         " · ".join(
             (f"{listing.budget_tag(b).upper()} + " if (b := d.scheme.budget_ada) else "")
-            + f"{listing.budget_tag(d.scheme.fee_ada).upper()} {_money(score[d.name])}"
+            + f"{listing.budget_tag(d.scheme.fee_ada).upper()} {score[d.name]}"
             for d in sorted(rules[r], key=lambda d: (d.scheme.fee_ada, d.scheme.budget_ada))
             if d.scheme.fee_ada and d.name in score
         )
@@ -945,8 +1000,9 @@ def write(study):
         few = experiment.few_seeds(runs, int(study.config["designs"]["check_seeds"]))
         leaders = [n for n in table.scheme if n != BASELINE][:LEADERS]
         text += _ranking(study, table, info, runs, summary)
+        text += _locks(study, runs, table)
         text += _outreach(study, runs, table, info)
-        text += _budgets(study, table, info)
+        text += _budgets(study, table, info, runs)
         text += _rests(study, summary, few, leaders)
         text += _stress(study, summary, runs, leaders)
         text += _paired_stress(study, runs, leaders)

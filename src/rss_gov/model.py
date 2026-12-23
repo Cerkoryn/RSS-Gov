@@ -123,6 +123,9 @@ class Scenario:
     size_pull: float | None = None
     # Disable only the direct reduction in stopping for paid DReps.
     direct_retention: bool = True
+    # Pay that a rule locks as pledge (lock_above_ada) cannot be spent on reach, unless the DRep
+    # spends other ADA in its place: the share of locked pay that buys reach all the same.
+    lock_reach: float = 0.0
 
 
 @dataclass
@@ -255,6 +258,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         )
         holdings = np.maximum(holdings, scenario.untraced_wealth_share * start)
     added = np.zeros(D)  # pledge added during the programme; it votes with the DRep
+    locked = np.zeros(D)  # the part of it that is locked pay, which cannot be taken back
     lapsed = np.zeros(D, bool)  # stopped voting for good
     # With a holding period, the pledge of each slot at the last `hold` rounds: pledge in
     # place at the start counts as held (the chain shows how long it was there); a DRep
@@ -318,7 +322,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             gone = live[np.argmin(gap)]
             registered[gone] = False
             target[target == gone] = NONE
-            delegated[gone] = added[gone] = 0.0
+            delegated[gone] = added[gone] = locked[gone] = 0.0
             exit_i += 1
         live = np.flatnonzero(registered)
 
@@ -358,6 +362,12 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         if len(mine):
             whale_paid += (award[-len(mine) :] + yields[-len(mine) :] * added[mine]).sum()
         drep_total[live] += award
+        # Pay above the lock line joins the DRep's pledge once this round is over. A locked ADA is
+        # worth less to it by the yearly return it wants on ADA it cannot use. (The wealthy
+        # newcomer sets its pledge anew each epoch, so its locked pay is not added to it.)
+        in_lock = mechanisms.locked(scheme, rnd.power)
+        lock = award * (in_lock & (live < D - whale))
+        worth = 1 - scenario.pledge_min_return * in_lock
         if scheme.delegator_share > 0:  # otherwise every yield is zero
             held = target >= 0
             yield_by_slot = np.zeros(D)
@@ -381,7 +391,8 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         ahead = replace(rnd, pledge=pledge[live]) if hold else rnd
         after_wait = max(left - hold, 0) / left if left > 0 else 0.0
         if seen > 0 and scenario.reinvest_response > 0:
-            reach[live] = np.power(1 + award / upkeep, scenario.reinvest_response)
+            spent_on_reach = award * np.where(in_lock, scenario.lock_reach, 1.0)
+            reach[live] = np.power(1 + spent_on_reach / upkeep, scenario.reinvest_response)
         if seen > 0 and scheme.pledge_leverage > 0 and top_up > 0:
             # DReps whose voting power is capped by their pledge add some of what is
             # missing. Under a pledge soft cap, only what counts for rewards is missing, and a
@@ -394,7 +405,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             if scenario.pledge_wealth_multiple > 0:
                 room = scenario.pledge_wealth_multiple * holdings[live] - pledge[live]
                 step = np.minimum(step, np.maximum(room, 0))
-            gain = mechanisms.pledge_gain(scheme, ahead, seen, step) * EPOCHS_PER_YEAR
+            gain = mechanisms.pledge_gain(scheme, ahead, seen, step) * worth * EPOCHS_PER_YEAR
             if hold:
                 gain = gain * after_wait
             pays = (gain > 0) & (gain >= scenario.pledge_min_return * step)
@@ -402,13 +413,17 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             if not scheme.hard_cap:
                 # A DRep that adds nothing takes back some of what it added, at the same
                 # pace, while that part earns less than the minimum return on it.
-                out = top_up * added[live] * (step == 0) * (live < D - whale)
+                free = added[live] - locked[live]
+                out = top_up * free * (step == 0) * (live < D - whale)
                 if out.any():
                     loss = -mechanisms.pledge_gain(scheme, ahead, seen, -out) * EPOCHS_PER_YEAR
+                    loss = loss * worth
                     step = step - out * (loss < scenario.pledge_min_return * out)
             pledge[live] += step
             added[live] += step
             delegated[live] += step
+        for ada in (pledge, added, locked, delegated):
+            ada[live] += lock
         if whale and seen > 0:
             # The wealthy newcomer re-weighs how much of its ADA to self-delegate, and now
             # and then over how many DReps to split it. Its DReps keep their delegators.
@@ -468,7 +483,7 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             delegated[ws] += each - added[ws]
             pledge[ws] = added[ws] = each  # they take part in the round from the next epoch
         if seen > 0 and scenario.drep_response > 0:
-            value = mechanisms.vote_value(scheme, rnd, seen)
+            value = mechanisms.vote_value(scheme, rnd, seen) * worth
             shift[live] = scenario.drep_response * np.log1p(value / params.vote_cost_ada)
             if scheme.rationale_bonus > 0:
                 extra = value * scheme.rationale_bonus / (1 + scheme.rationale_bonus)
@@ -483,6 +498,9 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
             if hold:  # its own ADA counts only after the wait
                 waiting = _candidate_awards(scheme, rnd, seen, power, np.zeros(len(own)))
                 newcomer = after_wait * newcomer + (1 - after_wait) * waiting
+            newcomer = newcomer * (
+                1 - scenario.pledge_min_return * mechanisms.locked(scheme, power)
+            )
             entry_multiplier[soon] = np.minimum(
                 params.entry_cap, 1 + scenario.drep_response * np.log1p(newcomer / upkeep)
             )

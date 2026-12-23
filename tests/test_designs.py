@@ -124,6 +124,11 @@ def test_sentence():
     assert designs.sentence(by["budget_plus_fee_1m_fee_10k"]).startswith(
         "Pays 1M ADA a year plus a 10k ADA fee kept from each governance action that closes."
     )
+    assert designs.sentence(by["locked_pay_1m"]) == (
+        "Pays 1M ADA a year. DReps that vote qualify. Only the 100 largest of them are paid. All of "
+        "it goes to DReps, split equally. A DRep with more than 50M ADA of voting power gets its "
+        "pay locked as its own pledge until the programme ends."
+    )
 
 
 RULES = [
@@ -159,6 +164,7 @@ RULES = [
         redistribute_cap=True,
     ),
     dict(alpha=1.0, base_per_vote_ada=40.0),
+    dict(alpha=1.0, pledge_leverage=2.0, hard_cap=True, lock_above_ada=2.5e6),
     dict(
         alpha=1.0,
         k_exclude=4,
@@ -201,9 +207,12 @@ def test_japanese_power_and_pledge_sentence():
         console.log(ja.ideas.power_plus_pledge, ja.sentence(s));
         console.log(ja.sentence({...s, equal_share: 0.2, delegator_share: 0.5,
             delegator_mode: "per_drep", delegator_alpha: 1}));
+        console.log(ja.ideas.locked_pay, ja.sentence({...s, lock_above_ada: 5e7}));
+        console.log(ja.notes({...s, lock_above_ada: 5e7}).join(""));
     """
     out = subprocess.check_output(["node", "-e", script, website.WEB / "ja.js"], text=True)
     assert "半分を投票力に比例、半分をプレッジに比例配分" in out
     assert "50%を投票力に比例して、残りを投票力（自己プレッジと同額までを上限に計算）" in out
     assert "20%を均等に、50%を投票力に比例して" in out
     assert "DRep枠と同じ方式で" not in out
+    assert "投票力が5000万ADAを超えるDRepの報酬は" in out and "時限スクリプト" in out

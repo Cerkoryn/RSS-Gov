@@ -55,7 +55,7 @@ const a = design('A', -.009, .03), b = design('B', .01, -.03);
 const RSS = {designs:[a,b], axes, form:{defaults:{}},
   baseline:{participation:.2,tau67:20,backing:.0079},
   meta:{epochs:73, epochs_per_year:73, scenarios:['low','central','high'], check_seeds:10,
-    scenario_seeds:{central:100},channels},
+    scenario_seeds:{central:100},channels,lock_cases:[]},
   ranking:{value:[1e8,1.25e6,4.5e8], gains:axes.slice(0,3).map(a=>a.name),
     sybil_loss:0, designs:Object.fromEntries([a,b].map(s=>[s.name,{
       m:[s.results.low.d,s.results.central.d,s.results.central.d],t:1,s:0}]))},

@@ -4,7 +4,8 @@
 // A design d is { m: mean change per scenario over the programme [gains..., cost], c:
 // covariance of those means in each scenario (upper triangle, row by row), s: share of the pay one actor
 // gains by splitting, t: share of its pay from the treasury, and, where it was run over the
-// first six months, p and pc: the same for that run with the score's reactions }.
+// first six months, p and pc: the same for that run with the score's reactions; and, for a
+// design that locks pay, lock: its m and c with a lock that leaks (ranking.lock_inputs) }.
 // Cost uses only the Treasury share. The split penalty uses the full payout.
 // rule: { score: scenario the score is read in, floor: scenario of the floor, share: the most
 // of its Treasury cost a design may lose there }.
@@ -59,6 +60,7 @@ const Ranking = (() => {
   // floorState: below, overlap or above the warning line at floorMargin ± floorCi (plain ADA).
   // floor: legacy point-estimate check. short, shortCi: net benefit over the first six months, if run.
   // ties: it falls short of the first by no more than the luck of both their runs.
+  // lock: for a design that locks pay, net benefit { by, half } in each case where the lock leaks.
   // behind: the most it falls short of the best design in any one scenario.
   // worthFrom: the share of the stated values at which its gains pay for its cost.
   // first: how often it ranks first when every value moves by up to `shake` either way.
@@ -74,6 +76,7 @@ const Ranking = (() => {
         row.short = p.by[0];
         row.shortCi = p.half[0];
       }
+      if (d.lock) row.lock = score(d, value, loss, 1, d.lock.m, d.lock.c);
       return row;
     });
     const S = names.length ? designs[names[0]].m.length : 3;

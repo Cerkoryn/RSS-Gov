@@ -229,6 +229,10 @@ def test_v3_ballot_is_frozen_and_each_later_block_uses_v4():
         assert website._vote_id(changed) == website._ballot_id(settings, version=4) != V3_BALLOT
         with pytest.raises(ValueError):
             website._ballot_id(settings, version=3)
+    locked = website.mechanisms.replace(two_pots, lock_above_ada=5e7)
+    assert website._vote_id(locked) == website._ballot_id(locked.to_dict(), version=5)
+    with pytest.raises(ValueError):
+        website._ballot_id(locked.to_dict(), version=4)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")

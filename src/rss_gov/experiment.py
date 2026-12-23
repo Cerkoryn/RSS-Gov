@@ -4,11 +4,12 @@ Every design starts from the same chain snapshot and sees the same seeds (common
 numbers), so comparisons are paired: a design's effect is the mean of (design - unpaid)
 within a seed, with an interval across seeds. Every design gets the same runs:
 `designs.seeds` in the scenario the score is read in, and in every other scenario the number
-in `designs.more_seeds` or else `designs.check_seeds`. What a design's runs depend on is kept
+in `designs.more_seeds` or else `designs.check_seeds`. A design that locks pay also runs in
+`ranking.lock_cases`, where the lock leaks; elsewhere nothing could change. What a design's runs depend on is kept
 as its key, so `run` simulates only designs that are new or whose key changed (a new
 calibration, other settings); the rest are read back.
 
-    results/runs.parquet     per design, ranked or paired stress scenario and seed: the measures the ranking
+    results/runs.parquet     per design, ranked, paired stress or lock scenario and seed: the measures the ranking
                              reads, over the programme and over its first `short_epochs`
                              (scenario `short`, the score's reactions)
     results/summary.parquet  per design and scenario: every measure's mean and its paired
@@ -100,10 +101,19 @@ class Study:
     def ranking_scenarios(self):
         return list(self.config["ranking_scenarios"])
 
+    @property
+    def lock_cases(self):
+        """The score's reactions, with a lock on pay that leaks: for designs that lock pay."""
+        r = self.config["ranking"]
+        return {
+            name: replace(self.scenarios[r["score"]], name=name, **changes)
+            for name, changes in r.get("lock_cases", {}).items()
+        }
+
     def seeds(self, scenario):
         """How many runs every design gets in a scenario."""
         d = self.config["designs"]
-        if scenario == self.config["ranking"]["score"]:
+        if scenario == self.config["ranking"]["score"] or scenario in self.lock_cases:
             return int(d["seeds"])
         return int(d.get("more_seeds", {}).get(scenario, d["check_seeds"]))
 
@@ -139,9 +149,10 @@ def open_study(config_path="config.yaml"):
     return Study(config, data, params, world, scenarios, calibration["validation"]["passed"])
 
 
-def plan(study):
-    """(scenario, seeds) for every run a design gets."""
-    return [(name, range(study.seeds(name))) for name in study.scenarios]
+def plan(study, locks=False):
+    """(scenario, seeds) for every run a design gets, and with `locks` one that locks pay."""
+    names = [*study.scenarios, *(study.lock_cases if locks else ())]
+    return [(name, range(study.seeds(name))) for name in names]
 
 
 def key(study, scheme):
@@ -172,6 +183,7 @@ def key(study, scheme):
             config["designs"].get("more_seeds"),
             {k: v for k, v in scheme.to_dict().items() if v != unset[k]},
             mechanisms.rules_version(scheme),
+            *([config["ranking"].get("lock_cases")] if scheme.lock_above_ada else []),
         ],
         sort_keys=True,
         default=str,
@@ -189,18 +201,20 @@ def _run(task):
 def evaluate(study, schemes, pool=None):
     """One row per (scheme, scenario, seed) of `plan`, every measure of model.run.
 
-    Unpaid runs are shared across scenarios: nothing is paid, so no reaction can matter. Only
-    a scenario that changes governance without rewards (`size_pull`) gets its own.
+    Unpaid runs are shared across scenarios, the lock cases too: nothing is paid, so no
+    reaction can matter. Only a scenario that changes governance without rewards (`size_pull`)
+    gets its own.
     """
-    runs_for = plan(study)
-    own = {name for name, _ in runs_for if study.scenarios[name].size_pull is not None}
+    scenarios = study.scenarios | study.lock_cases
+    runs_for = plan(study, locks=True)
+    own = {name for name, _ in runs_for if scenarios[name].size_pull is not None}
     widest = max(runs_for, key=lambda p: len(p[1]))[0]  # unpaid runs here, on every seed
     tasks = []
     for scheme in schemes:
         alike = not scheme.paid and not scheme.hard_cap
-        for name, seeds in runs_for:
+        for name, seeds in runs_for if alike else plan(study, scheme.lock_above_ada > 0):
             if not alike or name == widest or name in own:
-                tasks += [(scheme, study.scenarios[name], seed) for seed in seeds]
+                tasks += [(scheme, scenarios[name], seed) for seed in seeds]
     if pool is None:
         rows = [_run(task) for task in tasks]
     else:
@@ -270,10 +284,9 @@ def summarise(runs, axes=(), metrics=METRICS, baseline=BASELINE):
 
 
 def _ranked(study, runs):
-    """The per-seed rows runs.parquet keeps: ranking, paired stresses, first months."""
-    whole = runs[runs.scenario.isin([*study.ranking_scenarios, *PAIRED_STRESS])][
-        ["scheme", "scenario", "seed", *RANKED]
-    ]
+    """The per-seed rows runs.parquet keeps: ranking, paired stresses, lock cases, first months."""
+    kept = [*study.ranking_scenarios, *PAIRED_STRESS, *study.lock_cases]
+    whole = runs[runs.scenario.isin(kept)][["scheme", "scenario", "seed", *RANKED]]
     first = runs[runs.scenario == study.config["ranking"]["score"]]
     first = first[["scheme", "seed"] + [f"short_{c}" for c in RANKED]].rename(
         columns=lambda c: c.removeprefix("short_")
@@ -346,8 +359,11 @@ def run(study, log=print, processes=None):
     with multiprocessing.get_context("fork").Pool(processes) as pool:
         base = evaluate(study, [unpaid], pool)
         if BASELINE not in keep:
-            runs = pd.concat([runs, _ranked(study, base)], ignore_index=True)
-            summary = pd.concat([summary, summarise(base, study.axes).assign(key=keys[BASELINE])])
+            # its copies for the lock cases are not kept: whether they exist must not depend on when
+            # the first design that locks pay was run
+            own = base[base.scenario.isin(study.scenarios)]
+            runs = pd.concat([runs, _ranked(study, own)], ignore_index=True)
+            summary = pd.concat([summary, summarise(own, study.axes).assign(key=keys[BASELINE])])
         for start in range(0, len(todo), CHUNK):
             part = todo[start : start + CHUNK]
             new = evaluate(study, part, pool)

@@ -52,15 +52,18 @@ proposer fee kept from each governance action. Read `METHODS.md` before changing
   listed under `assumptions` or `scenarios` in `config.yaml`. No constants in `model.py`.
 - With `no_response`, a paid scheme must equal unpaid exactly. The tests check this;
   keep it true. Each response channel must be off unless its scenario value is non-zero.
-  The one exception is a proposer fee putting proposals off (`assumptions.fee_halving_ada`):
+  One exception is a proposer fee putting proposals off (`assumptions.fee_halving_ada`):
   proposers meeting a charge, not anyone reacting to pay. With it off, a fee design
-  equals unpaid too.
+  equals unpaid too. Pay that a rule locks as pledge (`lock_above_ada`) is not a reaction
+  either: the ADA paid stays delegated to the DRep, so it adds pledge with every channel off.
 - Rewards are for explicit votes only. No formula may pay a DRep, or its delegators,
   for a round in which its recent vote rate is zero.
 - Designs are compared on every axis in `config.yaml`. Do not turn an axis into a hidden
   pass/fail filter: what each is worth belongs under `ranking`, in the open.
 - Every design gets the same runs: the same seeds, scenarios and programme. Do not give
   any design, a proposal or a favourite, more runs, other seeds or a second look.
+- The score of a design that locks pay assumes that the lock holds. Never show it without the
+  cases where the lock leaks (`ranking.lock_cases`), which only such designs run.
 - A new idea is listed as a rule under `designs.ideas`, even if it leads nowhere, so that
   its trade-off can be seen. One that turns out to do what another listed rule does is taken
   off again, and `LESSONS.md` says so. A new setting needs a sentence in `designs.sentence` (and
