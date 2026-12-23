@@ -1,0 +1,58 @@
+- name: issue_68
+  budget_ada: 0.0
+  fee_ada: true
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: 5000000.0
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.0
+  per_vote_ada: 0.0
+  base_per_vote_ada: 0.0
+  base_n_pay: 0
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Every vote earns a share of the proposer fee, by voting power up to
+    5M ADA per DRep. The same terms for everyone: no rank is skipped, there is no
+    minimum vote rate, and nothing has to be declared.
+
+
+    Should improve: how many DReps are paid, and splitting risk, against `issue_61_fee_10k`
+    (a 20M cap and a 70% minimum vote rate) at about the same net benefit. Check at
+    10K: +0.01M ± 0.28M against it, 22% against 33% extra share from splitting, and
+    27 of today''s 30 largest DReps paid against 19.
+
+
+    Gives up: net benefit against rules that skip the largest DReps (−2.47M ± 0.42M
+    against `power_plus_pledge_2m`) and skin in the game, on which it does nothing.
+    A DRep above the cap still gains by splitting, more so into very many parts. A
+    fee needs a ledger change. Fees count as zero direct Treasury cost, and the proposals
+    they put off have no value in the score (LESSONS C9), which flatters every rule
+    paid by one. Found in a search of about 250 variants, then checked once on 100
+    private seeds (50000–50099) that no search and no published run used.'
+  author: Cerkoryn
+  submitted: '2026-12-23T16:08:25Z'
+  source: 'issue #68'
