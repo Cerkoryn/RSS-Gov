@@ -64,6 +64,9 @@ window.RSS_JA = (() => {
     min_delegators: "委任者10人以上のDRepのみ対象",
     min_pledge: "最低プレッジ額を満たすDRepのみ対象",
     no_vote_minimum: "最低投票率の条件なし",
+    pledge_pot_grows: "半分を投票力に比例、プレッジ比例枠はプレッジ総額の年率8%まで拡大",
+    base_pay_first: "上位100人へ1票ごとの基本報酬、残りを投票力とプレッジで半分ずつ配分",
+    budget_plus_fee: "予算に提案者手数料を上乗せし、投票力とプレッジで半分ずつ配分（ハードフォーク要）",
     pledge_hard_cap: "投票力自体をプレッジの1,000倍に制限（ハードフォーク要）",
     pledge_held: "3か月保有したプレッジのみ有効",
     pledge_soft_cap: "プレッジに比例（L=1・最低投票率なし）",
@@ -151,7 +154,7 @@ window.RSS_JA = (() => {
     "How the money is split": "DRep間の配分方法",
     "Pledge": "プレッジ（自己保有ADA）",
     "Delegators": "委任者への配分",
-    "Paid by a proposer fee instead": "提案者手数料を財源にする",
+    "Paid by a proposer fee": "提案者手数料を財源にする",
   };
 
   const fields = {
@@ -259,6 +262,21 @@ window.RSS_JA = (() => {
       label: "1票あたりの固定報酬（0で予算全額を配分）",
       help: "規模にかかわらず1票ごとに定額を支払い、予算は上限として機能します（余った分は支出されません）。上限を超える場合は全員一律に縮小されます。比例度0・委任者配分0・均等枠0・根拠ボーナス0が必要です。",
     },
+    base_per_vote_ada: {
+      short: "1票あたり基本報酬",
+      label: "残りの配分前に支給する1票あたりの基本報酬（0でなし）",
+      help: "対象DRepは規模にかかわらず、除外対象の上位DRepも含め、まず1票ごとにこの額を受け取ります。残りを上のルールで配分し、委任者への配分も残りからのみ行います。1票定額報酬・根拠公開ボーナスとは併用できません。",
+    },
+    base_n_pay: {
+      short: "基本報酬の対象人数",
+      label: "基本報酬を支給する投票力上位の人数（0で対象DRep全員）",
+      help: "条件を満たすDRepのうち投票力の大きい順に、除外対象の上位DRepも含めて数えます。基本報酬がなければ影響しません。",
+    },
+    base_max_share: {
+      short: "基本報酬の上限割合",
+      label: "財源のうち基本報酬に使う最大割合",
+      help: "票数に応じた額がこの割合を超える場合は、基本報酬を全員一律に縮小します。基本報酬がなければ影響しません。",
+    },
     max_award_share: {
       short: "1人あたり上限シェア",
       label: "1人のDRepが受け取れる最大シェア（0で上限なし）",
@@ -289,6 +307,11 @@ window.RSS_JA = (() => {
       label: "投票したプレッジ総額に対する年率上限（0で無効）",
       help: "各ラウンドの報酬総額を、投票した対象DRepのプレッジ合計に対する年率上限までに抑えます。予算は上限となり、余剰は支出されません。口座申告が必要です。",
     },
+    pledge_pot_rate: {
+      short: "プレッジ枠のみ連動",
+      label: "プレッジ比例枠だけをプレッジ総額の年率上限までに抑える（0で無効）",
+      help: "上の設定を財源の一部だけに適用します。均等枠と投票力比例枠は全額支給し、残りのプレッジ比例枠はプレッジの増加に応じて拡大します。支給しない分は支出されません。均等枠または投票力比例枠と、0より大きいプレッジレバレッジが必要です。ハードキャップと上の設定は無効にします。",
+    },
     pledge_hold_epochs: {
       short: "プレッジ保有期間",
       label: "プレッジが有効になるまでの連続保有エポック数（0で次エポックから）",
@@ -313,6 +336,11 @@ window.RSS_JA = (() => {
       short: "提案者手数料財源",
       label: "予算ではなく提案者手数料から支給（ハードフォーク要）",
       help: "終了した各ガバナンスアクションのデポジットから一部を手数料として徴収し、報酬財源にします。現在は全額返還されるためハードフォークが必要です。手数料が高いほど提案数が減る前提で、複数の標準手数料水準で自動評価されます。",
+    },
+    fee_tops_up: {
+      short: "予算への手数料上乗せ",
+      label: "予算と提案者手数料の両方から支給",
+      help: "他のルールと同じ各予算に、1件あたり1万ADAの提案者手数料を上乗せして評価します。トレジャリー支出に計上するのは予算の負担分のみです。",
     },
   };
 
@@ -356,6 +384,11 @@ window.RSS_JA = (() => {
     if (s.min_delegators) needs.push(`委任者${s.min_delegators}人以上`);
     if (s.min_pledge_ada) needs.push(`プレッジ${jaAda(s.min_pledge_ada)}以上`);
     out.push(needs.length ? `${votes}、${needs.join("かつ")}を満たすDRepが対象です。` : `${votes}たDRepが対象です。`);
+    if (s.base_per_vote_ada) {
+      const who = s.base_n_pay ? `そのうち投票力上位${s.base_n_pay}人` : "その全員";
+      const most = s.base_max_share < 1 ? `（財源の${wPct(s.base_max_share)}まで）` : "";
+      out.push(`まず${who}に1票あたり${jaAda(s.base_per_vote_ada)}の基本報酬を支給します${most}。残りは次のように配分します。`);
+    }
 
     const ranks = [];
     if (s.skip_share) ranks.push(`合計で投票力の${wPct(s.skip_share)}までに収まる上位DRep`);
@@ -394,6 +427,7 @@ window.RSS_JA = (() => {
       out.push(line + "。");
     }
     if (s.pledge_rate) out.push(`各ラウンドの支給額は、投票したプレッジ総額の年率${wPct(s.pledge_rate)}相当を上限とし、余剰は支出されません。`);
+    if (s.pledge_pot_rate) out.push(`プレッジで配分する枠の支給額は、投票したプレッジ総額の年率${wPct(s.pledge_pot_rate)}相当を上限とし、余剰は支出されません。`);
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge && s.pledge_hold_epochs) out.push(`プレッジは${s.pledge_hold_epochs}エポック連続で保有した分のみ有効です。`);
     if (s.hard_cap) out.push(`投票力自体も自己プレッジの${g6(s.pledge_leverage)}倍を上限とします。`);
@@ -426,7 +460,7 @@ window.RSS_JA = (() => {
   function glossary(m, adaFn, numFn, monthsFn) {
     return [
       ["無報酬ガバナンス", `過去の投票と委任の履歴に合わせて構築した、報酬なしの${monthsFn(m.epochs)}か月間ベースラインです。`],
-      ["設計（デザイン）", `1つの報酬ルールに、年間予算（${m.budgets.map((x) => adaFn(x)).join("・")} ADA）または提案者手数料（1件あたり${m.fees.map((x) => numFn(x, 0)).join("・")} ADA）を組み合わせたものです。`],
+      ["設計（デザイン）", `1つの報酬ルールに、年間予算（${m.budgets.map((x) => adaFn(x)).join("・")} ADA）または提案者手数料（1件あたり${m.fees.map((x) => numFn(x, 0)).join("・")} ADA）を組み合わせたものです。各予算に${numFn(m.top_up_fee, 0)} ADAの手数料を上乗せするルールもあります。`],
       ["グリッド・アイデア・コミュニティ提案", "グリッドは基本ブロックの全組み合わせ、アイデアは既存研究や検証済みの着想、コミュニティ提案は外部からの提出ルールです。すべて同じ条件でシミュレーションします。"],
       ["純便益（Net benefit）", "参加率・分散性・自己プレッジの改善効果をADA換算し、トレジャリー支出とシビル分裂ペナルティを差し引いた指標です。重みスライダーで自分の重視度に合わせて並べ替えられます。"],
       ["トレジャリー支出", "報酬と配布手数料のうち、トレジャリーから支払う1 ADAを1 ADAとして計上します。提案者手数料による直接支出は0 ADAです。シビルペナルティは財源を問わず、配布手数料を含む総支給額から計算します。"],

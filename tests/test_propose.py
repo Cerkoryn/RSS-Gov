@@ -30,12 +30,14 @@ function h(tag, props, host, text) {
   if (e.id) nodes.set('#' + e.id, e);
   host.appendChild(e); return e;
 }
-const defaults = {alpha:1, basis:'power', power_share:0, pledge_leverage:0, equal_share:0};
-const fields = Object.keys(defaults).map(name =>
-  ({name, kind:name === 'basis' ? 'choice' : 'share', min:0, max:1}));
+const defaults = {alpha:1, basis:'power', power_share:0, pledge_leverage:0, equal_share:0,
+  pledge_pot_rate:0, base_per_vote_ada:0, base_n_pay:0, base_max_share:1, rationale_bonus:0,
+  fee_ada:false, fee_tops_up:false};
+const fields = Object.keys(defaults).map(name => ({name, min:0, max:100,
+  kind:name === 'basis' ? 'choice' : name.startsWith('fee') ? 'bool' : 'share'}));
 const ctx = vm.createContext({
   D: {form:{defaults,fields},
-      meta:{repository:'https://github.com/example/research'},
+      meta:{repository:'https://github.com/example/research', top_up_fee:10000},
       designs:[{rule:'existing',scheme:defaults}]},
   JA: JAPANESE ? {fields:{},fixedPayError:()=>null} : null,
   T: (en,ja) => JAPANESE ? ja : en,
@@ -56,7 +58,21 @@ vm.runInContext('values.power_share = 0.5',ctx);
 assert.equal(ctx.payload().power_share,0);
 vm.runInContext('values.pledge_leverage = 1',ctx);
 assert(ctx.yaml(ctx.payload()).includes('power_share: 0.5'));
-vm.runInContext('values.pledge_leverage = values.power_share = 0',ctx);
+vm.runInContext('values.pledge_pot_rate = 0.08; values.base_per_vote_ada = 50; values.base_n_pay = 9',ctx);
+assert.equal(ctx.payload().pledge_pot_rate,0.08);
+assert.equal(ctx.payload().base_n_pay,9);
+vm.runInContext('values.power_share = 0; values.rationale_bonus = 1',ctx);
+assert.equal(ctx.payload().pledge_pot_rate,0); // no pot beside the pledge pot
+assert.deepEqual([ctx.payload().base_per_vote_ada,ctx.payload().base_n_pay],[0,0]);
+vm.runInContext('values.fee_tops_up = true',ctx);
+assert.equal(ctx.payload().fee_tops_up,false);
+$('#budget').value = '2000000';
+const previewed = vm.runInContext('previewed',ctx);
+const funded = p => { const s = previewed({...ctx.payload(), ...p}); return [s.budget_ada, s.fee_ada]; };
+assert.deepEqual(funded({}),[2e6,0]);
+assert.deepEqual(funded({fee_ada:true}),[0,2e6]);
+assert.deepEqual(funded({fee_ada:true,fee_tops_up:true}),[2e6,1e4]);
+vm.runInContext('Object.assign(values, D.form.defaults)',ctx);
 vm.runInContext('actions()',ctx);
 const submit = $('#submit-proposal');
 assert(submit.href.startsWith('https://github.com/example/research/issues/new?'));

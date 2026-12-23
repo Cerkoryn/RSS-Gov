@@ -562,8 +562,9 @@ def _budgets(study, table, info):
         ]
     out["proposer fee, per action"] = [
         " · ".join(
-            f"{listing.budget_tag(d.scheme.fee_ada).upper()} {_money(score[d.name])}"
-            for d in sorted(rules[r], key=lambda d: d.scheme.fee_ada)
+            (f"{listing.budget_tag(b).upper()} + " if (b := d.scheme.budget_ada) else "")
+            + f"{listing.budget_tag(d.scheme.fee_ada).upper()} {_money(score[d.name])}"
+            for d in sorted(rules[r], key=lambda d: (d.scheme.fee_ada, d.scheme.budget_ada))
             if d.scheme.fee_ada and d.name in score
         )
         for r in shown
@@ -573,7 +574,8 @@ def _budgets(study, table, info):
         "",
         "Net benefit with the `central` reactions, ADA a year, of each idea tried so far, "
         "each proposal, the ten best rules of the grid and the grid rules the ideas change, at "
-        "each budget; a rule paid by a proposer fee runs at each fee instead. *Best rank*: the "
+        "each budget; a rule paid by a proposer fee runs at each fee instead, and one paid by "
+        "both at each budget with one fee on top (`1M + 10K`). *Best rank*: the "
         "rank of its best budget in the ranking above. An idea that leads nowhere stays here, "
         "so its trade-offs can be seen.",
         "",
@@ -654,17 +656,19 @@ def forgone(study, scheme):
 
 def _fees(study, table, info, summary):
     central = summary[summary.scenario == study.config["ranking"]["score"]].set_index("scheme")
+    share = pd.read_csv(study.results / experiment.STATIC).set_index("scheme").fee_share
     rows = []
     for r in table.itertuples():
         if r.scheme not in info or not (scheme := info[r.scheme].scheme).fee_ada:
             continue
         lost = forgone(study, scheme)
-        payout = central.loc[r.scheme]
+        payout = central.loc[r.scheme, ["annual_cost_ada_diff", "annual_cost_ada_diff_ci"]]
+        mean, half = payout * share[r.scheme]
         rows.append(
             {
                 "design": f"`{r.scheme}`",
                 "paid by proposers incl. delivery (ADA/year, 95% interval)": (
-                    f"{payout.annual_cost_ada_diff:,.0f} ± {payout.annual_cost_ada_diff_ci:,.0f}"
+                    f"{mean:,.0f} ± {half:,.0f}"
                 ),
                 "expected actions forgone / year": f"{lost:.1f}",
                 "break-even loss per action (ADA)": f"{max(r.score, 0) / lost:,.0f}"
@@ -677,7 +681,9 @@ def _fees(study, table, info, summary):
     return [
         "## Proposer fees and missing actions",
         "",
-        "Proposers fund these payouts. Direct Treasury cost is 0 ADA for every row. "
+        "Proposers fund these payouts, or their part of them where a budget pays the rest. "
+        "What they pay costs the Treasury nothing directly. Beside a budget, a fee also raises "
+        "the score by spreading the budget over fewer votes. "
         "A fee requires a ledger change. In the model, higher fees deter more proposals. "
         "Lower fees allow more governance actions but leave a smaller reward pot. "
         "Proposers could include fees in withdrawal requests. Ratified Treasury Withdrawals "

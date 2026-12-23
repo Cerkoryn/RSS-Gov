@@ -155,13 +155,13 @@ function presets() {
   const start = named ? RULES.get(named.rule) : RULES.get("proportional") || RULES.values().next().value;
   if (named) {
     $("#m-name").value = named.rule + "_variant";
-    wanted = named.fee || named.budget;
+    wanted = named.budget || named.fee;
     $("#builder").scrollIntoView();
   }
   if (start) { sel.value = start.rule; fill(rule(start)); } else fill({});
 }
-// The rule runs at every budget, or at every fee if a fee pays it; the instant checks and the
-// sentence show one of them.
+// The rule runs at every budget, or at every fee if a fee alone pays it; the instant checks and
+// the sentence show one of them.
 let shownFee = null, wanted = null;
 function shownAt(fee) {
   if (shownFee === fee) return;
@@ -173,7 +173,8 @@ function shownAt(fee) {
 }
 const previewed = (p) => {
   const at = Number($("#budget").value);
-  return { ...F.defaults, ...p, budget_ada: p.fee_ada ? 0 : at, fee_ada: p.fee_ada ? at : 0 };
+  const alone = p.fee_ada && !p.fee_tops_up;
+  return { ...F.defaults, ...p, budget_ada: alone ? 0 : at, fee_ada: alone ? at : p.fee_ada ? D.meta.top_up_fee : 0 };
 };
 
 // ---------- what is sent ----------
@@ -191,6 +192,10 @@ function payload() {
   if (!out.n_pay) out.roll_down = false;
   if (!out.max_award_share) out.redistribute_cap = false;
   if (!Checks.powerPot(out)) out.power_share = 0;
+  if (!Checks.pledgePot(out)) out.pledge_pot_rate = 0;
+  if (!Checks.basePot(out)) out.base_per_vote_ada = 0;
+  if (!out.base_per_vote_ada) Object.assign(out, { base_n_pay: 0, base_max_share: 1 });
+  if (!out.fee_ada) out.fee_tops_up = false;
   return out;
 }
 function yaml(p, withIdea = true) {
@@ -210,15 +215,20 @@ function changed() {
     if (f.name === "roll_down") input.disabled = !values.n_pay;
     if (f.name === "redistribute_cap") input.disabled = !values.max_award_share;
     if (f.name === "power_share") input.disabled = !Checks.powerPot(values);
+    if (f.name === "pledge_pot_rate") input.disabled = !Checks.pledgePot(values);
+    if (f.name === "base_per_vote_ada") input.disabled = !Checks.basePot(values);
+    if (f.name === "base_n_pay" || f.name === "base_max_share") input.disabled = !(Checks.basePot(values) && values.base_per_vote_ada);
+    if (f.name === "fee_tops_up") input.disabled = !values.fee_ada;
   }
   for (const [group, { note }] of Object.entries(groups)) {
     const changedHere = F.fields.filter((f) => f.group === group && !isDefault(f)).length;
     note.textContent = OPEN.has(group) ? "" : changedHere ? T(`${changedHere} set`, `${changedHere}件設定済み`) : T("off", "未設定");
   }
   const p = payload();
-  shownAt(p.fee_ada);
+  const byFee = p.fee_ada && !p.fee_tops_up;
+  shownAt(byFee);
   $("#plain").textContent = JA ? JA.sentence(previewed(p), D.meta.period) : Checks.sentence(previewed(p), D.meta.period);
-  $("#budget-note").textContent = p.fee_ada ? T("Preview fee", "プレビュー手数料") : T("Preview budget", "プレビュー予算");
+  $("#budget-note").textContent = byFee ? T("Preview fee", "プレビュー手数料") : T("Preview budget", "プレビュー予算");
   $("#yaml").textContent = yaml(p);
   $("#issue-hypothesis").value = p.hypothesis;
   $("#issue-rule").value = yaml(p, false);
@@ -330,7 +340,7 @@ function renderChecks(r) {
   const kpis = h("div", { className: "kpis" }, host);
   const kpi = (label, value) => { const k = h("div", { className: "kpi" }, kpis); h("div", { className: "k" }, k, label); h("div", { className: "v" }, k, value); };
   kpi(T("DReps paid today", "現在の支給対象DRep数"), num(c.paid_dreps, 0));
-  kpi(c.fee_share ? T("Expected annual fee funding", "想定年間手数料財源") : T("Annual funding ceiling", "年間予算上限"), ada(c.annual_budget_ceiling_ada) + " ADA");
+  kpi(c.fee_share === 1 ? T("Expected annual fee funding", "想定年間手数料財源") : T("Annual funding ceiling", "年間予算上限"), ada(c.annual_budget_ceiling_ada) + " ADA");
   kpi(T("Annualised payouts", "年換算の支給額"), ada(c.annual_snapshot_cost_ada) + " ADA");
   kpi(T("Largest award per epoch", "1エポック最大支給額"), c.max_award === null ? "–" : ada(c.max_award) + " ADA");
   const points = (q) => num(q * 100, 1) + T(" pp", " pt");

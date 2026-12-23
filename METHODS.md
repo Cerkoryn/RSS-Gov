@@ -278,6 +278,11 @@ spent. Below the ceiling, every unit of pledge earns the same yield, the rate: i
 contest, and anyone whose return on ADA is below the rate adds as much as they can. At the
 ceiling it is the contest again.
 
+`pledge_pot_rate` does the same for the pledge pot alone, in a rule that also has an equal or
+a voting power pot (`equal_share`, `power_share`). Those are paid in full from the first
+round; only the pledge pot starts small and grows. What it does not pay is not spent, and
+does not enlarge the other pots later.
+
 A rule can also make pledge wait before it counts (`pledge_hold_epochs`, N). Each of the
 rules above then counts only the pledge the DRep held at every one of the last N epoch
 boundaries as well as now: the least it held over that time. ADA added waits N epochs, ADA
@@ -491,7 +496,8 @@ Every rule runs at every budget in `designs.budgets_ada`, 1M to 20M ADA a year, 
 evenly over the programme, so no idea is judged at a budget that suits another. A design is
 named after its rule and budget (`by_pledge_skip30_d80_not70_5m`). A rule paid by a
 proposer fee runs at every fee in `designs.fees_ada` instead, on the fee alone, whether it
-is an idea or a proposal. A grid rule with a pledge soft cap runs at every L in `designs.L`
+is an idea or a proposal; one paid by both (`fee_tops_up`) runs at every budget with the fee
+`designs.top_up_fee_ada` on top. A grid rule with a pledge soft cap runs at every L in `designs.L`
 as well, each its own rule; an idea with one at the first. Two rules with the same settings
 are run once, under the first name: ideas before the grid, the grid before proposals. An idea
 that does what another listed rule does is not listed either: delegators sharing in their
@@ -537,8 +543,17 @@ by voting power (still subject to `cap_ada`, `alpha` and vote rate) without the 
 cap, leaving a positive remainder (`equal_share + power_share < 1`) split by pledge: two pots
 in one rule, one for voting and reach and one for skin in the game. A DRep adds pledge for
 the extra award from the pledge pot (though a minimum pledge or `pledge_rate` can still
-motivate top-ups across both pots). Two settings stop the pot being spent in full;
-the unspent ADA is never paid:
+motivate top-ups across both pots).
+
+*Base pay* (`base_per_vote_ada`) comes before all of this. The `base_n_pay` largest DReps that
+qualify (0: all) first get that much for each vote, whatever their size. DReps the rule skips
+as too large get it too. It takes at most `base_max_share` of the pot: if the votes would cost
+more, every base payment is scaled down. The rest of the rule then splits what is left, as if
+that were the pot; delegators share only that. The vote-rate gate and the other conditions
+under *eligible* apply to both. Base pay cannot be combined with `per_vote_ada` or a rationale
+bonus. A DRep weighing one more vote counts what its base pay leaves for the rest.
+
+Two settings stop the pot being spent in full; the unspent ADA is never paid:
 
 - `per_vote_ada` pays a fixed amount per vote instead of a share. Votes are the vote rate
   times the actions closing per epoch on average. If the votes would cost more than the
@@ -548,6 +563,8 @@ the unspent ADA is never paid:
 - `max_award_share` limits any one DRep to that share of the DReps' pot. By default the excess
   is not handed to the others; setting `redistribute_cap` shares it proportionally among the
   remaining uncapped paid DReps until none exceeds the cap (or every paid DRep is at it).
+  What a DRep expects from voting or adding pledge is worked out the same way, with the
+  excess shared out again as it would be if that DRep alone changed.
 
 A share of the pot can go to delegators, always through a DRep that is paid and voted.
 Delegators are paid per ADA they delegate: a DRep's delegators always share its part in
@@ -638,8 +655,15 @@ ADA deposit. At the past pace of about 85 actions a year,
 less those put off, these bring in roughly 0.08M, 0.3M and 0.43M ADA a year, all below the
 smallest budget. The site and the report set them beside the same rules paid from a budget.
 
-**Who pays.** Proposers fund the pot directly, so the Treasury cost is zero. A fee
-can still have indirect costs. At epoch 673, 70 of 167 historical actions (about 42%)
+**A fee on top of a budget.** With `fee_tops_up` the two are added: each design has a budget
+and the same fee, `designs.top_up_fee_ada`, on top. The Treasury's cost is the budget's share
+of what is paid out. The fee puts off as many proposals as it would alone, and the budget is
+then spread over fewer actions, so each vote earns more. That alone raises the score, and no
+value is set against the proposals lost: a lead over the same budget without a fee is not the
+worth of the fee's money. `LESSONS.md` (C23) takes the two apart.
+
+**Who pays.** Proposers fund the pot directly, so a pot paid by fees alone costs the Treasury
+nothing. A fee can still have indirect costs. At epoch 673, 70 of 167 historical actions (about 42%)
 were ratified Treasury Withdrawals. Proposers could include the fee in their requests,
 passing it back to the Treasury if approved. The model excludes this possibility.
 It also puts no price on forgone proposals, including non-Treasury actions, or on
@@ -684,8 +708,8 @@ Each is the closest rule the settings can express, not an exact copy.
   always-abstain or a large DRep, matching new delegation, caps per delegator, and a pool
   that grows with participation. Each needs a response assumption with no data behind it.
   Equal pay per delegating account is left out on purpose: it pays for splitting wallets.
-- **A base for everyone plus a bonus for the top m** (IO Research variant 3): the family
-  applies one eligibility rule to the whole pot.
+- **Separate conditions for base pay and the rest** (IO Research variant 3 in full): base pay
+  can go to more DReps than the rest of a rule pays, but both share one set of conditions.
 
 Pay per action is approximated per epoch: `roll_down` uses expected votes, and
 `per_vote_ada` uses the average number of actions per epoch.

@@ -197,6 +197,8 @@ designs:
   # A rule paid by a proposer fee (`fee_ada: true`) runs at each of these instead, ADA per
   # action: 1% to 10% of the 100,000 ADA deposit.
   fees_ada: [1000, 5000, 10000]
+  # A rule paid by both (`fee_tops_up: true`) runs at every budget with this fee on top.
+  top_up_fee_ada: 10000
   # Pledge leverage L: voting power counts only up to L times the DRep's pledge, as CIP-50
   # proposes for stake pools (1 <= L <= 10,000). Grid rules tied to pledge run at each L here,
   # each its own rule, named with `_L2` for L = 2 (nothing for 1); ideas with
@@ -282,6 +284,13 @@ designs:
     # Two pots in one rule, each aimed at another reaction: voting and reach, and pledge.
     - {name: power_plus_pledge, idea: "Half by voting power, half by pledge", sources: [own],
        base: by_pledge_skip30, rule: {power_share: 0.5}}
+    - {name: pledge_pot_grows, idea: "Half by voting power; the pledge half grows with pledge, up to 8% a year on it",
+       sources: [own], base: by_pledge_skip30, rule: {power_share: 0.5, pledge_pot_rate: 0.08}}
+    - {name: base_pay_first, idea: "Base pay per vote for the 100 largest, then half by voting power, half by pledge",
+       sources: [own], base: by_pledge_skip30,
+       rule: {power_share: 0.5, base_per_vote_ada: 50, base_n_pay: 100, base_max_share: 0.25}}
+    - {name: budget_plus_fee, idea: "A budget with a proposer fee on top, half by voting power, half by pledge (hard fork)",
+       sources: [own], base: by_pledge_skip30, rule: {power_share: 0.5, fee_ada: true, fee_tops_up: true}}
     - {name: proposer_fee, idea: Pay from a fee on each governance action instead (hard fork),
        sources: [cip1117, fee], base: by_pledge_skip30, rule: {fee_ada: true}}
     - {name: proposer_fee_delegators, idea: Pay DReps and delegators from a fee on each governance action (hard fork),

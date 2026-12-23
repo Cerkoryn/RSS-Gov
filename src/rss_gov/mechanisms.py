@@ -4,13 +4,15 @@ Rewards are paid for explicit votes only (Yes, No or Abstain all count): a DRep'
 is always proportional to the share of recently closed actions it voted on. A `Scheme` is
 a point in one parametric family that covers proportional, equal, power-law, capped,
 exclude-K/pay-N (middle-out, with or without roll-down), top-m and threshold-share,
-fixed pay per vote, equal-plus-power and power-plus-pledge blends, activity-gated, rationale-bonus,
+fixed pay per vote, base pay before the rest, equal-plus-power and power-plus-pledge blends,
+activity-gated, rationale-bonus,
 delegator-count, pledge-weighted and delegator-sharing designs; designs.py builds the
 designs that are ranked from it and says each in words. Amounts are ADA (floats); a
 programme would round at payout.
 """
 
 from dataclasses import asdict, dataclass, fields, replace
+from functools import lru_cache
 import math
 
 import numpy as np
@@ -35,6 +37,7 @@ class Scheme:
     name: str = "unpaid"
     budget_ada: float = 0.0  # whole programme, spread evenly over its epochs
     fee_ada: float = 0.0  # added to the pot by each governance action that closes
+    fee_tops_up: bool = False  # the fee comes on top of a budget (designs.py: at every budget)
     alpha: float = 1.0  # weight grows as counted_power ** alpha (0 = equal, 1 = proportional)
     cap_ada: float = math.inf  # voting power counted for rewards is at most this
     k_exclude: int = 0  # the K largest DReps are weighted by top_weight (0: paid nothing)
@@ -57,6 +60,12 @@ class Scheme:
     equal_share: float = 0.0  # fraction of the DReps' pot split equally, the rest by weight
     power_share: float = 0.0  # fraction split by voting power without the pledge soft cap
     per_vote_ada: float = 0.0  # fixed pay per vote (0: the pot is always split in full)
+    # Base pay: before anything else, the base_n_pay largest DReps that qualify (0 = all), the
+    # skipped ones too, get this much a vote, from at most base_max_share of the pot (scaled
+    # down if that is not enough). The rest of the rule splits what is left.
+    base_per_vote_ada: float = 0.0
+    base_n_pay: int = 0
+    base_max_share: float = 1.0
     max_award_share: float = 0.0  # no DRep gets more than this share of the DReps' pot
     redistribute_cap: bool = False  # share excess above max_award_share among other paid DReps
     delegator_share: float = 0.0  # fraction of the budget paid to delegators
@@ -77,6 +86,9 @@ class Scheme:
     # A pot that grows with pledge (0 = off): each round pays at most this yearly rate on the
     # pledge behind paid votes; the rest of the budget stays unspent.
     pledge_rate: float = 0.0
+    # The same for the pledge pot alone, beside an equal or a power pot (0 = off): those are
+    # paid in full, and what the pledge pot does not pay stays unspent.
+    pledge_pot_rate: float = 0.0
     # Pledge counts for pay only as far as the DRep held it through the last N epochs: the
     # least it held at any of them (0: from the next round). ADA taken out stops counting at
     # once; ADA added waits N epochs. Pledge in place when the programme starts counts.
@@ -118,6 +130,19 @@ class Scheme:
             raise ValueError("redistribute_cap needs max_award_share > 0")
         if self.redistribute_cap and self.per_vote_ada:
             raise ValueError("fixed pay per vote cannot redistribute cap excess")
+        if self.pledge_pot_rate > 0:
+            if self.pledge_leverage <= 0 or self.hard_cap or self.alpha == 0:
+                raise ValueError("pledge_pot_rate needs a pledge soft cap and alpha above 0")
+            if self.basis != "power" or self.pledge_rate:
+                raise ValueError("pledge_pot_rate requires basis power and pledge_rate 0")
+            if not 0 < self.equal_share + self.power_share < 1 - 1e-9:
+                raise ValueError("pledge_pot_rate needs an equal or a power pot beside pledge's")
+        if self.base_per_vote_ada and (self.per_vote_ada or self.rationale_bonus):
+            raise ValueError("base_per_vote_ada requires per_vote_ada 0 and rationale_bonus 0")
+        if self.base_n_pay < 0 or not 0 < self.base_max_share <= 1:
+            raise ValueError("base_n_pay is at least 0 and base_max_share above 0, at most 1")
+        if self.fee_tops_up and not self.fee_ada:
+            raise ValueError("fee_tops_up needs a proposer fee (fee_ada)")
         shares = (
             self.min_share,
             self.top_weight,
@@ -137,6 +162,8 @@ class Scheme:
             self.min_pledge_ada,
             self.pledge_leverage,
             self.pledge_rate,
+            self.pledge_pot_rate,
+            self.base_per_vote_ada,
         )
         if min(*amounts, self.per_vote_ada) < 0:
             raise ValueError("amounts must be non-negative")
@@ -238,22 +265,30 @@ def _pledge_behind(s, r, keep=None):
     return keep * r.activity * np.minimum(r.pledge, r.power)
 
 
-def spendable(s, r, pot):
-    """The part of the round's pot that may be paid: with `pledge_rate`, at most that
-    yearly rate on all the pledge behind paid votes. The rest stays unspent."""
-    if s.pledge_rate <= 0:
-        return pot
-    return min(pot, s.pledge_rate * float(_pledge_behind(s, r).sum()) / ROUNDS_PER_YEAR)
+def spendable(s, pot, behind):
+    """The part of the round's pot that may be paid, `behind` being all the pledge behind paid
+    votes: `pledge_rate` holds the pot, and `pledge_pot_rate` the pledge pot in it, to that
+    yearly rate on it. The rest stays unspent."""
+    if s.pledge_rate > 0:
+        return np.minimum(pot, s.pledge_rate * behind / ROUNDS_PER_YEAR)
+    if s.pledge_pot_rate > 0:
+        fixed = pot * (s.equal_share + s.power_share)
+        return fixed + np.minimum(pot - fixed, s.pledge_pot_rate * behind / ROUNDS_PER_YEAR)
+    return pot
 
 
-def _spendable_each(s, r, pot, changed, keep, others):
-    """`spendable` for each DRep if it alone changed to what `changed` says and kept `keep`;
-    `others` sums over the rest (see _alone)."""
-    if s.pledge_rate <= 0:
-        return pot
-    everyone = np.ones(len(r.power))
-    base = others(_pledge_behind(s, r, everyone)) + _pledge_behind(s, changed, keep)
-    return np.minimum(pot, s.pledge_rate * base / ROUNDS_PER_YEAR)
+def _limited(s):
+    return s.pledge_rate > 0 or s.pledge_pot_rate > 0
+
+
+def _refit(s, parts, pot, paid):
+    """`parts` as fractions of what is `paid` of the pot: with `pledge_pot_rate` the pledge pot,
+    the last part, gives up all that is not."""
+    if not s.pledge_pot_rate:
+        return parts
+    scale = pot / np.maximum(paid, 1e-300)
+    others = [(fraction * scale, w) for fraction, w in parts[:-1]]
+    return [*others, (np.maximum(1 - sum(f for f, _ in others), 0.0), parts[-1][1])]
 
 
 def counted_power(s, r):
@@ -330,10 +365,15 @@ def _alone(s, r, changed):
     """What each DRep's rank would let it keep if it alone changed to what `changed` says, and
     a function that sums over the others in that case: given a value per DRep, the sum of
     what each other DRep's rank keeps of it. A DRep that takes a place moves someone out of
-    it, who then no longer counts."""
+    it, who then no longer counts. The third value lists what the others keep instead of
+    summing: for DReps `i`, a row each with an entry per DRep of `j`, zero for itself."""
     ok, then = eligible(s, r), eligible(s, changed)
     if not _by_rank(s):
-        return then * 1.0, lambda value: (ok * value).sum() - ok * value
+        return (
+            then * 1.0,
+            lambda value: (ok * value).sum() - ok * value,
+            lambda i, j: ok[j] * (i[:, None] != j),
+        )
     order, k, keeps = _places(s, r, ok, r.activity * ok)
     places = keeps()
     rank = np.empty(len(ok))
@@ -355,12 +395,19 @@ def _alone(s, r, changed):
         total[order[who[:, 0]]] += moved @ value[order[at]]
         return total
 
-    return keep, others
+    def each(i, j):
+        change = np.zeros((len(ok), len(ok)))
+        change[np.ix_(order[who[:, 0]], order[at])] = moved
+        return (now[j] + change[np.ix_(i, j)]) * (i[:, None] != j)
+
+    return keep, others, each
 
 
-# Bump when a change to the rules, or to what the model returns, changes what existing
-# designs give, so that runs kept under a design's key (experiment.py) are not reused.
-RULES_VERSION = 6
+def rules_version(s):
+    """What a design's key (experiment.py) records of this code. Bump when a change to the
+    rules, or to what the model returns, changes what existing designs give, so that their
+    kept runs are not reused: 6 for all; 7 for redistribute_cap, the only designs changed since."""
+    return 7 if s.redistribute_cap else 6
 
 
 def skipped(s, r, order):
@@ -396,23 +443,19 @@ def weights(s, r):
 
 def _cap_awards(award, cap, pot):
     """Hold every DRep to `cap` and share what that frees among the other paid DReps in
-    proportion to their uncapped awards, until none is above the cap (or all are at it)."""
-    held = np.zeros(len(award), bool)
-    if pot <= 0 or float(award.sum()) <= 0:
-        return award, held
-    award = award.copy()
+    proportion to their uncapped awards, until none is above the cap (or all are at it).
+    Given rows of awards, each row on its own."""
+    held = np.zeros(award.shape, bool)
     while True:
         over = ~held & (award > cap * (1 + 1e-12))
-        if not over.any():
-            return award, held
+        again = over.any(axis=-1, keepdims=True)
+        if not again.any():
+            return award
         held |= over
-        award[held] = cap
-        rest = ~held & (award > 0)
-        rest_sum = float(award[rest].sum())
-        free = pot - float(held.sum()) * cap
-        if rest_sum <= 0 or free <= 0:
-            return award, held
-        award[rest] = award[rest] * (free / rest_sum)
+        rest = np.where(held, 0.0, award).sum(axis=-1, keepdims=True)
+        free = np.maximum(pot - held.sum(axis=-1, keepdims=True) * cap, 0.0)
+        scale = np.divide(free, rest, out=np.zeros_like(rest), where=rest > 0)
+        award = np.where(again, np.where(held, cap, award * scale), award)
 
 
 def _awards(s, parts, totals, reps, actions):
@@ -432,14 +475,32 @@ def _awards(s, parts, totals, reps, actions):
     if s.max_award_share:
         cap = s.max_award_share * reps
         if s.redistribute_cap:
-            award, _ = _cap_awards(np.zeros(len(parts[0][1])) + award, cap, reps)
+            award = _cap_awards(np.zeros(len(parts[0][1])) + award, cap, reps)
         else:
             award = np.minimum(award, cap)
     return award
 
 
+@lru_cache(maxsize=64)
+def _base_pay(s):
+    """A rule with base pay as two: the base, a fixed pay per vote, and the rest of the rule."""
+    base = Scheme(
+        alpha=0.0,
+        per_vote_ada=s.base_per_vote_ada,
+        n_pay=s.base_n_pay,
+        min_power_ada=s.min_power_ada,
+        min_share=s.min_share,
+        min_delegators=s.min_delegators,
+        min_pledge_ada=s.min_pledge_ada,
+        activity_gate=s.activity_gate,
+    )
+    return base, replace(s, base_per_vote_ada=0.0)
+
+
 def allocate(s, r, pot):
     """Split one round's pot. Returns (DRep awards, delegator yield per ADA delegated).
+
+    Base pay comes first and is the DReps' own; all below is about what it leaves.
 
     Delegators are paid only through a DRep that is paid, and not through the K largest
     with `delegator_k_exclude`: their part goes to the other delegators. As when DReps are
@@ -451,10 +512,17 @@ def allocate(s, r, pot):
     times its vote rate. Within a DRep, delegators always share per ADA delegated.
     """
     n = len(r.power)
-    pot = spendable(s, r, pot)
+    if s.base_per_vote_ada:
+        base, rest = _base_pay(s)
+        first, _ = allocate(base, r, s.base_max_share * pot)
+        award, yields = allocate(rest, r, pot - first.sum())
+        return first + award, yields
+    whole_pot = pot
+    if _limited(s):
+        pot = spendable(s, pot, float(_pledge_behind(s, r).sum()))
     if pot <= 0:
         return np.zeros(n), np.zeros(n)
-    parts = _parts(s, r)
+    parts = _refit(s, _parts(s, r), whole_pot, pot)
     # Who is paid follows from the rule as if the DReps' part were the whole pot, so that a
     # rule can give all of it to delegators.
     whole = np.zeros(n) + _awards(s, parts, [w.sum() for _, w in parts], pot, r.actions)
@@ -533,42 +601,47 @@ def pledge_gain(s, r, pot, extra):
     """
     if pot <= 0:
         return np.zeros(len(r.power))
-    now = _parts(s, r)
-    reps = spendable(s, r, pot) * (1 - s.delegator_share)
-    before = _awards(s, now, [w.sum() for _, w in now], reps, r.actions)
-    return _award_alone(s, r, pot, replace(r, pledge=r.pledge + extra)) - before
+    then = _award_alone(s, r, pot, replace(r, pledge=r.pledge + extra))
+    if s.base_per_vote_ada:
+        return then - allocate(s, r, pot)[0]
+    paid = spendable(s, pot, float(_pledge_behind(s, r).sum())) if _limited(s) else pot
+    now = _refit(s, _parts(s, r), pot, paid)
+    reps = paid * (1 - s.delegator_share)
+    return then - _awards(s, now, [w.sum() for _, w in now], reps, r.actions)
 
 
 def _award_alone(s, r, pot, changed):
-    """Each DRep's award if it alone changed to what `changed` says."""
-    keep, others = _alone(s, r, changed)
-    mine = _parts(s, changed, keep)
-    unit = _parts(s, r, np.ones(len(r.power)))  # what a DRep weighs if its rank keeps it whole
+    """Each DRep's award if it alone changed to what `changed` says. `pot` may be one per DRep."""
+    if s.base_per_vote_ada:
+        base, rest = _base_pay(s)
+        most = s.base_max_share * pot
+        kept, voting, _ = _alone(base, r, changed)
+        votes = (voting(r.activity) + kept * changed.activity) * r.actions
+        left = pot - np.minimum(most, s.base_per_vote_ada * votes)
+        return _award_alone(base, r, most, changed) + _award_alone(rest, r, left, changed)
+    keep, others, each = _alone(s, r, changed)
+    everyone = np.ones(len(r.power))
+    paid = pot
+    if _limited(s):
+        behind = others(_pledge_behind(s, r, everyone)) + _pledge_behind(s, changed, keep)
+        paid = spendable(s, pot, behind)
+    mine = _refit(s, _parts(s, changed, keep), pot, paid)
+    unit = _parts(s, r, everyone)  # what a DRep weighs if its rank keeps it whole
     totals = [others(w) + w_mine for (_, w_mine), (_, w) in zip(mine, unit)]
-    reps = _spendable_each(s, r, pot, changed, keep, others) * (1 - s.delegator_share)
-    if s.max_award_share and s.redistribute_cap:
-        return _alone_redistributed(s, r, mine, totals, reps)
-    return np.zeros(len(r.power)) + _awards(s, mine, totals, reps, r.actions)
-
-
-def _alone_redistributed(s, r, mine, totals, reps):
-    """Each DRep's award under `redistribute_cap` if it alone changed to `mine`/`totals`."""
-    c = s.max_award_share
-    uncapped = replace(s, max_award_share=0.0, redistribute_cap=False)
-    base_parts = _parts(s, r)
-    u0 = np.zeros(len(r.power)) + _awards(
-        uncapped, base_parts, [w.sum() for _, w in base_parts], 1.0, r.actions
-    )
-    _, held0 = _cap_awards(u0, c, 1.0)
-    u0_rest = float(u0[~held0].sum())
-    si = np.zeros(len(r.power)) + _awards(uncapped, mine, totals, 1.0, r.actions)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        rest_frac = np.where(1.0 - u0 > 1e-12, (u0_rest - (~held0) * u0) / (1.0 - u0), 0.0)
-    rest_other = np.maximum(1.0 - si, 0.0) * np.clip(rest_frac, 0.0, 1.0)
-    m_other = int(held0.sum()) - held0.astype(int)
-    free_other = np.maximum(1.0 - m_other * c, 0.0)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        share = np.where(si > 0, np.minimum(c, free_other * si / (rest_other + si)), 0.0)
+    reps = paid * (1 - s.delegator_share)
+    if not s.redistribute_cap:
+        return np.zeros(len(r.power)) + _awards(s, mine, totals, reps, r.actions)
+    # What the others give up above the cap depends on who else is at it: each DRep's own case
+    # is a row with everyone's share, the cap shared out in it as in any round.
+    plain = replace(s, max_award_share=0.0, redistribute_cap=False)
+    share = everyone * _awards(plain, mine, totals, 1.0, r.actions)
+    i, j = np.flatnonzero(share > 0), np.flatnonzero(_kept(s, r))
+    rates = 0.0
+    for (fraction, _), (_, w), total in zip(mine, unit, totals):
+        fraction, total = (fraction * everyone)[i, None], total[i, None]
+        rates += w[j] * np.divide(fraction, total, out=np.zeros_like(total), where=total > 0)
+    rows = np.column_stack([each(i, j) * rates, share[i]])
+    share[i] = _cap_awards(rows, s.max_award_share, 1.0)[:, -1]
     return share * reps
 
 

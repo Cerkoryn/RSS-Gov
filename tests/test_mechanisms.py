@@ -312,6 +312,106 @@ def test_redistribute_cap_shares_excess_among_uncapped_paid_dreps():
         m.Scheme(alpha=0, per_vote_ada=10, max_award_share=0.3, redistribute_cap=True)
 
 
+TWO_POTS = dict(alpha=1.0, pledge_leverage=1.0, power_share=0.5)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        dict(max_award_share=0.1, redistribute_cap=True),
+        dict(max_award_share=0.3, redistribute_cap=True, k_exclude=3, n_pay=6, activity_gate=0.5),
+        dict(max_award_share=0.08, redistribute_cap=True, skip_share=0.5, delegator_share=0.4),
+        dict(max_award_share=0.12, redistribute_cap=True, k_exclude=4, n_pay=8, roll_down=True),
+        dict(max_award_share=0.1, redistribute_cap=True, **TWO_POTS, equal_share=0.2),
+        dict(max_award_share=0.1, redistribute_cap=True, pledge_leverage=2, pledge_rate=0.05),
+        dict(max_award_share=0.1, redistribute_cap=True, min_pledge_ada=5e5, rationale_bonus=1),
+        dict(k_exclude=3, activity_gate=0.5, **TWO_POTS),
+        dict(pledge_pot_rate=0.05, **TWO_POTS),
+        dict(pledge_pot_rate=0.05, equal_share=0.4, pledge_leverage=2, k_exclude=3, n_pay=6),
+        dict(pledge_pot_rate=0.05, max_award_share=0.1, redistribute_cap=True, **TWO_POTS),
+        dict(base_per_vote_ada=50),
+        dict(base_per_vote_ada=5e3, base_n_pay=6, base_max_share=0.25, k_exclude=4, **TWO_POTS),
+        dict(base_per_vote_ada=50, base_n_pay=6, activity_gate=0.5, delegator_share=0.5),
+        dict(base_per_vote_ada=500, base_n_pay=9, pledge_pot_rate=0.05, k_exclude=2, **TWO_POTS),
+        dict(base_per_vote_ada=500, max_award_share=0.1, redistribute_cap=True, min_pledge_ada=5e5),
+    ],
+)
+def test_a_dreps_own_vote_and_pledge_are_worth_what_the_rule_then_pays_it(rule):
+    rng = np.random.default_rng(7)
+    n, pot = 24, 1e5
+    r = m.Round(
+        power=rng.lognormal(15, 1.5, n),
+        activity=rng.choice([0.0, 0.3, 0.8, 1.0], n),
+        rationale=rng.random(n),
+        delegators=rng.integers(1, 99, n).astype(float),
+        pledge=rng.lognormal(13, 1.5, n),
+        actions=2.0,
+    )
+    s, extra = m.Scheme(budget_ada=1, **rule), rng.lognormal(13, 1, n)
+    now = m.allocate(s, r, pot)[0]
+    vote, pledge = np.zeros(n), np.zeros(n)
+    for i in range(n):
+        alone = np.arange(n) == i
+        voting = m.replace(r, activity=np.where(alone, 1.0, r.activity))
+        vote[i] = m.allocate(s, voting, pot)[0][i] / r.actions
+        pledged = m.replace(r, pledge=r.pledge + alone * extra)
+        pledge[i] = (m.allocate(s, pledged, pot)[0] - now)[i]
+    assert m.vote_value(s, r, pot) == pytest.approx(vote, abs=1e-6)
+    assert m.pledge_gain(s, r, pot, extra) == pytest.approx(pledge, abs=1e-6)
+
+
+def test_the_pledge_pot_alone_can_grow_with_pledge():
+    r = make_round()
+    s = m.Scheme(budget_ada=1, **TWO_POTS, pledge_pot_rate=0.1)
+    backed = np.minimum(r.pledge, r.power) * r.activity
+    by_power = 5e5 * r.power * r.activity / (r.power * r.activity).sum()
+    # the power pot is paid in full, and each DRep earns the rate on its own pledge behind votes
+    award, _ = m.allocate(s, r, 1e6)
+    assert award == pytest.approx(by_power + 0.1 * backed / m.ROUNDS_PER_YEAR)
+    # enough pledge fills the pledge pot, and the setting then changes nothing
+    full = m.allocate(m.Scheme(budget_ada=1, **TWO_POTS), r, 100.0)[0]
+    assert m.allocate(s, r, 100.0)[0] == pytest.approx(full)
+    # the pledge pot pays nothing where nobody has any
+    none = m.replace(r, pledge=np.zeros(5))
+    assert m.allocate(s, none, 1e6)[0] == pytest.approx(by_power)
+
+
+def test_base_pay_comes_first_and_the_rest_of_the_rule_splits_what_is_left():
+    r = make_round()  # largest first; DRep 1 votes half the time, DRep 3 never
+    r.actions = 2.0
+    rule = dict(budget_ada=1, alpha=1.0, k_exclude=1)
+    s = m.Scheme(**rule, base_per_vote_ada=5.0, base_n_pay=2)
+    base = np.array([10.0, 5.0, 0, 0, 0])  # the two largest that qualify, the skipped one too
+    left = m.allocate(m.Scheme(**rule), r, 85.0)[0]
+    assert m.allocate(s, r, 100.0)[0] == pytest.approx(base + left)
+    # never more than its share of the pot: then every base payment is scaled down
+    tight = m.allocate(m.replace(s, base_max_share=0.06), r, 100.0)[0]
+    assert tight == pytest.approx(base * 6 / 15 + m.allocate(m.Scheme(**rule), r, 94.0)[0])
+    # delegators share only what is left
+    shared = m.replace(s, delegator_share=0.5, delegator_mode="flat")
+    award, yields = m.allocate(shared, r, 100.0)
+    assert award == pytest.approx(base + left / 2)
+    assert (yields * r.power).sum() == pytest.approx(42.5)
+
+
+@pytest.mark.parametrize(
+    "rule, message",
+    [
+        (dict(pledge_pot_rate=0.1), "soft cap"),
+        (dict(pledge_pot_rate=0.1, pledge_leverage=1), "beside pledge"),
+        (dict(pledge_pot_rate=0.1, pledge_leverage=1, equal_share=1), "beside pledge"),
+        (dict(pledge_pot_rate=0.1, pledge_rate=0.1, **TWO_POTS), "pledge_rate 0"),
+        (dict(base_per_vote_ada=10, rationale_bonus=1), "rationale_bonus"),
+        (dict(base_per_vote_ada=10, per_vote_ada=5, alpha=0), "per_vote_ada 0"),
+        (dict(base_per_vote_ada=10, base_max_share=0), "base_max_share"),
+        (dict(fee_tops_up=True), "proposer fee"),
+    ],
+)
+def test_the_newer_blocks_refuse_rules_they_mean_nothing_in(rule, message):
+    with pytest.raises(ValueError, match=message):
+        m.Scheme(**rule)
+
+
 def test_top_weight_pays_the_largest_a_fraction_instead_of_nothing():
     r = make_round()
     award, _ = m.allocate(m.Scheme(budget_ada=1, alpha=0, k_exclude=1, top_weight=0.5), r, 35)
@@ -445,7 +545,7 @@ def test_a_pot_that_grows_with_pledge_pays_a_yearly_rate_on_it_up_to_the_budget(
     # a small budget is the ceiling: then it is a contest for the whole of it again
     award, _ = m.allocate(s, r, 1.0)
     assert award.sum() == pytest.approx(1.0)
-    assert m.spendable(m.Scheme(budget_ada=1), r, 5.0) == 5.0  # off: the whole pot
+    assert m.spendable(m.Scheme(budget_ada=1), 5.0, behind) == 5.0  # off: the whole pot
     # adding pledge enlarges the pot as well as the share: it earns the rate on what is added
     extra = np.zeros(len(r.power))
     extra[2] = 1e6

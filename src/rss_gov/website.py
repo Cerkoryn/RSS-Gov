@@ -161,24 +161,35 @@ _BALLOT_V1 = frozenset(
     delegator_share delegator_mode delegator_alpha delegator_k_exclude
     delegator_yield_cap pledge_leverage hard_cap pledge_rate pledge_hold_epochs""".split()
 )
-_BALLOT_V2 = _BALLOT_V1 | {"redistribute_cap"}
-_BALLOT_NEUTRAL = {"redistribute_cap": False, "power_share": 0.0}
+# What each later version added, with the value that leaves earlier rules unchanged.
+_BALLOT_ADDED = {
+    2: {"redistribute_cap": False},
+    3: {"power_share": 0.0},
+    4: dict(
+        fee_tops_up=False,
+        base_per_vote_ada=0.0,
+        base_n_pay=0,
+        base_max_share=1.0,
+        pledge_pot_rate=0.0,
+    ),
+}
+_BALLOT_NEUTRAL = {k: v for added in _BALLOT_ADDED.values() for k, v in added.items()}
 
 
 def _vote_id(s):
-    version = 3 if s.power_share > 0 else 2 if s.redistribute_cap else 1
-    return _ballot_id(s.to_dict(), version=version)
+    settings = s.to_dict()
+    used = [v for v, new in _BALLOT_ADDED.items() if any(settings[k] != new[k] for k in new)]
+    return _ballot_id(settings, version=max(used, default=1))
 
 
 def _ballot_id(settings, *, version=1):
-    if version in (1, 2):
-        fields = _BALLOT_V1 if version == 1 else _BALLOT_V2
-        extra = settings.keys() - fields
-        if not fields <= settings.keys() or any(
-            k not in _BALLOT_NEUTRAL or settings[k] != _BALLOT_NEUTRAL[k] for k in extra
-        ):
-            raise ValueError("Review changed ballot fields and assign a new version")
-        settings = {k: settings[k] for k in fields}
+    fields = _BALLOT_V1.union(*(new for v, new in _BALLOT_ADDED.items() if v <= version))
+    extra = settings.keys() - fields
+    if not fields <= settings.keys() or any(
+        k not in _BALLOT_NEUTRAL or settings[k] != _BALLOT_NEUTRAL[k] for k in extra
+    ):
+        raise ValueError("Review changed ballot fields and assign a new version")
+    settings = {k: settings[k] for k in fields}
     payload = settings if version == 1 else {"version": version, "settings": settings}
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     return f"{settings['name']}@{digest[:32]}"
@@ -318,6 +329,7 @@ def build(study):
                 check_seeds=int(config["designs"]["check_seeds"]),
                 budgets=config["designs"]["budgets_ada"],
                 fees=config["designs"]["fees_ada"],
+                top_up_fee=config["designs"]["top_up_fee_ada"],
                 L=config["designs"]["L"],
                 listed=len(listed),
                 scenarios=ranked,

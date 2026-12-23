@@ -171,7 +171,7 @@ def key(study, scheme):
             config["designs"]["check_seeds"],
             config["designs"].get("more_seeds"),
             {k: v for k, v in scheme.to_dict().items() if v != unset[k]},
-            mechanisms.RULES_VERSION,
+            mechanisms.rules_version(scheme),
         ],
         sort_keys=True,
         default=str,

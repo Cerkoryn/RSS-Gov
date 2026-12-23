@@ -190,7 +190,8 @@ def test_v2_ballot_is_frozen_and_power_share_uses_v3():
     original = "issue_29_1m@0e945cd664c3a3b82e5c036a1a748ad6"
     assert website._vote_id(scheme) == original
     settings = scheme.to_dict()
-    del settings["power_share"]
+    for later in website._BALLOT_ADDED[3] | website._BALLOT_ADDED[4]:
+        del settings[later]
     assert website._ballot_id(settings, version=2) == original
     with pytest.raises(ValueError):
         website._ballot_id(settings | {"new_option": 0}, version=2)
@@ -202,6 +203,32 @@ def test_v2_ballot_is_frozen_and_power_share_uses_v3():
     del settings["redistribute_cap"]
     with pytest.raises(ValueError):
         website._ballot_id(settings, version=2)
+
+
+V3_BALLOT = "power_plus_pledge_1m@4ccfe77e768556f1b240450462cb774d"
+
+
+def test_v3_ballot_is_frozen_and_each_later_block_uses_v4():
+    two_pots = website.mechanisms.Scheme(
+        name="power_plus_pledge_1m",
+        budget_ada=1e6,
+        k_exclude=30,
+        activity_gate=0.7,
+        pledge_leverage=1.0,
+        power_share=0.5,
+    )
+    assert website._vote_id(two_pots) == V3_BALLOT
+    for change in (
+        dict(pledge_pot_rate=0.08),
+        dict(base_per_vote_ada=50.0),
+        dict(base_per_vote_ada=50.0, base_n_pay=100, base_max_share=0.25),
+        dict(fee_ada=10_000.0, fee_tops_up=True),
+    ):
+        changed = website.mechanisms.replace(two_pots, **change)
+        settings = changed.to_dict()
+        assert website._vote_id(changed) == website._ballot_id(settings, version=4) != V3_BALLOT
+        with pytest.raises(ValueError):
+            website._ballot_id(settings, version=3)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")

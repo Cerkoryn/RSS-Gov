@@ -349,9 +349,10 @@ def run(world, params, scheme, scenario=Scenario(), epochs=36, seed=0, trace=Fal
         )
         award, yields = mechanisms.allocate(scheme, rnd, pot)
         received = award + yields * rnd.power
-        # What a limit per DRep holds back stays unspent: carried over, it would raise the limit,
-        # a share of the pot, until the whole budget was paid after all.
-        held_back = scheme.max_award_share > 0 and received.sum() > 0
+        # What a limit per DRep or on the pledge pot holds back stays unspent: carried over, it
+        # would raise the limit, a share of the pot, or the other pots, until all was paid.
+        limit = scheme.max_award_share > 0 or scheme.pledge_pot_rate > 0
+        held_back = limit and received.sum() > 0
         carry = 0.0 if held_back else pot - received.sum()
         mine = ws[registered[ws]]  # the last live slots: awards, and yield on its own ADA
         if len(mine):

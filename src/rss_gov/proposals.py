@@ -2,7 +2,7 @@
 
 A proposal is a rule in the reward family of `mechanisms.py`, plus a name, the idea behind
 it and, optionally, who proposed it. Like every rule it runs at every budget in
-`designs.budgets_ada` (or every fee in `designs.fees_ada`), so it is ranked with everything
+`designs.budgets_ada` (every fee in `designs.fees_ada`, or both), so it is ranked with everything
 else on the same footing. It sets its own pledge leverage L, if it uses one. `FIELDS` is the
 single description of what a proposal may set: the web form is generated from it and every
 submission is checked against it. Each proposal is kept as `results/proposals/<name>.yaml`;
@@ -272,6 +272,43 @@ FIELDS = [
         "nothing for delegators, no separate equal share and no rationale bonus.",
     ),
     dict(
+        name="base_per_vote_ada",
+        short="Base pay per vote",
+        group="How the money is split",
+        kind="ada",
+        min=0,
+        max=10_000,
+        step=1,
+        label="Base pay per vote, before the rest is split (0: none)",
+        help="Every DRep that qualifies first earns this much for each vote, whatever its size "
+        "and even if it is among the skipped largest. The rules above split what is left. "
+        "Delegators share only what is left. Needs no fixed pay per vote and no rationale bonus.",
+    ),
+    dict(
+        name="base_n_pay",
+        short="Base pay to",
+        group="How the money is split",
+        kind="int",
+        min=0,
+        max=5_000,
+        step=1,
+        label="Pay base pay to this many of the largest DReps (0: all that qualify)",
+        help="The qualifying DReps with the most voting power, the skipped ones included. "
+        "Without base pay, it changes nothing.",
+    ),
+    dict(
+        name="base_max_share",
+        short="Base pay at most",
+        group="How the money is split",
+        kind="share",
+        min=0.01,
+        max=1,
+        step=0.01,
+        label="Most that base pay may take (share of the money)",
+        help="If the votes would cost more, every base payment is scaled down. Without base "
+        "pay, it changes nothing.",
+    ),
+    dict(
         name="max_award_share",
         short="Most to one DRep",
         group="How the money is split",
@@ -348,6 +385,21 @@ FIELDS = [
         "does not pay stays unspent. Needs DReps to declare their accounts.",
     ),
     dict(
+        name="pledge_pot_rate",
+        short="Pledge pot grows with pledge",
+        group="Pledge",
+        kind="share",
+        min=0,
+        max=1,
+        step=0.01,
+        label="Only the pledge pot grows with pledge: pay at most this share of the pledge "
+        "behind paid votes from it, a year (0: off)",
+        help="Like the setting above, for one part of the money: the equal and the voting power "
+        "shares are paid in full, and the rest starts small and grows as DReps add pledge. What "
+        "it does not pay stays unspent. Needs an equal or a voting power share, pledge leverage "
+        "above zero with the hard cap off, and the setting above at 0.",
+    ),
+    dict(
         name="pledge_hold_epochs",
         short="Pledge held for",
         group="Pledge",
@@ -401,7 +453,7 @@ FIELDS = [
     dict(
         name="fee_ada",
         short="Proposer fee",
-        group="Paid by a proposer fee instead",
+        group="Paid by a proposer fee",
         kind="bool",
         label="Pay from a proposer fee instead of a budget (needs a hard fork)",
         help="Each governance action that closes adds a fee to the pot: part of its proposer's "
@@ -409,6 +461,15 @@ FIELDS = [
         "hard fork. There is no fee to set, as there is no budget: a rule paid by a fee runs "
         "at each of the same few fees as every other, on the fee alone. A fee puts some "
         "proposals off, more the higher it is (How it works: fewer proposals).",
+    ),
+    dict(
+        name="fee_tops_up",
+        short="Fee on top of a budget",
+        group="Paid by a proposer fee",
+        kind="bool",
+        label="Pay from a budget and the proposer fee together",
+        help="The rule runs at every budget like the others, with the same 10,000 ADA fee per "
+        "action added to each. Only the budget's part counts as Treasury cost.",
     ),
 ]
 BY_NAME = {f["name"]: f for f in FIELDS}
@@ -521,6 +582,8 @@ def normalized(scheme):
         values["roll_down"] = False
     if not scheme.max_award_share:
         values["redistribute_cap"] = False
+    if not scheme.base_per_vote_ada:
+        values.update(base_n_pay=0, base_max_share=1.0)
     if not (scheme.k_exclude or scheme.skip_share):
         values["top_weight"] = 0.0
         if not scheme.n_pay:

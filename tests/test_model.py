@@ -315,11 +315,16 @@ def test_pledge_added_counts_in_the_ada_participation_is_measured_against(world,
 
 def test_what_a_limit_per_drep_holds_back_is_never_paid(world, params):
     def spent(**kw):
-        scheme = mechanisms.Scheme(name="s", budget_ada=1.2e6, alpha=0.0, n_pay=10, **kw)
+        rule = dict(alpha=0.0, n_pay=10) | kw
+        scheme = mechanisms.Scheme(name="s", budget_ada=1.2e6, **rule)
         return model.run(world, params, scheme, model.Scenario(), epochs=12, seed=3)["spent_ada"]
 
     assert spent() == pytest.approx(1.2e6)
     assert spent(max_award_share=0.05) <= 0.5 * 1.2e6 + 1  # at most ten times 5% every round
+    # nor what the pledge pot does not pay: carried over, it would swell the power pot
+    pots = dict(alpha=1.0, pledge_leverage=1.0, power_share=0.5)
+    assert spent(**pots) == pytest.approx(1.2e6)
+    assert 0.6e6 < spent(**pots, pledge_pot_rate=1e-4) < 0.61e6
 
 
 def test_a_wealthy_newcomer_joins_only_where_it_pays_more_than_its_hurdle(world, params):

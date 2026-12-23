@@ -79,7 +79,7 @@ min_delegators: 50
 ```
 
 Use the fields in `proposals.FIELDS`. Set no budget. `fee_ada: true` selects fee funding
-rather than a particular fee. Run `rss-gov submit your.yaml`, `rss-gov run` and
+rather than a particular fee, and `fee_tops_up: true` with it a budget and a fee together. Run `rss-gov submit your.yaml`, `rss-gov run` and
 `rss-gov report` to check and evaluate locally (requires the epoch data pull, see `README.md`
 under Quick start). Duplicate rules are refused.
 
@@ -91,7 +91,7 @@ be written in Japanese. If a long prefilled link fails, use the builder’s copy
 The proposal issue form adds the `proposal` label. `.github/workflows/proposal.yml`
 checks it, runs the simulations, commits the results and publishes the site without a
 merge approval. It comments on the issue and closes it after success. Automatic runs
-allow three proposals per author and twenty total over 24 hours. Beyond those limits,
+allow 20 proposals per author and 100 in all over 24 hours. Beyond those limits,
 a proposal waits for a maintainer. A local submission alone does not publish anything.
 
 ## Add a building block
@@ -108,7 +108,10 @@ and the on-chain data it needs, then propose a pull request.
 - Add an idea under `designs.ideas` in `config.yaml`, preferably changing one block in
   an existing rule so its effect is clear. Keep distinct dead ends listed too.
 - Add meaningful mechanism tests and update `METHODS.md` to match the code.
-- Bump `mechanisms.RULES_VERSION` only when existing settings change behaviour.
+- Raise the version in `mechanisms.rules_version` only when existing settings change
+  behaviour, and only for the rules it changes: their designs are simulated again.
+- A new setting changes no ballot: add it, with its neutral value, to `_BALLOT_ADDED` in
+  `website.py` under a new version.
 
 Run `pytest -q`, `ruff check .` and `ruff format --check .`. Report the changes,
 verification and remaining uncertainty. Say whether deployment needs data unavailable

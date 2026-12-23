@@ -98,6 +98,30 @@ RULES = [
         delegator_yield_cap=3.0,
         activity_gate=0.3,
     ),
+    dict(alpha=1.0, k_exclude=3, pledge_leverage=1.0, power_share=0.5, pledge_pot_rate=0.05),
+    dict(
+        alpha=0.5,
+        equal_share=0.4,
+        pledge_leverage=2.0,
+        pledge_pot_rate=0.02,
+        delegator_share=0.4,
+        max_award_share=0.1,
+        redistribute_cap=True,
+    ),
+    dict(alpha=1.0, base_per_vote_ada=40.0),
+    dict(
+        alpha=1.0,
+        k_exclude=4,
+        pledge_leverage=1.0,
+        power_share=0.5,
+        base_per_vote_ada=50.0,
+        base_n_pay=20,
+        base_max_share=0.25,
+        delegator_share=0.3,
+        activity_gate=0.4,
+        fee_ada=10_000.0,
+        fee_tops_up=True,
+    ),
 ]
 
 

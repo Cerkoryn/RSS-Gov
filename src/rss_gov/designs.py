@@ -9,7 +9,7 @@ A design is a rule and a budget. The rules come from three places, treated alike
 
 Every rule runs at every budget in `designs.budgets_ada`, so no idea is judged at a budget
 that suits another; a rule paid by a proposer fee runs at every fee in `designs.fees_ada`
-instead, on the fee alone. A rule with `pledge_leverage: true` counts voting power up to L
+instead, on the fee alone, or with `fee_tops_up` at every budget with one fee on top. A rule with `pledge_leverage: true` counts voting power up to L
 times the DRep's pledge: a grid rule at each L in `designs.L`, each its own rule, an idea at
 the first; a number is a rule's own L, as in a proposal. Rules that are the same are run once, under the first name: ideas
 before the grid, the grid before proposals.
@@ -79,18 +79,28 @@ def budget_tag(ada):
 
 
 def _at_budgets(config, name, rule, **meta):
-    """One design per budget, or per fee for a rule paid by a proposer fee."""
+    """One design per budget, or per fee for a rule paid by a proposer fee; per budget, each
+    with the same fee, for a rule paid by both."""
     base = mechanisms.scheme(name=name, **{k: v for k, v in rule.items() if k != "budget_ada"})
+    d = config["designs"]
+    # What a rule is not paid by keeps its stored value, which ballot IDs record as it is.
+    amounts = []
+    if base.fee_tops_up or not base.fee_ada:
+        amounts.append([(f"_{budget_tag(b)}", "budget_ada", b) for b in d["budgets_ada"]])
     if base.fee_ada:
-        return [
-            Design(
-                replace(base, name=f"{name}_fee_{budget_tag(f)}", fee_ada=float(f)), name, **meta
-            )
-            for f in config["designs"]["fees_ada"]
-        ]
+        fees = [d["top_up_fee_ada"]] if base.fee_tops_up else d["fees_ada"]
+        amounts.append([(f"_fee_{budget_tag(f)}", "fee_ada", f) for f in fees])
     return [
-        Design(replace(base, name=f"{name}_{budget_tag(b)}", budget_ada=float(b)), name, **meta)
-        for b in config["designs"]["budgets_ada"]
+        Design(
+            replace(
+                base,
+                name=name + "".join(tag for tag, _, _ in picked),
+                **{key: float(ada) for _, key, ada in picked},
+            ),
+            name,
+            **meta,
+        )
+        for picked in itertools.product(*amounts)
     ]
 
 
@@ -212,6 +222,12 @@ def sentence(s, period="a year"):
     else:
         out.append(f"DReps that {votes} qualify.")
 
+    if s.base_per_vote_ada:
+        who = f"the {s.base_n_pay} largest of them get" if s.base_n_pay else "each of them gets"
+        most = f", from at most {_pct(s.base_max_share)} of the money" * (s.base_max_share < 1)
+        out.append(f"First, {who} {_ada(s.base_per_vote_ada)} a vote{most}.")
+        out.append("What is left is paid as follows.")
+
     ranks = []
     if s.skip_share:
         ranks.append(
@@ -286,6 +302,11 @@ def sentence(s, period="a year"):
         out.append(
             f"Each round pays at most {_pct(s.pledge_rate)} a year of the pledge behind paid "
             "votes; the rest is not spent."
+        )
+    if s.pledge_pot_rate:
+        out.append(
+            f"The part split by pledge pays at most {_pct(s.pledge_pot_rate)} a year of the pledge "
+            "behind paid votes; what it does not pay is not spent."
         )
     if s.pledge_wait:
         out.append(f"Pledge counts once held for {s.pledge_hold_epochs} epochs.")

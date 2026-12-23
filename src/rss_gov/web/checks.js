@@ -21,6 +21,13 @@ const Checks = (() => {
   // A pot by voting power beside the pledge pot means something only next to a pledge soft
   // cap: mechanisms.Scheme refuses it elsewhere, and the form switches it off.
   const powerPot = (s) => s.pledge_leverage > 0 && !s.hard_cap && s.alpha > 0 && s.basis === "power";
+  // The same for a pledge pot that grows on its own (it needs another pot beside it), and for
+  // base pay beside other pay for votes.
+  const pledgePot = (s) => {
+    const others = s.equal_share + (s.power_share || 0);
+    return powerPot(s) && !s.pledge_rate && others > 0 && others < 1 - 1e-9;
+  };
+  const basePot = (s) => !s.per_vote_ada && !s.rationale_bonus;
 
   function eligible(s, r) {
     const n = r.power.length, ok = new Array(n);
@@ -81,15 +88,18 @@ const Checks = (() => {
   }
 
   // With pledge_rate, the round pays at most that yearly rate on the pledge behind paid
-  // votes (pledge at most voting power, times vote rate and rank keep); mechanisms.spendable.
+  // votes (pledge at most voting power, times vote rate and rank keep), and with
+  // pledge_pot_rate the pledge pot alone; mechanisms.spendable.
   const ROUNDS_PER_YEAR = 73;
   function spendable(s, r, pot) {
-    if (!(s.pledge_rate > 0)) return pot;
+    if (!(s.pledge_rate > 0 || s.pledge_pot_rate > 0)) return pot;
     const ok = eligible(s, r);
     const keep = ranked(s, r, ok, r.activity.map((a, i) => (ok[i] ? a : 0)));
     let behind = 0;
     for (let i = 0; i < r.power.length; i++) behind += keep[i] * r.activity[i] * Math.min(r.pledge[i], r.power[i]);
-    return Math.min(pot, (s.pledge_rate * behind) / ROUNDS_PER_YEAR);
+    if (s.pledge_rate > 0) return Math.min(pot, (s.pledge_rate * behind) / ROUNDS_PER_YEAR);
+    const fixed = pot * (s.equal_share + (s.power_share || 0));
+    return fixed + Math.min(pot - fixed, (s.pledge_pot_rate * behind) / ROUNDS_PER_YEAR);
   }
 
   // Reward weights as [fraction of the DReps' pot, weights]; zero means not paid.
@@ -167,10 +177,26 @@ const Checks = (() => {
     const bad = fixedPayError(s);
     if (bad) throw new Error(bad);
     const n = r.power.length;
+    if (s.base_per_vote_ada) {
+      // base pay first, as a fixed pay per vote; the rest of the rule splits what is left
+      const base = {
+        ...s, base_per_vote_ada: 0, per_vote_ada: s.base_per_vote_ada, n_pay: s.base_n_pay, alpha: 0,
+        k_exclude: 0, skip_share: 0, top_weight: 0, min_paid: 0, roll_down: false, equal_share: 0, power_share: 0,
+        max_award_share: 0, redistribute_cap: false, delegator_share: 0, pledge_rate: 0, pledge_pot_rate: 0,
+      };
+      const [first] = allocate(base, r, s.base_max_share * pot);
+      const [award, yields] = allocate({ ...s, base_per_vote_ada: 0 }, r, pot - sum(first));
+      return [award.map((v, i) => v + first[i]), yields];
+    }
     const zero = [new Float64Array(n), new Float64Array(n)];
+    const wholePot = pot;
     pot = spendable(s, r, pot);
     if (pot <= 0) return zero;
     const ps = parts(s, r);
+    if (s.pledge_pot_rate > 0) { // the pledge pot, the last part, gives up all that is not paid
+      let left = 1;
+      ps.forEach((p, i) => { p[0] = i < ps.length - 1 ? (p[0] * wholePot) / pot : Math.max(left, 0); left -= p[0]; });
+    }
     // who is paid follows from the rule as if the DReps' part were the whole pot, so that a
     // rule can give all of it to delegators
     const whole = awards(s, ps, ps.map(([, w]) => sum(w)), pot, r.actions ?? 1);
@@ -346,6 +372,8 @@ const Checks = (() => {
     if (!(s.k_exclude || s.skip_share)) out.top_weight = 0;
     if (!(s.k_exclude || s.skip_share || s.n_pay)) out.min_paid = 0;
     if (!powerPot(s)) out.power_share = 0;
+    if (!pledgePot(s)) out.pledge_pot_rate = 0;
+    if (!s.base_per_vote_ada) Object.assign(out, { base_n_pay: 0, base_max_share: 1 });
     return out;
   }
 
@@ -440,6 +468,11 @@ const Checks = (() => {
     if (s.min_delegators) needs.push(`${s.min_delegators} delegators`);
     if (s.min_pledge_ada) needs.push(`${wAda(s.min_pledge_ada)} of pledge`);
     out.push(needs.length ? `DReps qualify if they ${votes} and have at least ${needs.join(" and ")}.` : `DReps that ${votes} qualify.`);
+    if (s.base_per_vote_ada) {
+      const who = s.base_n_pay ? `the ${s.base_n_pay} largest of them get` : "each of them gets";
+      const most = s.base_max_share < 1 ? `, from at most ${wPct(s.base_max_share)} of the money` : "";
+      out.push(`First, ${who} ${wAda(s.base_per_vote_ada)} a vote${most}.`, "What is left is paid as follows.");
+    }
     const ranks = [];
     if (s.skip_share) ranks.push(`The largest DReps that together hold up to ${wPct(s.skip_share)} of voting power`);
     else if (s.k_exclude) ranks.push(`The ${s.k_exclude} largest DReps`);
@@ -480,13 +513,14 @@ const Checks = (() => {
       out.push(line + ".");
     }
     if (s.pledge_rate) out.push(`Each round pays at most ${wPct(s.pledge_rate)} a year of the pledge behind paid votes; the rest is not spent.`);
+    if (s.pledge_pot_rate) out.push(`The part split by pledge pays at most ${wPct(s.pledge_pot_rate)} a year of the pledge behind paid votes; what it does not pay is not spent.`);
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge && s.pledge_hold_epochs) out.push(`Pledge counts once held for ${s.pledge_hold_epochs} epochs.`);
     if (s.hard_cap) out.push(`Voting power itself is capped at ${wTimes(s.pledge_leverage)}pledge.`);
     return out.join(" ");
   }
 
-  return { weights, allocate, analyse, notes, sentence, actions, normalized, fixedPayError, powerPot };
+  return { weights, allocate, analyse, notes, sentence, actions, normalized, fixedPayError, powerPot, pledgePot, basePot };
 })();
 if (typeof module !== "undefined") module.exports = Checks;
 

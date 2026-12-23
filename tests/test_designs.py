@@ -20,7 +20,10 @@ def test_every_rule_runs_at_every_budget_once():
     for d in every:
         by_rule.setdefault(d.rule, []).append(d)
     for rule, items in by_rule.items():
-        if items[0].scheme.fee_ada:  # at every fee instead, on the fee alone
+        if items[0].scheme.fee_tops_up:  # at every budget, with the same fee on top
+            assert sorted(d.scheme.budget_ada for d in items) == sorted(map(float, budgets))
+            assert {d.scheme.fee_ada for d in items} == {CONFIG["designs"]["top_up_fee_ada"]}
+        elif items[0].scheme.fee_ada:  # at every fee instead, on the fee alone
             assert sorted(d.scheme.fee_ada for d in items) == sorted(map(float, fees))
             assert all(d.name.startswith(rule + "_fee_") and not d.scheme.budget_ada for d in items)
         else:
@@ -44,7 +47,7 @@ def test_every_rule_runs_at_every_budget_once():
         for d in every
         if d.scheme.budget_ada == budgets[0]
     }
-    assert len(marks) == len([r for r in by_rule if not by_rule[r][0].scheme.fee_ada])
+    assert len(marks) == len([r for r in by_rule if by_rule[r][0].scheme.budget_ada])
 
 
 def test_grid_has_every_combination():
@@ -112,6 +115,15 @@ def test_sentence():
         designs.sentence(three_pots)
     )
     assert designs.sentence(mechanisms.Scheme()) == "Pays nothing."
+    assert "The part split by pledge pays at most 8% a year of the pledge behind paid votes; " in (
+        designs.sentence(by["pledge_pot_grows_1m"])
+    )
+    assert "First, the 100 largest of them get 50 ADA a vote, from at most 25% of the money. " in (
+        designs.sentence(by["base_pay_first_1m"])
+    )
+    assert designs.sentence(by["budget_plus_fee_1m_fee_10k"]).startswith(
+        "Pays 1M ADA a year plus a 10k ADA fee kept from each governance action that closes."
+    )
 
 
 RULES = [
@@ -136,6 +148,30 @@ RULES = [
     dict(alpha=1.0, pledge_leverage=10, hard_cap=True, delegator_share=0.3),
     dict(alpha=0.5, delegator_share=0.5, delegator_mode="per_drep", delegator_alpha=0.0),
     dict(alpha=1.0, delegator_share=0.6, delegator_yield_cap=1.5, pledge_hold_epochs=3),
+    dict(alpha=1.0, k_exclude=3, pledge_leverage=1.0, power_share=0.5, pledge_pot_rate=0.05),
+    dict(
+        alpha=0.5,
+        equal_share=0.4,
+        pledge_leverage=2.0,
+        pledge_pot_rate=0.02,
+        delegator_share=0.4,
+        max_award_share=0.1,
+        redistribute_cap=True,
+    ),
+    dict(alpha=1.0, base_per_vote_ada=40.0),
+    dict(
+        alpha=1.0,
+        k_exclude=4,
+        pledge_leverage=1.0,
+        power_share=0.5,
+        base_per_vote_ada=50.0,
+        base_n_pay=20,
+        base_max_share=0.25,
+        delegator_share=0.3,
+        activity_gate=0.4,
+        fee_ada=10_000.0,
+        fee_tops_up=True,
+    ),
 ]
 
 

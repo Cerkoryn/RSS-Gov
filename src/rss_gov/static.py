@@ -201,7 +201,9 @@ def _split_key(scheme):
     Keep fee, fixed-vote and pledge-sized pots separate. Yield caps are kept separate
     conservatively as well. No snapshot-dependent cache survives an analyse call.
     """
-    if scheme.fee_ada or scheme.per_vote_ada or scheme.pledge_rate or scheme.delegator_yield_cap:
+    s = scheme
+    sized = s.per_vote_ada or s.base_per_vote_ada or s.pledge_rate or s.pledge_pot_rate
+    if s.fee_ada or sized or s.delegator_yield_cap:
         return replace(scheme, name="")
     return replace(scheme, name="", budget_ada=1e6)
 

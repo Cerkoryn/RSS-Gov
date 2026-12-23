@@ -80,6 +80,13 @@ it.
   each claim was written down before computing. Each change is marked in its lesson. The other
   lessons were checked for direction and left as they are.
 
+- **Three blocks & a cap fix** (2026-12-23) adds `pledge_pot_rate`, base pay
+  (`base_per_vote_ada`) and `fee_tops_up`, each with one idea that changes `power_plus_pledge`
+  (C23, C24, C25). It also corrects what a DRep expects from voting or adding pledge under
+  `redistribute_cap`: the others' excess is now shared out again for each DRep's own case. The
+  11 such rules were run again; no central score moved by more than 0.07M ADA. No other
+  design's runs, scores or ballots changed, and the calibration is the same.
+
 Unless a round is specified, scores below use this valuation. A few are also given **without the splitting
 loss**: what the score would be if nothing were lost to splitting. They show what a rule buys
 from honest people.
@@ -225,6 +232,19 @@ L32, L37, L38, L42, L44.
 - A ratified withdrawal could pass a fee back to the Treasury. The score prices
   neither this effect nor the loss of proposals, including non-Treasury actions.
   Price those losses before considering fees above the tested range.
+
+**C23. A fee on top of a budget scores highest mostly because fewer actions share the budget.**
+*New (2026-12-23); rests on the assumed deterrence (`fee_halving_ada`).*
+- Evidence (`budget_plus_fee` against `power_plus_pledge`, the same rule without the fee;
+  `central`, 100 seeds): +6.13M against +3.72M at 1M, +6.91M against +4.26M at 2M.
+- Taken apart with one-off runs on the same seeds. Half the actions and no fee money: +5.06M at
+  1M and +6.39M at 2M. The same fee income with every action kept (a 5K fee, no deterrence):
+  +4.42M and +4.84M. So at 2M most of the lead needs no fee income at all, and the money alone
+  is worth about 0.6M to 0.7M ADA a year.
+- Why: the budget is fixed, so with half the actions each vote earns about twice as much and
+  voting on all of them takes half the effort. The score sets no value against the proposals
+  lost (C9), so it rewards losing them.
+- Do not read these ranks as a case for a fee until lost proposals have a price.
 
 ## Limits of the ranking
 
@@ -505,3 +525,28 @@ and pledge reactions together.*
   reach (C2), and DReps stop adding pledge once a pledge pot pays less than their return
   hurdle. Half a pot on each buys more than a whole pot on one, and the power or equal half
   cannot be won with pledge alone.
+
+**C24. Letting only the pledge pot grow with pledge saves money where pledge is slow to come.**
+*New (2026-12-23); rests on the pledge reaction.*
+- Evidence (`pledge_pot_grows` minus `power_plus_pledge`, paired, same budget): in `low`
+  +1.43M ± 0.42M at 5M and +4.32M ± 0.42M at 10M; in `central` nothing clear up to 5M
+  (−0.22M ± 0.28M, −0.17M ± 0.33M, +0.19M ± 0.37M) and +2.21M ± 0.36M at 10M. In `high` it
+  gives up 0.61M ± 0.51M at 2M and 1.71M ± 0.64M at 5M.
+- What it gives up: scored split exposure rises from 29.5% to between 43% and 54%. On today's
+  DReps the pledge pot would pay about 0.13M ADA a year at any budget, so nearly all that is paid
+  is the voting power pot, and the largest DRep, itself skipped, could split into 20 to win
+  about half of it.
+- Why: a pledge pot nobody competes for stays unspent. In `central` DReps add enough pledge to
+  fill nearly all of it at 1M and 2M, so little changes there.
+
+**C25. Base pay for the largest DReps buys participation and costs decentralisation.** *New
+(2026-12-23); rests on the voting and reach reactions.*
+- Evidence (`base_pay_first` minus `power_plus_pledge`, paired, `central`, by budget):
+  participation +0.84 ± 0.07 to +1.00 ± 0.06 points, and −0.96 ± 0.29 to −1.22 ± 0.32 DReps.
+  Both are clear of zero and about the size of the smallest difference that counts (1 point,
+  1 DRep). Score −0.74M ± 0.36M at 1M, −0.52M ± 0.34M at 2M and −0.52M ± 0.42M at 10M, not
+  clear at 5M and 20M.
+- Without paid outreach the difference is between +0.4M and +1.1M, on 10 seeds and inside its
+  interval at every budget: not established.
+- Why: the 30 largest hold most of the voting power and are paid nothing by the parent rule. Pay
+  makes them vote more, and makes them more attractive to people who move.

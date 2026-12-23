@@ -224,6 +224,34 @@ def test_a_power_pot_is_accepted_only_beside_a_pledge_soft_cap():
     assert proposals.parse(rule | dict(delegator_share=1))[0].power_share == 0.5
 
 
+def test_a_fee_on_top_of_a_budget_is_a_rule_of_its_own_at_every_budget(tmp_path):
+    config = {**yaml.safe_load(CONFIG.read_text()), "results": str(tmp_path)}
+    rule = dict(alpha=0.35, fee_ada=True)
+    alone, _ = proposals.accept(config, dict(name="alone", **rule))
+    both, _ = proposals.accept(config, dict(name="both", **rule, fee_tops_up=True))
+    assert proposals.normalized(alone) != proposals.normalized(both)
+    proposals.submit(tmp_path, both, {}, "test")
+    ran = [d for d in designs.every(config, tmp_path) if d.rule == "both"]
+    budgets = config["designs"]["budgets_ada"]
+    assert [d.scheme.budget_ada for d in ran] == budgets and ran[0].name == "both_1m_fee_10k"
+    assert {d.scheme.fee_ada for d in ran} == {config["designs"]["top_up_fee_ada"]}
+    with pytest.raises(ValueError, match="fee_tops_up"):
+        proposals.parse(dict(name="none", fee_tops_up=True))
+
+
+def test_a_stored_rule_without_a_fee_keeps_its_ballot_id(tmp_path):
+    config = {**yaml.safe_load(CONFIG.read_text()), "results": str(tmp_path)}
+    scheme, _ = proposals.accept(config, dict(name="mine", alpha=0.35, fee_ada=False))
+    proposals.submit(tmp_path, scheme, {}, "test")
+    (first, *_) = [d for d in designs.every(config, tmp_path) if d.rule == "mine"]
+    assert first.scheme.fee_ada is False  # as stored: the ID hashes false, not 0.0
+
+
+def test_base_pay_settings_mean_nothing_without_base_pay():
+    s = mechanisms.scheme(base_n_pay=100, base_max_share=0.25)
+    assert proposals.normalized(s) == proposals.normalized(mechanisms.Scheme())
+
+
 @pytest.mark.parametrize("rank", [dict(k_exclude=2), dict(skip_share=0.5), dict(n_pay=2)])
 def test_duplicate_detection_preserves_a_rank_floor(rank):
     s = mechanisms.scheme(min_paid=4, **rank)
