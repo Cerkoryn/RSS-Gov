@@ -311,3 +311,23 @@ def test_display_cost_scales_estimate_interval_and_verdict_but_keeps_payouts():
     assert summary.annual_cost_ada_verdict.tolist() == [-1, 0, 0]
     assert summary.payout_diff.eq(800_000).all()
     assert summary.payout_diff_ci.eq(20_000).all()
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_every_published_design_has_a_funding_label():
+    script = """
+        const fs = require("node:fs"), assert = require("node:assert/strict");
+        global.window = {};
+        global.addEventListener = () => {};
+        global.document = {querySelector: () => null, querySelectorAll: () => []};
+        const [data, common] = process.argv.slice(1).map((p) => fs.readFileSync(p, "utf8"));
+        eval(data);
+        const {pays, paysShort} = eval(common + ";({pays, paysShort})");
+        for (const s of window.RSS.designs) {
+            assert.equal(typeof s.fee, "number", s.name);
+            assert.equal(typeof s.budget, "number", s.name);
+            assert.ok(pays(s) && paysShort(s), s.name);
+        }
+    """
+    data = Path(__file__).parents[1] / "results/site/data.js"
+    subprocess.run(["node", "-e", script, data, website.WEB / "common.js"], check=True)

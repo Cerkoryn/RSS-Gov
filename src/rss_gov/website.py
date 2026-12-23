@@ -259,7 +259,7 @@ def build(study):
             idea=d.idea,
             base=d.base,
             budget=s.budget_ada,
-            fee=s.fee_ada,
+            fee=s.fee_ada or 0,  # some rule files say false; the pages format a number
             forgone=report.forgone(study, s),
             fork=feasible["requires_hard_fork"],
             inputs=feasible["inputs"],  # its notes: Checks.notes in the browser
