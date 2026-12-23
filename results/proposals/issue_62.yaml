@@ -1,0 +1,57 @@
+- name: issue_62
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.05
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.0
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 0.0
+  base_n_pay: 0
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.6
+  delegator_mode: flat
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: '60% goes to delegators at one yield per ADA through every DRep that
+    votes, and 40% to DReps, half by voting power and half by pledge. The 20 largest
+    DReps are paid at 5% of the rate instead of being skipped, which keeps their delegators
+    in the flat yield.
+
+
+    Aimed at a frontier: decentralisation against splitting risk below about 9%, where
+    the only design now is `issue_10_fee_1k`. A flat yield gives nobody a reason to
+    split, so the rule should have a low splitting risk at 5M and still spread some
+    power. Screen at 5M: about +1.1 DReps at 6.4% extra share from splitting.
+
+
+    Gives up: net benefit against the DRep-only leaders. Needs a payment to every
+    delegating account. Method review #41 questions how delegator pay moves ADA out
+    of always-abstain, so check `central_abstainers_stay` too. Screened on 30 private
+    seeds (820000–820029), which the published runs do not use, after several variants
+    were tried, so expect some of the lead to be luck.'
+  author: Cerkoryn
+  submitted: '2026-12-23T05:29:44Z'
+  source: 'issue #62'
