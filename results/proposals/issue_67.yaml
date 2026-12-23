@@ -1,0 +1,63 @@
+- name: issue_67
+  budget_ada: 0.0
+  fee_ada: true
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 30
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 30
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Nobody is left out: the 30 largest DReps that vote often enough get
+    a fixed 50 ADA a vote, about the model''s cost of a considered vote. The rest
+    of the proposer fee is split half by voting power and half by pledge among the
+    other DReps, as in `power_plus_pledge`.
+
+
+    The largest DReps would vote on any change that creates such a scheme, and the
+    leading rules pay them nothing. Question: what does it cost to pay them too?
+
+
+    Should improve: net benefit at 10,000 ADA per action against `issue_61_fee_10k`,
+    the best fee rule so far that pays the largest DReps about as much as others.
+    Check: +1.36M ± 0.33M over it, and −1.12M ± 0.37M against `power_plus_pledge_2m`.
+
+
+    Gives up: decentralisation against rules that skip the largest, because pay is
+    assumed to help a DRep attract delegation. Fixed pay is small next to what rank
+    31 can earn, so large DReps may see it as a token. Splitting to get below rank
+    30 pays. A fee needs a ledger change. Fees count as zero direct Treasury cost,
+    and the proposals they put off have no value in the score (LESSONS C9), which
+    flatters every rule paid by one. Found in a search of about 250 variants, then
+    checked once on 100 private seeds (50000–50099) that no search and no published
+    run used.'
+  author: Cerkoryn
+  submitted: '2026-12-23T16:00:42Z'
+  source: 'issue #67'
