@@ -66,6 +66,9 @@ window.RSS_JA = (() => {
     no_vote_minimum: "最低投票率の条件なし",
     pledge_pot_grows: "半分を投票力に比例、プレッジ比例枠はプレッジ総額の年率8%まで拡大",
     base_pay_first: "上位100人へ1票ごとの基本報酬、残りを投票力とプレッジで半分ずつ配分",
+    locked_pay: "上位100人へ均等配分、投票力5,000万ADA超はプレッジとしてロック",
+    locked_pay_fee: "提案者手数料から上位100人へ均等配分、5,000万ADA超はロック（ハードフォーク要）",
+    locked_three_pots: "上位100人へ均等・投票力・プレッジの3枠で配分、5,000万ADA超はロック",
     budget_plus_fee: "予算に提案者手数料を上乗せし、投票力とプレッジで半分ずつ配分（ハードフォーク要）",
     pledge_hard_cap: "投票力自体をプレッジの1,000倍に制限（ハードフォーク要）",
     pledge_held: "3か月保有したプレッジのみ有効",
@@ -317,6 +320,11 @@ window.RSS_JA = (() => {
       label: "プレッジが有効になるまでの連続保有エポック数（0で次エポックから）",
       help: "直近のこのエポック数の境界すべてで保有していた最小プレッジ額のみを算入します。追加分は待機が必要で、引き出した分は即座に除外されます。",
     },
+    lock_above_ada: {
+      short: "報酬ロックの基準",
+      label: "この投票力を超えるDRepの報酬をロックする（0で無効）",
+      help: "対象のDRepにも全額を支給しますが、プログラム終了まで本人のプレッジとしてロックされるため、委任を集める費用には使えません。スコアはロックが機能する前提です。漏れる場合や効かない場合の結果を必ず併記します。口座申告は不要です。",
+    },
     hard_cap: {
       short: "プレッジハードキャップ",
       label: "投票力自体にもプレッジ上限を適用（ハードフォーク要）",
@@ -430,6 +438,7 @@ window.RSS_JA = (() => {
     if (s.pledge_pot_rate) out.push(`プレッジで配分する枠の支給額は、投票したプレッジ総額の年率${wPct(s.pledge_pot_rate)}相当を上限とし、余剰は支出されません。`);
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge && s.pledge_hold_epochs) out.push(`プレッジは${s.pledge_hold_epochs}エポック連続で保有した分のみ有効です。`);
+    if (s.lock_above_ada) out.push(`投票力が${jaAda(s.lock_above_ada)}を超えるDRepの報酬は、プログラム終了まで本人のプレッジとしてロックされます。`);
     if (s.hard_cap) out.push(`投票力自体も自己プレッジの${g6(s.pledge_leverage)}倍を上限とします。`);
     return out.join("");
   }
@@ -443,6 +452,7 @@ window.RSS_JA = (() => {
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge) out.push("プレッジはレジャー上の概念ではないため、DRepによる口座申告が必要です。");
     if (readsPledge && s.pledge_hold_epochs > 0) out.push("一定期間の保有条件は、申告口座の各エポック境界における残高と委任先から確認します。");
+    if (s.lock_above_ada > 0) out.push("ロックされる報酬は、DRep本人のステークキーを持つ時限スクリプトアドレスに支払います。DRepが手元の別のADAを代わりに使うことは防げません。");
     if (s.hard_cap) out.push("投票力の上限設定は可決ルールを変更するため、ハードフォークと憲法改正が必要です。");
     if (s.fee_ada > 0) out.push("現在は提案デポジットが全額返還されるため、手数料の徴収にはハードフォークが必要です。");
     return out;

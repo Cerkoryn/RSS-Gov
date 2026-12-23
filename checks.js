@@ -389,6 +389,7 @@ const Checks = (() => {
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge) out.push("Pledge is not a ledger concept: DReps must declare their accounts.");
     if (readsPledge && s.pledge_hold_epochs > 0) out.push("Pledge counts once held for a time: each declared account's balance and delegation at every epoch boundary, which the chain keeps.");
+    if (s.lock_above_ada > 0) out.push("Locked pay goes to a time-locked script address that carries the DRep's own stake key. The DRep can still spend other ADA it would have kept.");
     if (s.hard_cap) out.push("Capping voting power changes ratification rules: needs a hard fork, and a change to the Constitution, which gives a DRep the voting power delegated to it.");
     if (s.fee_ada > 0) out.push("Today every governance action deposit is returned: keeping part of it as a fee changes the ledger's rules and needs a hard fork.");
     return out;
@@ -516,6 +517,7 @@ const Checks = (() => {
     if (s.pledge_pot_rate) out.push(`The part split by pledge pays at most ${wPct(s.pledge_pot_rate)} a year of the pledge behind paid votes; what it does not pay is not spent.`);
     const readsPledge = s.pledge_leverage > 0 || s.min_pledge_ada > 0 || s.pledge_rate > 0;
     if (readsPledge && s.pledge_hold_epochs) out.push(`Pledge counts once held for ${s.pledge_hold_epochs} epochs.`);
+    if (s.lock_above_ada) out.push(`A DRep with more than ${wAda(s.lock_above_ada)} of voting power gets its pay locked as its own pledge until the programme ends.`);
     if (s.hard_cap) out.push(`Voting power itself is capped at ${wTimes(s.pledge_leverage)}pledge.`);
     return out.join(" ");
   }
