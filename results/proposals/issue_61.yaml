@@ -1,0 +1,58 @@
+- name: issue_61
+  budget_ada: 0.0
+  fee_ada: true
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: 20000000.0
+  k_exclude: 0
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.0
+  per_vote_ada: 0.0
+  base_per_vote_ada: 0.0
+  base_n_pay: 0
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 0.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  hypothesis: 'Pay by voting power from a proposer fee, counting at most 20M ADA per
+    DRep. Nobody is skipped, and nothing has to be declared.
+
+
+    Aimed at a frontier, not at the top score: participation against Treasury cost
+    at zero direct cost, where `issue_43_fee_10k` leads. The largest DReps carry much
+    of the voting power that does not vote, so paying them, up to a cap, buys participation.
+    Screen at 10K: participation +3.12 points against +2.86 for `issue_43_fee_10k`,
+    with half its splitting risk.
+
+
+    Gives up: decentralisation, which falls below unpaid governance when paid outreach
+    works, since large DReps are paid too. It should look best in `central_no_reach`.
+    Splitting a DRep above the cap still pays. A fee needs a ledger change. Fees count
+    as zero direct Treasury cost, and the proposals they put off have no value in
+    the score (LESSONS C9), which flatters every rule paid by one. Screened on 30
+    private seeds (820000–820029), which the published runs do not use, after several
+    variants were tried, so expect some of the lead to be luck.'
+  author: Cerkoryn
+  submitted: '2026-12-23T05:25:49Z'
+  source: 'issue #61'
