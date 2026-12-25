@@ -1,0 +1,63 @@
+- name: issue_69
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 25
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.8
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 100
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 50000000.0
+  hypothesis: 'Can we pay the largest DReps for voting while keeping the decentralisation
+    benefit of supporting smaller representatives?
+
+
+    Require votes on at least 80% of recent actions. Pay the largest 100 qualifying
+    DReps 50 ADA per vote first. Split what remains outside the largest 25, half by
+    voting power and half by the DRep''s own pledge, both weighted by voting activity.
+    Above 50M ADA of voting power the entire award stays locked as the DRep''s pledge
+    until the programme ends. Large DReps still earn the base rate. The usual affordability
+    scaling and minimum number of paid places apply.
+
+
+    The primary comparison is annual net benefit against #60 at 2M ADA. I expect higher
+    participation at some cost to decentralisation and split resistance. At epoch
+    673, the rule pays 19 of the largest 30 DReps, versus six for #60. Actual political
+    support is unknown.
+
+
+    This needs signed pledge declarations and time-locked outputs. DReps could spend
+    other ADA on outreach or split to avoid locking. The model assumes a quarter of
+    locked pay still buys outreach and can overstate the incentive for DReps below
+    the 80% gate. Check the failed-lock result as well.'
+  author: Cerkoryn
+  submitted: '2026-12-25T22:57:57Z'
+  source: 'issue #69'
