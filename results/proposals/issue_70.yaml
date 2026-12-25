@@ -1,0 +1,60 @@
+- name: issue_70
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.67
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 100
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 75000000.0
+  hypothesis: 'Can a bonus boundary that moves with delegation keep the score of #69
+    while paying more of the largest DReps for voting? I expect better coverage and
+    participation in exchange for some concentration risk.
+
+
+    Require votes on at least 70% of recent actions. Pay the largest 100 qualifiers
+    a base rate of 50 ADA per vote, using the usual vote-rate formula and scaling
+    to available funds. Each round, order all DReps by voting power. Mark off the
+    largest group from the top whose cumulative power stays at or below 67%. Those
+    eligible for base pay keep it. Split the rest of the budget among qualifying DReps
+    outside that group, half by voting power and half by own pledge, weighting both
+    by activity. The standard minimum number paid still applies. Above 75M ADA of
+    voting power, the whole award is locked as pledge until the programme ends.
+
+
+    At epoch 673 the group is 19 DReps. The boundary moves as power spreads. It can
+    still reward shedding delegation or splitting identities. The rule needs signed
+    pledge accounts and locked outputs. A DRep can spend other funds on outreach.
+    Check the failed-lock case and the exposure to a wealthy newcomer.'
+  author: Cerkoryn
+  submitted: '2026-12-25T23:28:33Z'
+  source: 'issue #70'
