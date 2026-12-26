@@ -1,0 +1,64 @@
+- name: issue_71
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 0
+  skip_share: 0.67
+  top_weight: 0.025
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.8
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 0.0
+  base_n_pay: 0
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.0
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 75000000.0
+  hypothesis: 'Can a smaller positive weight for the largest DReps improve participation,
+    own backing and split resistance while keeping the net benefit of #69? The trade-off
+    is that concentrating awards could erode decentralisation.
+
+
+    Qualify by voting on at least 80% of recent actions. Split the budget in half.
+    One half follows voting power, the other follows own pledge up to voting power.
+    Both weights scale with the recent vote rate.
+
+
+    Rank all DReps by voting power each round. Take the largest from the top while
+    their cumulative power stays at or below 67%. For them, count one fortieth of
+    each weight. Everyone else gets full weight. There is no limit on the number who
+    qualify. Above 75M ADA of voting power, the award stays locked as the DRep''s
+    pledge until the programme ends.
+
+
+    This keeps larger DReps in both calculations, eliminates a separate base allowance
+    and avoids a fixed number of paid places. The discount is steep. Crossing its
+    boundary could reward shedding delegation or splitting. A wealthy newcomer can
+    still take a large share, and locked pay can free other money for outreach. The
+    pilot needs signed pledge declarations and verifiable locked outputs. Check the
+    failed-lock case.'
+  author: Cerkoryn
+  submitted: '2026-12-26T22:24:55Z'
+  source: 'issue #71'
