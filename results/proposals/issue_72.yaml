@@ -1,0 +1,71 @@
+- name: issue_72
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 20
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 100
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.15
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 75000000.0
+  hypothesis: 'Can a budget that grows with actual backing outperform a fixed payout?
+    Keep basic pay open to the largest active DReps and limit the extra money to a
+    fraction of the stake behind eligible votes. I would compare the 5M ceiling with
+    #70 at 5M and #69 at 2M.
+
+
+    Require a vote on at least 70% of recent eligible actions. Pay the 100 largest
+    qualifiers 50 ADA per vote-equivalent first. Rank all DReps by power. The largest
+    20 qualify for basic pay. Direct the bonus to the other qualifiers, subject to
+    the usual minimum number paid.
+
+
+    For the bonus group, add up each DRep''s own pledge up to its voting power, weighted
+    by its recent voting rate. Pay at most 15% of that sum divided by 73 each epoch,
+    within the balance available after basic pay. Split the bonus equally between
+    two pools. One follows voting power and one follows pledge up to power, both scaled
+    by the voting rate. The 15% limits the whole bonus pool. It promises no individual
+    rate of return.
+
+
+    The annual budget is a ceiling. Unused funds carry forward within the programme.
+    Above 75M ADA of voting power, a DRep''s award is locked as pledge through the
+    end. This needs signed pledge declarations, an auditable calculation and verifiable
+    locked outputs.
+
+
+    A wealthy newcomer can expand the pot and collect a large portion. The 20M ceiling
+    greatly amplifies this risk. Base pay also makes splitting into many identities
+    attractive. Check the newcomer, 75-identity, weak-response and failed-lock cases
+    before drawing policy conclusions.'
+  author: Cerkoryn
+  submitted: '2026-12-27T00:03:18Z'
+  source: 'issue #72'
