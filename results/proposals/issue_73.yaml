@@ -1,0 +1,69 @@
+- name: issue_73
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 25
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.8
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 25
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.15
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 75000000.0
+  hypothesis: 'Can a smaller set of work allowances preserve the score of #72 at lower
+    cost while making it less rewarding for an existing DRep to split many ways?
+
+
+    Use the same number, 25, for the work allowances and the large-DRep boundary.
+    Require an explicit vote on at least 80% of recent eligible actions. Pay 50 ADA
+    per vote-equivalent first to the largest 25 qualifiers. Every qualifying member
+    of the top 25 by voting power can therefore earn the work allowance. When one
+    does not qualify, the next qualifier gets the place and may also earn a bonus.
+
+
+    Rank everyone by power. Share the bonus outside the top 25, subject to the usual
+    minimum number paid. Each epoch the bonus is limited to the available balance
+    after work allowances and to 15% of the eligible bonus group''s active pledge
+    divided by 73. Count own pledge up to voting power, weighted by the recent voting
+    rate. Split the bonus in half by power and pledge, weighting both by that rate.
+    The limit applies to the whole pool and promises no personal return.
+
+
+    Unused funds carry forward within the programme. Above 75M ADA of power, awards
+    become locked pledge until the end. A pilot needs signed pledge declarations and
+    verifiable locked outputs. No voting power changes.
+
+
+    A smaller base can hurt mid-sized DReps, and the 80% gate is stricter than #72.
+    Both the boundary and the gate create abrupt changes in pay. A wealthy newcomer
+    can increase the pool. Compare the 2M and 5M ceilings, the failed-lock case and
+    absolute newcomer receipts before considering a pilot.'
+  author: Cerkoryn
+  submitted: '2026-12-29T23:04:42Z'
+  source: 'issue #73'
