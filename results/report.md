@@ -78,36 +78,36 @@ One score per design: what its gains are worth at the values in `config.yaml` (`
 
 *First 36 epochs*: the same runs read after their first 36 epochs, what an interim review would see. *Behind the best*: the most it falls short of the best design in any one scenario. *Pays off from*: the share of these values at which its gains cover its costs with the `central` reactions. *First*: how often it ranks first when every value, costs included, moves by up to 50% either way.
 
-Of 768 designs, 491 show a big loss if weak, 193 are uncertain and 84 clear the threshold. The table shows the first 25 and paying nothing.
+Of 773 designs, 491 show a big loss if weak, 193 are uncertain and 89 clear the threshold. The table shows the first 25 and paying nothing.
 
 | rank | design | idea | `central` | `low` | `high` | big loss if weak | capture raises score | first 36 epochs | behind the best | pays off from | first, values ±50% | needs |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `issue_73_10m` |  | +4.8M ± 0.4M | +1.2M | +18.6M | no | 51% | +3.0M | 6.6M | 0.37× | 18% | CIP-159 |
-| 2 | `issue_73_20m` |  | +4.8M ± 0.4M | +1.2M | +13.8M | no | 50% | +3.0M | 11.4M | 0.37× | 0% | CIP-159 |
-| 3 | `issue_73_5m` |  | +4.8M ± 0.4M | +1.2M | +20.8M | no | yes (44%) | +3.0M | 4.4M | 0.37× | 0% | CIP-159 |
-| 4 | `issue_69_2m` |  | +4.8M ± 0.4M | +1.1M | +14.5M | no | yes (33%) | +2.9M | 10.7M | 0.34× | 17% | CIP-159 |
-| 5 | `issue_72_10m` |  | +4.8M ± 0.4M | +1.2M | +20.4M | no | yes (47%) | +2.9M | 4.8M | 0.46× | 26% | CIP-159 |
-| 6 | `issue_72_20m` |  | +4.8M ± 0.4M | +1.2M | +11.3M | no | yes (26%) | +2.9M | 13.9M | 0.46× | 0% | CIP-159 |
-| 7 | `issue_72_5m` |  | +4.8M ± 0.4M | +1.2M | +19.9M | no | yes (40%) | +2.9M | 5.3M | 0.46× | 0% | CIP-159 |
-| 8 | `issue_73_2m` |  | +4.7M ± 0.4M | +1.2M | +14.9M | no | yes (38%) | +3.0M | 10.3M | 0.34× | 2% | CIP-159 |
-| 9 | `issue_60_2m` |  | +4.7M ± 0.4M | +1.3M | +11.5M | no | 33% | +2.7M | 13.6M | 0.34× | 18% | CIP-159 |
-| 10 | `issue_72_2m` |  | +4.7M ± 0.4M | +1.2M | +13.0M | no | yes (30%) | +3.1M | 12.2M | 0.34× | 0% | CIP-159 |
-| 11 | `issue_70_2m` |  | +4.6M ± 0.4M | +1.2M | +13.9M | no | yes (30%) | +3.1M | 11.3M | 0.35× | 0% | CIP-159 |
-| 12 | `issue_71_2m` |  | +4.6M ± 0.4M | +1.3M | +15.1M | no | yes (38%) | +3.3M | 10.1M | 0.35× | 6% | CIP-159 |
-| 13 | `issue_56_2m` |  | +4.5M ± 0.4M | +0.8M | +14.1M | no | yes (36%) | +2.5M | 11.1M | 0.35× | 0% | CIP-159 |
-| 14 | `power_plus_pledge_2m` | Half by voting power, half by pledge | +4.3M ± 0.4M | +0.6M | +15.1M | no | yes (37%) | +1.8M | 10.1M | 0.38× | 0% | CIP-159 |
-| 15 | `issue_73_1m` |  | +4.2M ± 0.4M | +1.2M | +10.8M | no | yes (30%) | +3.1M | 14.4M | 0.23× | 3% | CIP-159 |
-| 16 | `issue_69_1m` |  | +4.2M ± 0.4M | +1.6M | +9.7M | no |  | +2.9M | 15.5M | 0.23× | 0% | CIP-159 |
-| 17 | `pledge_pot_grows_2m` | Half by voting power; the pledge half grows with pledge, up to 8% a year on it | +4.1M ± 0.4M | +0.5M | +14.4M | no | yes (37%) | +1.5M | 10.7M | 0.40× | 0% | CIP-159 |
-| 18 | `issue_71_1m` |  | +4.1M ± 0.4M | +1.6M | +10.6M | no | 33% | +3.1M | 14.6M | 0.23× | 0% | CIP-159 |
-| 19 | `issue_60_1m` |  | +4.0M ± 0.4M | +1.6M | +8.9M | no | yes (28%) | +2.5M | 16.3M | 0.23× | 0% | CIP-159 |
-| 20 | `issue_70_5m` |  | +4.0M ± 0.5M | -1.2M | +21.4M | no | yes (39%) | +1.3M | 3.8M | 0.61× | 0% | CIP-159 |
-| 21 | `issue_38_2m` |  | +4.0M ± 0.4M | +0.4M | +14.1M | no | yes (47%) | +1.4M | 11.1M | 0.39× | 0% | CIP-159 |
-| 22 | `issue_69_5m` |  | +3.9M ± 0.5M | -1.7M | +21.7M | no | yes (41%) | +0.9M | 3.5M | 0.62× | 0% | CIP-159 |
-| 23 | `issue_72_1m` |  | +3.9M ± 0.4M | +1.2M | +9.1M | no |  | +2.8M | 16.1M | 0.24× | 0% | CIP-159 |
-| 24 | `issue_60_5m` |  | +3.8M ± 0.5M | -1.4M | +16.8M | no | yes (35%) | +0.8M | 8.3M | 0.62× | 0% | CIP-159 |
-| 25 | `issue_70_1m` |  | +3.8M ± 0.4M | +1.4M | +9.3M | no |  | +2.9M | 15.9M | 0.25× | 0% | CIP-159 |
-| 273 | paying nothing |  | +0.0M ± 0.0M | +0.0M | +0.0M | no |  | +0.0M | 25.2M |  | 0% |  |
+| 1 | `issue_74_10m` |  | +5.0M ± 0.4M | +1.3M | +18.7M | no | 49% | +2.8M | 6.5M | 0.40× | 56% | CIP-159 |
+| 2 | `issue_74_20m` |  | +5.0M ± 0.4M | +1.3M | +13.0M | no | 49% | +2.8M | 12.2M | 0.40× | 0% | CIP-159 |
+| 3 | `issue_74_5m` |  | +5.0M ± 0.4M | +1.3M | +21.2M | no | yes (42%) | +2.8M | 4.0M | 0.40× | 0% | CIP-159 |
+| 4 | `issue_73_10m` |  | +4.8M ± 0.4M | +1.2M | +18.6M | no | 51% | +3.0M | 6.6M | 0.37× | 3% | CIP-159 |
+| 5 | `issue_73_20m` |  | +4.8M ± 0.4M | +1.2M | +13.8M | no | 50% | +3.0M | 11.4M | 0.37× | 0% | CIP-159 |
+| 6 | `issue_73_5m` |  | +4.8M ± 0.4M | +1.2M | +20.8M | no | yes (44%) | +3.0M | 4.4M | 0.37× | 0% | CIP-159 |
+| 7 | `issue_69_2m` |  | +4.8M ± 0.4M | +1.1M | +14.5M | no | yes (33%) | +2.9M | 10.7M | 0.34× | 10% | CIP-159 |
+| 8 | `issue_72_10m` |  | +4.8M ± 0.4M | +1.2M | +20.4M | no | yes (47%) | +2.9M | 4.8M | 0.46× | 2% | CIP-159 |
+| 9 | `issue_72_20m` |  | +4.8M ± 0.4M | +1.2M | +11.3M | no | yes (26%) | +2.9M | 13.9M | 0.46× | 0% | CIP-159 |
+| 10 | `issue_72_5m` |  | +4.8M ± 0.4M | +1.2M | +19.9M | no | yes (40%) | +2.9M | 5.3M | 0.46× | 0% | CIP-159 |
+| 11 | `issue_73_2m` |  | +4.7M ± 0.4M | +1.2M | +14.9M | no | yes (38%) | +3.0M | 10.3M | 0.34× | 2% | CIP-159 |
+| 12 | `issue_60_2m` |  | +4.7M ± 0.4M | +1.3M | +11.5M | no | 33% | +2.7M | 13.6M | 0.34× | 10% | CIP-159 |
+| 13 | `issue_74_2m` |  | +4.7M ± 0.4M | +1.3M | +14.4M | no | yes (36%) | +2.9M | 10.8M | 0.34× | 0% | CIP-159 |
+| 14 | `issue_72_2m` |  | +4.7M ± 0.4M | +1.2M | +13.0M | no | yes (30%) | +3.1M | 12.2M | 0.34× | 0% | CIP-159 |
+| 15 | `issue_70_2m` |  | +4.6M ± 0.4M | +1.2M | +13.9M | no | yes (30%) | +3.1M | 11.3M | 0.35× | 0% | CIP-159 |
+| 16 | `issue_71_2m` |  | +4.6M ± 0.4M | +1.3M | +15.1M | no | yes (38%) | +3.3M | 10.1M | 0.35× | 6% | CIP-159 |
+| 17 | `issue_56_2m` |  | +4.5M ± 0.4M | +0.8M | +14.1M | no | yes (36%) | +2.5M | 11.1M | 0.35× | 0% | CIP-159 |
+| 18 | `power_plus_pledge_2m` | Half by voting power, half by pledge | +4.3M ± 0.4M | +0.6M | +15.1M | no | yes (37%) | +1.8M | 10.1M | 0.38× | 0% | CIP-159 |
+| 19 | `issue_73_1m` |  | +4.2M ± 0.4M | +1.2M | +10.8M | no | yes (30%) | +3.1M | 14.4M | 0.23× | 3% | CIP-159 |
+| 20 | `issue_69_1m` |  | +4.2M ± 0.4M | +1.6M | +9.7M | no |  | +2.9M | 15.5M | 0.23× | 0% | CIP-159 |
+| 21 | `pledge_pot_grows_2m` | Half by voting power; the pledge half grows with pledge, up to 8% a year on it | +4.1M ± 0.4M | +0.5M | +14.4M | no | yes (37%) | +1.5M | 10.7M | 0.40× | 0% | CIP-159 |
+| 22 | `issue_71_1m` |  | +4.1M ± 0.4M | +1.6M | +10.6M | no | 33% | +3.1M | 14.6M | 0.23× | 0% | CIP-159 |
+| 23 | `issue_60_1m` |  | +4.0M ± 0.4M | +1.6M | +8.9M | no | yes (28%) | +2.5M | 16.3M | 0.23× | 0% | CIP-159 |
+| 24 | `issue_70_5m` |  | +4.0M ± 0.5M | -1.2M | +21.4M | no | yes (39%) | +1.3M | 3.8M | 0.61× | 0% | CIP-159 |
+| 25 | `issue_38_2m` |  | +4.0M ± 0.4M | +0.4M | +14.1M | no | yes (47%) | +1.4M | 11.1M | 0.39× | 0% | CIP-159 |
+| 278 | paying nothing |  | +0.0M ± 0.0M | +0.0M | +0.0M | no |  | +0.0M | 25.2M |  | 0% |  |
 
 ## Designs that lock pay
 
@@ -115,69 +115,76 @@ These designs pay DReps above a size in ADA locked as their own pledge until the
 
 | rank | design | lock holds | 25% leaks (the score) | lock fails |
 |---|---|---|---|---|
-| 1 | `issue_73_10m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.3M ± 0.4M |
-| 2 | `issue_73_20m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.3M ± 0.4M |
-| 3 | `issue_73_5m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.3M ± 0.4M |
-| 4 | `issue_69_2m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.4M ± 0.4M |
-| 5 | `issue_72_10m` | +5.2M ± 0.4M | +4.8M ± 0.4M | +4.2M ± 0.4M |
-| 6 | `issue_72_20m` | +5.2M ± 0.4M | +4.8M ± 0.4M | +4.2M ± 0.4M |
-| 7 | `issue_72_5m` | +5.2M ± 0.4M | +4.8M ± 0.4M | +4.2M ± 0.4M |
-| 8 | `issue_73_2m` | +5.1M ± 0.4M | +4.7M ± 0.4M | +4.3M ± 0.4M |
-| 10 | `issue_72_2m` | +4.8M ± 0.4M | +4.7M ± 0.4M | +4.0M ± 0.4M |
-| 11 | `issue_70_2m` | +5.1M ± 0.4M | +4.6M ± 0.4M | +3.9M ± 0.4M |
-| 12 | `issue_71_2m` | +4.9M ± 0.4M | +4.6M ± 0.4M | +3.7M ± 0.3M |
-| 15 | `issue_73_1m` | +4.4M ± 0.4M | +4.2M ± 0.4M | +3.6M ± 0.3M |
-| 16 | `issue_69_1m` | +4.5M ± 0.4M | +4.2M ± 0.4M | +3.2M ± 0.3M |
-| 18 | `issue_71_1m` | +4.3M ± 0.4M | +4.1M ± 0.4M | +3.6M ± 0.4M |
-| 20 | `issue_70_5m` | +4.5M ± 0.4M | +4.0M ± 0.5M | +3.3M ± 0.4M |
-| 22 | `issue_69_5m` | +4.1M ± 0.4M | +3.9M ± 0.5M | +3.3M ± 0.4M |
-| 23 | `issue_72_1m` | +4.1M ± 0.4M | +3.9M ± 0.4M | +3.3M ± 0.4M |
-| 25 | `issue_70_1m` | +4.1M ± 0.4M | +3.8M ± 0.4M | +3.1M ± 0.4M |
-| 33 | `issue_71_5m` | +4.2M ± 0.5M | +3.6M ± 0.4M | +2.1M ± 0.4M |
-| 65 | `locked_pay_2m` | +4.1M ± 0.3M | +2.4M ± 0.4M | +0.5M ± 0.3M |
-| 69 | `locked_pay_1m` | +3.7M ± 0.3M | +2.3M ± 0.3M | +1.0M ± 0.3M |
-| 84 | `locked_three_pots_1m` | +3.9M ± 0.4M | +1.9M ± 0.3M | +0.3M ± 0.4M |
-| 93 | `locked_three_pots_2m` | +4.4M ± 0.3M | +1.7M ± 0.3M | -0.3M ± 0.3M |
-| 133 | `locked_pay_fee_fee_10k` | +1.4M ± 0.4M | +1.0M ± 0.4M | +0.1M ± 0.4M |
-| 163 | `locked_pay_fee_fee_5k` | +1.2M ± 0.3M | +0.8M ± 0.3M | +0.0M ± 0.3M |
-| 190 | `locked_pay_fee_fee_1k` | +0.6M ± 0.3M | +0.5M ± 0.3M | +0.2M ± 0.3M |
-| 209 | `locked_three_pots_5m` | +4.5M ± 0.4M | +0.4M ± 0.3M | -1.8M ± 0.4M |
-| 276 | `locked_pay_5m` | +2.6M ± 0.4M | -0.0M ± 0.3M | -2.0M ± 0.4M |
-| 371 | `issue_70_10m` | -0.1M ± 0.5M | -0.6M ± 0.5M | -1.0M ± 0.4M |
-| 375 | `issue_69_10m` | -0.5M ± 0.4M | -0.6M ± 0.4M | -1.4M ± 0.4M |
-| 405 | `issue_71_10m` | +0.6M ± 0.4M | -0.9M ± 0.4M | -2.6M ± 0.4M |
-| 512 | `locked_three_pots_10m` | +2.5M ± 0.4M | -2.7M ± 0.4M | -4.9M ± 0.4M |
-| 574 | `locked_pay_10m` | -1.5M ± 0.4M | -5.3M ± 0.4M | -7.5M ± 0.4M |
-| 660 | `issue_70_20m` | -10.8M ± 0.5M | -11.2M ± 0.5M | -11.7M ± 0.5M |
-| 663 | `issue_69_20m` | -10.8M ± 0.5M | -11.4M ± 0.5M | -12.1M ± 0.5M |
-| 667 | `issue_71_20m` | -9.3M ± 0.4M | -11.9M ± 0.4M | -13.6M ± 0.4M |
-| 672 | `locked_three_pots_20m` | -5.6M ± 0.4M | -12.3M ± 0.4M | -14.4M ± 0.4M |
-| 716 | `locked_pay_20m` | -11.7M ± 0.5M | -16.9M ± 0.4M | -19.1M ± 0.4M |
+| 1 | `issue_74_10m` | +5.2M ± 0.4M | +5.0M ± 0.4M | +4.3M ± 0.4M |
+| 2 | `issue_74_20m` | +5.2M ± 0.4M | +5.0M ± 0.4M | +4.3M ± 0.4M |
+| 3 | `issue_74_5m` | +5.2M ± 0.4M | +5.0M ± 0.4M | +4.3M ± 0.4M |
+| 4 | `issue_73_10m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.3M ± 0.4M |
+| 5 | `issue_73_20m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.3M ± 0.4M |
+| 6 | `issue_73_5m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.3M ± 0.4M |
+| 7 | `issue_69_2m` | +5.1M ± 0.4M | +4.8M ± 0.4M | +4.4M ± 0.4M |
+| 8 | `issue_72_10m` | +5.2M ± 0.4M | +4.8M ± 0.4M | +4.2M ± 0.4M |
+| 9 | `issue_72_20m` | +5.2M ± 0.4M | +4.8M ± 0.4M | +4.2M ± 0.4M |
+| 10 | `issue_72_5m` | +5.2M ± 0.4M | +4.8M ± 0.4M | +4.2M ± 0.4M |
+| 11 | `issue_73_2m` | +5.1M ± 0.4M | +4.7M ± 0.4M | +4.3M ± 0.4M |
+| 13 | `issue_74_2m` | +5.0M ± 0.4M | +4.7M ± 0.4M | +4.2M ± 0.4M |
+| 14 | `issue_72_2m` | +4.8M ± 0.4M | +4.7M ± 0.4M | +4.0M ± 0.4M |
+| 15 | `issue_70_2m` | +5.1M ± 0.4M | +4.6M ± 0.4M | +3.9M ± 0.4M |
+| 16 | `issue_71_2m` | +4.9M ± 0.4M | +4.6M ± 0.4M | +3.7M ± 0.3M |
+| 19 | `issue_73_1m` | +4.4M ± 0.4M | +4.2M ± 0.4M | +3.6M ± 0.3M |
+| 20 | `issue_69_1m` | +4.5M ± 0.4M | +4.2M ± 0.4M | +3.2M ± 0.3M |
+| 22 | `issue_71_1m` | +4.3M ± 0.4M | +4.1M ± 0.4M | +3.6M ± 0.4M |
+| 24 | `issue_70_5m` | +4.5M ± 0.4M | +4.0M ± 0.5M | +3.3M ± 0.4M |
+| 26 | `issue_69_5m` | +4.1M ± 0.4M | +3.9M ± 0.5M | +3.3M ± 0.4M |
+| 27 | `issue_72_1m` | +4.1M ± 0.4M | +3.9M ± 0.4M | +3.3M ± 0.4M |
+| 29 | `issue_74_1m` | +4.0M ± 0.4M | +3.8M ± 0.4M | +3.2M ± 0.4M |
+| 30 | `issue_70_1m` | +4.1M ± 0.4M | +3.8M ± 0.4M | +3.1M ± 0.4M |
+| 38 | `issue_71_5m` | +4.2M ± 0.5M | +3.6M ± 0.4M | +2.1M ± 0.4M |
+| 70 | `locked_pay_2m` | +4.1M ± 0.3M | +2.4M ± 0.4M | +0.5M ± 0.3M |
+| 74 | `locked_pay_1m` | +3.7M ± 0.3M | +2.3M ± 0.3M | +1.0M ± 0.3M |
+| 89 | `locked_three_pots_1m` | +3.9M ± 0.4M | +1.9M ± 0.3M | +0.3M ± 0.4M |
+| 98 | `locked_three_pots_2m` | +4.4M ± 0.3M | +1.7M ± 0.3M | -0.3M ± 0.3M |
+| 138 | `locked_pay_fee_fee_10k` | +1.4M ± 0.4M | +1.0M ± 0.4M | +0.1M ± 0.4M |
+| 168 | `locked_pay_fee_fee_5k` | +1.2M ± 0.3M | +0.8M ± 0.3M | +0.0M ± 0.3M |
+| 195 | `locked_pay_fee_fee_1k` | +0.6M ± 0.3M | +0.5M ± 0.3M | +0.2M ± 0.3M |
+| 214 | `locked_three_pots_5m` | +4.5M ± 0.4M | +0.4M ± 0.3M | -1.8M ± 0.4M |
+| 281 | `locked_pay_5m` | +2.6M ± 0.4M | -0.0M ± 0.3M | -2.0M ± 0.4M |
+| 376 | `issue_70_10m` | -0.1M ± 0.5M | -0.6M ± 0.5M | -1.0M ± 0.4M |
+| 380 | `issue_69_10m` | -0.5M ± 0.4M | -0.6M ± 0.4M | -1.4M ± 0.4M |
+| 410 | `issue_71_10m` | +0.6M ± 0.4M | -0.9M ± 0.4M | -2.6M ± 0.4M |
+| 517 | `locked_three_pots_10m` | +2.5M ± 0.4M | -2.7M ± 0.4M | -4.9M ± 0.4M |
+| 579 | `locked_pay_10m` | -1.5M ± 0.4M | -5.3M ± 0.4M | -7.5M ± 0.4M |
+| 665 | `issue_70_20m` | -10.8M ± 0.5M | -11.2M ± 0.5M | -11.7M ± 0.5M |
+| 668 | `issue_69_20m` | -10.8M ± 0.5M | -11.4M ± 0.5M | -12.1M ± 0.5M |
+| 672 | `issue_71_20m` | -9.3M ± 0.4M | -11.9M ± 0.4M | -13.6M ± 0.4M |
+| 677 | `locked_three_pots_20m` | -5.6M ± 0.4M | -12.3M ± 0.4M | -14.4M ± 0.4M |
+| 721 | `locked_pay_20m` | -11.7M ± 0.5M | -16.9M ± 0.4M | -19.1M ± 0.4M |
 
 ## Leaders with and without paid outreach
 
-**4 of the top 10 paid designs appear in both groups.** The default ranking assumes awards make a DRep more attractive to people changing delegation. We cannot observe how much DReps would spend or how many people they would reach. Both cases allow movers to prefer active DReps.
+**2 of the top 10 paid designs appear in both groups.** The default ranking assumes awards make a DRep more attractive to people changing delegation. We cannot observe how much DReps would spend or how many people they would reach. Both cases allow movers to prefer active DReps.
 
-The table includes the top ten from either case among 768 paid designs. Both cases use the same 10 complete seeds, paired with unpaid within each case. Scores are in millions of ADA per year. The paired change removes paid outreach within each seed. The official central columns use 100 seeds and give the default ranking. Use only the matched columns to compare the two cases. The results site lets you sort all entries.
+The table includes the top ten from either case among 773 paid designs. Both cases use the same 10 complete seeds, paired with unpaid within each case. Scores are in millions of ADA per year. The paired change removes paid outreach within each seed. The official central columns use 100 seeds and give the default ranking. Use only the matched columns to compare the two cases. The results site lets you sort all entries.
 
 | design | matched seeds | central rank | central score | no paid outreach rank | no paid outreach score | paired change, off − on | official central rank | official central score |
 |---|---|---|---|---|---|---|---|---|
-| `issue_60_2m` | 10 | 1 | +6.03 ± 1.21 | 5 | +3.79 ± 1.07 | -2.23 ± 1.57 | 9 | +4.74 ± 0.40 |
-| `issue_69_2m` | 10 | 2 | +5.85 ± 1.08 | 19 | +3.06 ± 0.97 | -2.79 ± 1.25 | 4 | +4.84 ± 0.39 |
-| `issue_70_2m` | 10 | 3 | +5.41 ± 1.07 | 17 | +3.12 ± 1.01 | -2.28 ± 1.05 | 11 | +4.65 ± 0.38 |
-| `issue_69_1m` | 10 | 4 | +5.08 ± 0.80 | 15 | +3.20 ± 1.03 | -1.88 ± 1.45 | 16 | +4.17 ± 0.35 |
-| `issue_71_2m` | 10 | 5 | +5.07 ± 0.89 | 3 | +3.87 ± 1.14 | -1.20 ± 1.32 | 12 | +4.62 ± 0.35 |
-| `issue_56_2m` | 10 | 6 | +5.02 ± 0.81 | 29 | +2.84 ± 0.84 | -2.18 ± 1.11 | 13 | +4.55 ± 0.42 |
-| `issue_73_10m` | 10 | 7 | +5.02 ± 1.25 | 9 | +3.50 ± 1.35 | -1.52 ± 1.56 | 1 | +4.84 ± 0.41 |
-| `issue_73_20m` | 10 | 8 | +5.02 ± 1.25 | 10 | +3.50 ± 1.35 | -1.52 ± 1.56 | 2 | +4.84 ± 0.41 |
-| `issue_73_5m` | 10 | 9 | +5.02 ± 1.25 | 11 | +3.50 ± 1.35 | -1.52 ± 1.56 | 3 | +4.84 ± 0.41 |
-| `issue_72_2m` | 10 | 10 | +5.00 ± 0.91 | 13 | +3.30 ± 1.08 | -1.71 ± 1.06 | 10 | +4.67 ± 0.36 |
-| `issue_71_1m` | 10 | 21 | +4.40 ± 0.93 | 1 | +4.62 ± 0.95 | +0.22 ± 1.07 | 18 | +4.08 ± 0.39 |
-| `issue_72_1m` | 10 | 30 | +4.12 ± 0.71 | 2 | +4.10 ± 1.11 | -0.02 ± 0.94 | 23 | +3.86 ± 0.38 |
-| `issue_70_1m` | 10 | 23 | +4.38 ± 0.69 | 4 | +3.79 ± 0.88 | -0.58 ± 0.78 | 25 | +3.75 ± 0.36 |
-| `issue_73_1m` | 10 | 13 | +4.81 ± 0.79 | 6 | +3.75 ± 1.21 | -1.06 ± 1.27 | 15 | +4.21 ± 0.37 |
-| `issue_73_2m` | 10 | 12 | +4.87 ± 0.89 | 7 | +3.73 ± 1.24 | -1.13 ± 1.36 | 8 | +4.74 ± 0.38 |
-| `locked_three_pots_1m` | 10 | 76 | +2.56 ± 0.78 | 8 | +3.55 ± 0.94 | +0.99 ± 1.00 | 84 | +1.94 ± 0.32 |
+| `issue_60_2m` | 10 | 1 | +6.03 ± 1.21 | 5 | +3.79 ± 1.07 | -2.23 ± 1.57 | 12 | +4.74 ± 0.40 |
+| `issue_69_2m` | 10 | 2 | +5.85 ± 1.08 | 20 | +3.06 ± 0.97 | -2.79 ± 1.25 | 7 | +4.84 ± 0.39 |
+| `issue_70_2m` | 10 | 3 | +5.41 ± 1.07 | 18 | +3.12 ± 1.01 | -2.28 ± 1.05 | 15 | +4.65 ± 0.38 |
+| `issue_74_10m` | 10 | 4 | +5.33 ± 0.73 | 30 | +2.89 ± 1.12 | -2.44 ± 0.92 | 1 | +5.03 ± 0.40 |
+| `issue_74_20m` | 10 | 5 | +5.33 ± 0.73 | 31 | +2.89 ± 1.12 | -2.44 ± 0.92 | 2 | +5.03 ± 0.40 |
+| `issue_74_5m` | 10 | 6 | +5.33 ± 0.73 | 32 | +2.89 ± 1.12 | -2.44 ± 0.92 | 3 | +5.03 ± 0.40 |
+| `issue_74_2m` | 10 | 7 | +5.17 ± 0.77 | 21 | +3.02 ± 1.13 | -2.15 ± 1.11 | 13 | +4.70 ± 0.42 |
+| `issue_69_1m` | 10 | 8 | +5.08 ± 0.80 | 16 | +3.20 ± 1.03 | -1.88 ± 1.45 | 20 | +4.17 ± 0.35 |
+| `issue_71_2m` | 10 | 9 | +5.07 ± 0.89 | 3 | +3.87 ± 1.14 | -1.20 ± 1.32 | 16 | +4.62 ± 0.35 |
+| `issue_56_2m` | 10 | 10 | +5.02 ± 0.81 | 34 | +2.84 ± 0.84 | -2.18 ± 1.11 | 17 | +4.55 ± 0.42 |
+| `issue_71_1m` | 10 | 26 | +4.40 ± 0.93 | 1 | +4.62 ± 0.95 | +0.22 ± 1.07 | 22 | +4.08 ± 0.39 |
+| `issue_72_1m` | 10 | 35 | +4.12 ± 0.71 | 2 | +4.10 ± 1.11 | -0.02 ± 0.94 | 27 | +3.86 ± 0.38 |
+| `issue_70_1m` | 10 | 28 | +4.38 ± 0.69 | 4 | +3.79 ± 0.88 | -0.58 ± 0.78 | 30 | +3.75 ± 0.36 |
+| `issue_73_1m` | 10 | 18 | +4.81 ± 0.79 | 6 | +3.75 ± 1.21 | -1.06 ± 1.27 | 19 | +4.21 ± 0.37 |
+| `issue_73_2m` | 10 | 17 | +4.87 ± 0.89 | 7 | +3.73 ± 1.24 | -1.13 ± 1.36 | 11 | +4.74 ± 0.38 |
+| `issue_74_1m` | 10 | 16 | +4.87 ± 0.79 | 8 | +3.57 ± 0.75 | -1.30 ± 1.00 | 29 | +3.78 ± 0.37 |
+| `locked_three_pots_1m` | 10 | 81 | +2.56 ± 0.78 | 9 | +3.55 ± 0.94 | +0.99 ± 1.00 | 89 | +1.94 ± 0.32 |
+| `issue_73_10m` | 10 | 11 | +5.02 ± 1.25 | 10 | +3.50 ± 1.35 | -1.52 ± 1.56 | 4 | +4.84 ± 0.41 |
 
 Paying large DReps can reinforce their advantage in attracting delegation. Excluding them can redirect that advantage. The score values the number of DRep identities needed to exceed 67% of power, even if several have one owner. The 95% intervals cover simulation noise only. Uncertainty about outreach and selection among related designs remain. Neither case has an assigned probability. Consider promising families from both for further testing.
 
@@ -187,115 +194,116 @@ Net benefit with the `central` reactions, ADA a year, of each idea tried so far,
 
 | best rank | rule | idea | 1M a year | 2M a year | 5M a year | 10M a year | 20M a year | proposer fee, per action |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `issue_73` | proposal | +4.2M | +4.7M | +4.8M | +4.8M | +4.8M |  |
-| 4 | `issue_69` | proposal | +4.2M | +4.8M | +3.9M | -0.6M | -11.4M |  |
-| 5 | `issue_72` | proposal | +3.9M | +4.7M | +4.8M | +4.8M | +4.8M |  |
-| 9 | `issue_60` | proposal | +4.0M | +4.7M | +3.8M | -0.4M | -10.6M |  |
-| 11 | `issue_70` | proposal | +3.8M | +4.6M | +4.0M | -0.6M | -11.2M |  |
-| 12 | `issue_71` | proposal | +4.1M | +4.6M | +3.6M | -0.9M | -11.9M |  |
-| 13 | `issue_56` | proposal | +3.7M | +4.5M | +3.7M | -0.6M | -11.2M |  |
-| 14 | `power_plus_pledge` | Half by voting power, half by pledge | +3.7M | +4.3M | +3.5M | -1.2M | -12.2M |  |
-| 17 | `pledge_pot_grows` | Half by voting power; the pledge half grows with pledge, up to 8% a year on it | +3.5M | +4.1M | +3.6M | +1.0M | -5.0M |  |
-| 21 | `issue_38` | proposal | +3.0M | +4.0M | +3.4M | -0.9M | -11.6M |  |
-| 26 | `base_pay_first` | Base pay per vote for the 100 largest, then half by voting power, half by pledge | +3.0M | +3.7M | +3.0M | -1.7M | -12.4M |  |
-| 28 | `issue_64` | proposal | +2.9M | +3.7M | +3.3M | +0.8M | -4.9M |  |
-| 30 | `issue_66` | proposal |  |  |  |  |  | 1M + 10K +3.3M · 2M + 10K +3.7M · 5M + 10K +2.5M · 10M + 10K -2.1M · 20M + 10K -12.6M |
-| 34 | `issue_65` | proposal | +2.9M | +3.5M | +3.5M | -0.5M | -10.9M |  |
-| 35 | `budget_plus_fee` | A budget with a proposer fee on top, half by voting power, half by pledge (hard fork) |  |  |  |  |  | 1M + 10K +3.0M · 2M + 10K +3.5M · 5M + 10K +2.4M · 10M + 10K -2.3M · 20M + 10K -13.5M |
-| 38 | `issue_50` | proposal | +3.0M | +3.5M | +1.6M | -3.1M | -13.6M |  |
-| 43 | `by_power_skip30` | grid | +3.1M | +3.1M | +0.4M | -5.4M | -19.2M |  |
-| 45 | `by_pledge_skip30` | grid | +2.8M | +3.1M | +0.9M | -3.7M | -14.2M |  |
-| 53 | `by_pledge_skip30_d50_not70` | grid | +1.9M | +2.4M | +2.9M | +1.5M | -4.2M |  |
-| 55 | `min_pledge` | A minimum pledge to be paid | +1.4M | +1.8M | +2.8M | +2.0M | -1.7M |  |
-| 56 | `by_power_skip30_d50_not70` | grid | +2.5M | +2.7M | +2.1M | -0.4M | -7.9M |  |
-| 57 | `equally_skip30_next100` | grid | +2.4M | +2.7M | +0.5M | -5.1M | -18.3M |  |
-| 58 | `by_pledge_skip30_L2` | grid | +2.5M | +2.7M | +0.7M | -4.1M | -14.9M |  |
-| 64 | `middle_out` | Skip the largest and pay the next ones the same | +2.4M | +2.2M | +0.2M | -5.0M | -16.6M |  |
-| 65 | `locked_pay` | Equal pay for the largest 100, locked as pledge above 50M ADA | +2.3M | +2.4M | -0.0M | -5.3M | -16.9M |  |
-| 67 | `by_power_skip30_d50` | grid | +2.1M | +2.4M | +0.3M | -3.9M | -15.0M |  |
-| 68 | `by_pledge_skip30_d50_not70_L2` | grid | +1.7M | +2.1M | +2.3M | +0.9M | -5.0M |  |
-| 70 | `equally_skip30_next100_d50_not70` | grid | +1.9M | +2.2M | +2.2M | +0.4M | -7.0M |  |
-| 71 | `equally_skip10_next100` | grid | +2.2M | +1.9M | -0.7M | -7.0M | -21.0M |  |
-| 84 | `locked_three_pots` | Largest 100 paid equally, by power and by pledge, locked above 50M ADA | +1.9M | +1.7M | +0.4M | -2.7M | -12.3M |  |
-| 92 | `issue_57` | proposal |  |  |  |  |  | 1K +0.8M · 5K +1.7M · 10K +1.6M |
-| 95 | `delegator_even_yield` | One yield per ADA for delegators, whatever the pledge | +0.8M | +1.0M | +1.6M | +0.8M | -4.1M |  |
-| 96 | `issue_63` | proposal | +1.6M | +1.5M | +0.9M | -2.1M | -9.9M |  |
-| 105 | `issue_59` | proposal |  |  |  |  |  | 1K +0.6M · 5K +1.3M · 10K +1.5M |
-| 107 | `issue_58` | proposal |  |  |  |  |  | 1K +0.9M · 5K +1.4M · 10K +1.5M |
-| 114 | `issue_55` | proposal |  |  |  |  |  | 1K +0.5M · 5K +1.2M · 10K +1.3M |
-| 120 | `top_100_gated` | Pay the largest 100 that vote often the same | +1.2M | +0.4M | -2.9M | -9.4M | -23.2M |  |
-| 123 | `issue_67` | proposal |  |  |  |  |  | 1K +0.0M · 5K +0.9M · 10K +1.1M |
-| 132 | `issue_62` | proposal | +1.0M | +0.9M | -0.0M | -3.3M | -11.4M |  |
-| 133 | `locked_pay_fee` | Equal pay for the largest 100 from a proposer fee, locked above 50M ADA (hard fork) |  |  |  |  |  | 1K +0.5M · 5K +0.8M · 10K +1.0M |
-| 139 | `top_m_equal` | Pay the largest 100 the same | +1.0M | +0.5M | -2.2M | -7.7M | -19.4M |  |
-| 147 | `min_delegators` | Pay only DReps with at least 10 delegators | +0.8M | +0.8M | +0.9M | -0.9M | -7.4M |  |
-| 151 | `delegator_sqrt_pots` | Delegator pots grow with the square root of power | +0.6M | +0.5M | +0.9M | -0.3M | -7.2M |  |
-| 156 | `issue_47` | proposal |  |  |  |  |  | 1K +0.4M · 5K +0.8M · 10K +0.7M |
-| 169 | `capped` | Count at most 20M ADA of any DRep's voting power | +0.8M | +0.1M | -2.8M | -8.3M | -20.6M |  |
-| 171 | `rationale` | Votes with a published rationale count double | +0.7M | +0.7M | +0.4M | -0.6M | -7.9M |  |
-| 172 | `issue_29` | proposal | +0.7M | -0.4M | -3.8M | -9.7M | -22.1M |  |
-| 176 | `by_pledge_skip30_d80_not70` | grid | +0.5M | +0.5M | +0.7M | -0.7M | -8.0M |  |
-| 180 | `delegator_yield_cap` | No DRep's delegators earn more than twice the even yield | +0.6M | +0.3M | -0.1M | -2.0M | -9.4M |  |
-| 184 | `proposer_fee` | Pay from a fee on each governance action instead (hard fork) |  |  |  |  |  | 1K +0.5M · 5K +0.6M · 10K +0.3M |
-| 189 | `counted_cap` | Count at most 5M ADA of any DRep's voting power | +0.5M | +0.4M | +0.4M | -1.1M | -8.8M |  |
-| 215 | `skipped_paid_quarter` | Pay the skipped DReps at a quarter of the rate | +0.4M | -0.1M | -2.7M | -6.3M | -16.0M |  |
-| 220 | `issue_48` | proposal |  |  |  |  |  | 1K +0.2M · 5K +0.3M · 10K +0.1M |
-| 221 | `pledge_held` | Pledge counts only once held for three months | +0.3M | +0.2M | -0.5M | -2.2M | -9.2M |  |
-| 225 | `exclude_k_pay_n` | A fixed amount per vote for the next ranks down | +0.3M | +0.3M | +0.3M | +0.3M | +0.3M |  |
-| 234 | `issue_61` | proposal |  |  |  |  |  | 1K +0.2M · 5K +0.1M · 10K +0.1M |
-| 236 | `issue_68` | proposal |  |  |  |  |  | 1K +0.2M · 5K +0.0M · 10K +0.0M |
-| 238 | `pot_grows_with_pledge` | The pot grows with the pledge behind paid votes | +0.2M | +0.2M | +0.2M | +0.2M | +0.2M |  |
-| 244 | `issue_45` | proposal |  |  |  |  |  | 1K +0.2M · 5K -0.5M · 10K -0.6M |
-| 245 | `issue_51` | proposal |  |  |  |  |  | 1K +0.2M · 5K -1.0M · 10K -1.6M |
-| 250 | `issue_18` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.2M · 10K -0.5M |
-| 251 | `issue_34` | proposal |  |  |  |  |  | 1K +0.1M · 5K +0.1M · 10K -0.3M |
-| 255 | `no_vote_minimum` | No minimum vote rate | +0.1M | +0.1M | -0.1M | -0.7M | -5.4M |  |
-| 257 | `issue_37` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.6M · 10K -0.7M |
-| 261 | `issue_9` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.3M · 10K -1.2M |
-| 262 | `issue_16` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.8M · 10K -1.5M |
-| 267 | `issue_10` | proposal |  |  |  |  |  | 1K +0.0M · 5K -0.8M · 10K -0.9M |
-| 268 | `issue_44` | proposal |  |  |  |  |  | 1K +0.0M · 5K -0.2M · 10K -0.2M |
-| 271 | `issue_31` | proposal |  |  |  |  |  | 1K -0.1M · 5K +0.0M · 10K -0.4M |
-| 274 | `issue_52` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.3M · 10K -1.0M |
-| 278 | `issue_13` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.9M · 10K -1.2M |
-| 279 | `issue_8` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.5M · 10K -1.3M |
-| 280 | `issue_11` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.6M · 10K -1.3M |
-| 282 | `issue_32` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.3M · 10K -0.5M |
-| 283 | `issue_21` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.9M · 10K -1.1M |
-| 284 | `issue_27` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.8M · 10K -1.1M |
-| 285 | `issue_19` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.6M · 10K -0.7M |
-| 286 | `issue_33` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.1M · 10K -0.5M |
-| 287 | `issue_35` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.8M · 10K -1.1M |
-| 290 | `issue_15` | proposal |  |  |  |  |  | 1K -0.1M · 5K -1.0M · 10K -1.7M |
-| 291 | `issue_26` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.2M · 10K -0.3M |
-| 292 | `pledge_soft_cap` | Proportional to pledge (L=1, no vote minimum) | -0.5M | -0.1M | -0.4M | -4.4M | -13.5M |  |
-| 293 | `issue_12` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.4M · 10K -0.5M |
-| 295 | `issue_25` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.3M · 10K -0.4M |
-| 297 | `issue_23` | proposal |  |  |  |  |  | 1K -0.1M · 5K -1.0M · 10K -1.2M |
-| 300 | `issue_28` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.6M · 10K -0.5M |
-| 301 | `issue_17` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.8M · 10K -0.9M |
-| 305 | `issue_42` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.5M · 10K -0.9M |
-| 306 | `issue_30` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.4M · 10K -0.5M |
-| 309 | `proposer_fee_delegators` | Pay DReps and delegators from a fee on each governance action (hard fork) |  |  |  |  |  | 1K -0.2M · 5K -0.9M · 10K -1.1M |
-| 310 | `issue_43` | proposal |  |  |  |  |  | 1K -0.2M · 5K -0.8M · 10K -1.2M |
-| 311 | `issue_20` | proposal |  |  |  |  |  | 1K -0.2M · 5K -1.0M · 10K -1.0M |
-| 315 | `issue_24` | proposal |  |  |  |  |  | 1K -0.2M · 5K -0.4M · 10K -0.4M |
-| 319 | `issue_22` | proposal |  |  |  |  |  | 1K -0.2M · 5K -1.2M · 10K -1.2M |
-| 320 | `issue_46` | proposal |  |  |  |  |  | 1K -0.2M · 5K -0.8M · 10K -1.0M |
-| 322 | `equal` | Pay every DRep that votes the same | -0.3M | -1.3M | -6.0M | -14.8M | -33.3M |  |
-| 348 | `top_haircut` | Pay the largest DReps at a quarter of the rate | -0.4M | -1.3M | -4.2M | -9.7M | -21.2M |  |
-| 359 | `issue_36` | proposal | -0.5M | -1.6M | -6.3M | -15.4M | -34.0M |  |
-| 385 | `issue_14` | proposal | -0.7M | -1.2M | -2.3M | -5.4M | -14.4M |  |
-| 388 | `small_drep_floor` | Pay only DReps with some following | -0.7M | -1.5M | -4.6M | -10.7M | -23.4M |  |
-| 396 | `sqrt` | Pay by the square root of voting power | -0.8M | -1.8M | -5.5M | -12.6M | -27.9M |  |
-| 444 | `threshold_k` | Equal pay for DReps holding 1%+ of voting power | -1.3M | -1.8M | -2.8M | -4.4M | -7.2M |  |
-| 449 | `delegator_count_sqrt` | Pay by the number of delegators | -1.3M | -2.6M | -7.5M | -16.0M | -34.4M |  |
-| 451 | `equal_plus_power` | Half equal pay, half proportional to voting power | -1.3M | -2.4M | -5.9M | -12.7M | -26.9M |  |
-| 458 | `delegators_first` | Most of the money to delegators, one yield for all | -1.6M | -2.8M | -5.8M | -10.6M | -20.1M |  |
-| 468 | `top_m_proportional` | Proportional to voting power, largest 100 | -1.7M | -2.6M | -5.0M | -9.5M | -19.0M |  |
-| 470 | `proportional` | Proportional to voting power (no vote minimum) | -1.8M | -2.5M | -4.9M | -9.4M | -18.8M |  |
-| 531 | `threshold_k_proportional` | Proportional to voting power, 1%+ threshold | -3.4M | -4.5M | -8.0M | -13.1M | -23.3M |  |
-| 745 | `pledge_hard_cap` | Cap voting power itself at 1000 times pledge (hard fork) | -21.5M | -22.6M | -25.5M | -30.4M | -40.2M |  |
+| 1 | `issue_74` | proposal | +3.8M | +4.7M | +5.0M | +5.0M | +5.0M |  |
+| 4 | `issue_73` | proposal | +4.2M | +4.7M | +4.8M | +4.8M | +4.8M |  |
+| 7 | `issue_69` | proposal | +4.2M | +4.8M | +3.9M | -0.6M | -11.4M |  |
+| 8 | `issue_72` | proposal | +3.9M | +4.7M | +4.8M | +4.8M | +4.8M |  |
+| 12 | `issue_60` | proposal | +4.0M | +4.7M | +3.8M | -0.4M | -10.6M |  |
+| 15 | `issue_70` | proposal | +3.8M | +4.6M | +4.0M | -0.6M | -11.2M |  |
+| 16 | `issue_71` | proposal | +4.1M | +4.6M | +3.6M | -0.9M | -11.9M |  |
+| 17 | `issue_56` | proposal | +3.7M | +4.5M | +3.7M | -0.6M | -11.2M |  |
+| 18 | `power_plus_pledge` | Half by voting power, half by pledge | +3.7M | +4.3M | +3.5M | -1.2M | -12.2M |  |
+| 21 | `pledge_pot_grows` | Half by voting power; the pledge half grows with pledge, up to 8% a year on it | +3.5M | +4.1M | +3.6M | +1.0M | -5.0M |  |
+| 25 | `issue_38` | proposal | +3.0M | +4.0M | +3.4M | -0.9M | -11.6M |  |
+| 31 | `base_pay_first` | Base pay per vote for the 100 largest, then half by voting power, half by pledge | +3.0M | +3.7M | +3.0M | -1.7M | -12.4M |  |
+| 33 | `issue_64` | proposal | +2.9M | +3.7M | +3.3M | +0.8M | -4.9M |  |
+| 35 | `issue_66` | proposal |  |  |  |  |  | 1M + 10K +3.3M · 2M + 10K +3.7M · 5M + 10K +2.5M · 10M + 10K -2.1M · 20M + 10K -12.6M |
+| 39 | `issue_65` | proposal | +2.9M | +3.5M | +3.5M | -0.5M | -10.9M |  |
+| 40 | `budget_plus_fee` | A budget with a proposer fee on top, half by voting power, half by pledge (hard fork) |  |  |  |  |  | 1M + 10K +3.0M · 2M + 10K +3.5M · 5M + 10K +2.4M · 10M + 10K -2.3M · 20M + 10K -13.5M |
+| 43 | `issue_50` | proposal | +3.0M | +3.5M | +1.6M | -3.1M | -13.6M |  |
+| 48 | `by_power_skip30` | grid | +3.1M | +3.1M | +0.4M | -5.4M | -19.2M |  |
+| 50 | `by_pledge_skip30` | grid | +2.8M | +3.1M | +0.9M | -3.7M | -14.2M |  |
+| 58 | `by_pledge_skip30_d50_not70` | grid | +1.9M | +2.4M | +2.9M | +1.5M | -4.2M |  |
+| 60 | `min_pledge` | A minimum pledge to be paid | +1.4M | +1.8M | +2.8M | +2.0M | -1.7M |  |
+| 61 | `by_power_skip30_d50_not70` | grid | +2.5M | +2.7M | +2.1M | -0.4M | -7.9M |  |
+| 62 | `equally_skip30_next100` | grid | +2.4M | +2.7M | +0.5M | -5.1M | -18.3M |  |
+| 63 | `by_pledge_skip30_L2` | grid | +2.5M | +2.7M | +0.7M | -4.1M | -14.9M |  |
+| 69 | `middle_out` | Skip the largest and pay the next ones the same | +2.4M | +2.2M | +0.2M | -5.0M | -16.6M |  |
+| 70 | `locked_pay` | Equal pay for the largest 100, locked as pledge above 50M ADA | +2.3M | +2.4M | -0.0M | -5.3M | -16.9M |  |
+| 72 | `by_power_skip30_d50` | grid | +2.1M | +2.4M | +0.3M | -3.9M | -15.0M |  |
+| 73 | `by_pledge_skip30_d50_not70_L2` | grid | +1.7M | +2.1M | +2.3M | +0.9M | -5.0M |  |
+| 75 | `equally_skip30_next100_d50_not70` | grid | +1.9M | +2.2M | +2.2M | +0.4M | -7.0M |  |
+| 76 | `equally_skip10_next100` | grid | +2.2M | +1.9M | -0.7M | -7.0M | -21.0M |  |
+| 89 | `locked_three_pots` | Largest 100 paid equally, by power and by pledge, locked above 50M ADA | +1.9M | +1.7M | +0.4M | -2.7M | -12.3M |  |
+| 97 | `issue_57` | proposal |  |  |  |  |  | 1K +0.8M · 5K +1.7M · 10K +1.6M |
+| 100 | `delegator_even_yield` | One yield per ADA for delegators, whatever the pledge | +0.8M | +1.0M | +1.6M | +0.8M | -4.1M |  |
+| 101 | `issue_63` | proposal | +1.6M | +1.5M | +0.9M | -2.1M | -9.9M |  |
+| 110 | `issue_59` | proposal |  |  |  |  |  | 1K +0.6M · 5K +1.3M · 10K +1.5M |
+| 112 | `issue_58` | proposal |  |  |  |  |  | 1K +0.9M · 5K +1.4M · 10K +1.5M |
+| 119 | `issue_55` | proposal |  |  |  |  |  | 1K +0.5M · 5K +1.2M · 10K +1.3M |
+| 125 | `top_100_gated` | Pay the largest 100 that vote often the same | +1.2M | +0.4M | -2.9M | -9.4M | -23.2M |  |
+| 128 | `issue_67` | proposal |  |  |  |  |  | 1K +0.0M · 5K +0.9M · 10K +1.1M |
+| 137 | `issue_62` | proposal | +1.0M | +0.9M | -0.0M | -3.3M | -11.4M |  |
+| 138 | `locked_pay_fee` | Equal pay for the largest 100 from a proposer fee, locked above 50M ADA (hard fork) |  |  |  |  |  | 1K +0.5M · 5K +0.8M · 10K +1.0M |
+| 144 | `top_m_equal` | Pay the largest 100 the same | +1.0M | +0.5M | -2.2M | -7.7M | -19.4M |  |
+| 152 | `min_delegators` | Pay only DReps with at least 10 delegators | +0.8M | +0.8M | +0.9M | -0.9M | -7.4M |  |
+| 156 | `delegator_sqrt_pots` | Delegator pots grow with the square root of power | +0.6M | +0.5M | +0.9M | -0.3M | -7.2M |  |
+| 161 | `issue_47` | proposal |  |  |  |  |  | 1K +0.4M · 5K +0.8M · 10K +0.7M |
+| 174 | `capped` | Count at most 20M ADA of any DRep's voting power | +0.8M | +0.1M | -2.8M | -8.3M | -20.6M |  |
+| 176 | `rationale` | Votes with a published rationale count double | +0.7M | +0.7M | +0.4M | -0.6M | -7.9M |  |
+| 177 | `issue_29` | proposal | +0.7M | -0.4M | -3.8M | -9.7M | -22.1M |  |
+| 181 | `by_pledge_skip30_d80_not70` | grid | +0.5M | +0.5M | +0.7M | -0.7M | -8.0M |  |
+| 185 | `delegator_yield_cap` | No DRep's delegators earn more than twice the even yield | +0.6M | +0.3M | -0.1M | -2.0M | -9.4M |  |
+| 189 | `proposer_fee` | Pay from a fee on each governance action instead (hard fork) |  |  |  |  |  | 1K +0.5M · 5K +0.6M · 10K +0.3M |
+| 194 | `counted_cap` | Count at most 5M ADA of any DRep's voting power | +0.5M | +0.4M | +0.4M | -1.1M | -8.8M |  |
+| 220 | `skipped_paid_quarter` | Pay the skipped DReps at a quarter of the rate | +0.4M | -0.1M | -2.7M | -6.3M | -16.0M |  |
+| 225 | `issue_48` | proposal |  |  |  |  |  | 1K +0.2M · 5K +0.3M · 10K +0.1M |
+| 226 | `pledge_held` | Pledge counts only once held for three months | +0.3M | +0.2M | -0.5M | -2.2M | -9.2M |  |
+| 230 | `exclude_k_pay_n` | A fixed amount per vote for the next ranks down | +0.3M | +0.3M | +0.3M | +0.3M | +0.3M |  |
+| 239 | `issue_61` | proposal |  |  |  |  |  | 1K +0.2M · 5K +0.1M · 10K +0.1M |
+| 241 | `issue_68` | proposal |  |  |  |  |  | 1K +0.2M · 5K +0.0M · 10K +0.0M |
+| 243 | `pot_grows_with_pledge` | The pot grows with the pledge behind paid votes | +0.2M | +0.2M | +0.2M | +0.2M | +0.2M |  |
+| 249 | `issue_45` | proposal |  |  |  |  |  | 1K +0.2M · 5K -0.5M · 10K -0.6M |
+| 250 | `issue_51` | proposal |  |  |  |  |  | 1K +0.2M · 5K -1.0M · 10K -1.6M |
+| 255 | `issue_18` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.2M · 10K -0.5M |
+| 256 | `issue_34` | proposal |  |  |  |  |  | 1K +0.1M · 5K +0.1M · 10K -0.3M |
+| 260 | `no_vote_minimum` | No minimum vote rate | +0.1M | +0.1M | -0.1M | -0.7M | -5.4M |  |
+| 262 | `issue_37` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.6M · 10K -0.7M |
+| 266 | `issue_9` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.3M · 10K -1.2M |
+| 267 | `issue_16` | proposal |  |  |  |  |  | 1K +0.1M · 5K -0.8M · 10K -1.5M |
+| 272 | `issue_10` | proposal |  |  |  |  |  | 1K +0.0M · 5K -0.8M · 10K -0.9M |
+| 273 | `issue_44` | proposal |  |  |  |  |  | 1K +0.0M · 5K -0.2M · 10K -0.2M |
+| 276 | `issue_31` | proposal |  |  |  |  |  | 1K -0.1M · 5K +0.0M · 10K -0.4M |
+| 279 | `issue_52` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.3M · 10K -1.0M |
+| 283 | `issue_13` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.9M · 10K -1.2M |
+| 284 | `issue_8` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.5M · 10K -1.3M |
+| 285 | `issue_11` | proposal |  |  |  |  |  | 1K -0.0M · 5K -0.6M · 10K -1.3M |
+| 287 | `issue_32` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.3M · 10K -0.5M |
+| 288 | `issue_21` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.9M · 10K -1.1M |
+| 289 | `issue_27` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.8M · 10K -1.1M |
+| 290 | `issue_19` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.6M · 10K -0.7M |
+| 291 | `issue_33` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.1M · 10K -0.5M |
+| 292 | `issue_35` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.8M · 10K -1.1M |
+| 295 | `issue_15` | proposal |  |  |  |  |  | 1K -0.1M · 5K -1.0M · 10K -1.7M |
+| 296 | `issue_26` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.2M · 10K -0.3M |
+| 297 | `pledge_soft_cap` | Proportional to pledge (L=1, no vote minimum) | -0.5M | -0.1M | -0.4M | -4.4M | -13.5M |  |
+| 298 | `issue_12` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.4M · 10K -0.5M |
+| 300 | `issue_25` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.3M · 10K -0.4M |
+| 302 | `issue_23` | proposal |  |  |  |  |  | 1K -0.1M · 5K -1.0M · 10K -1.2M |
+| 305 | `issue_28` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.6M · 10K -0.5M |
+| 306 | `issue_17` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.8M · 10K -0.9M |
+| 310 | `issue_42` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.5M · 10K -0.9M |
+| 311 | `issue_30` | proposal |  |  |  |  |  | 1K -0.1M · 5K -0.4M · 10K -0.5M |
+| 314 | `proposer_fee_delegators` | Pay DReps and delegators from a fee on each governance action (hard fork) |  |  |  |  |  | 1K -0.2M · 5K -0.9M · 10K -1.1M |
+| 315 | `issue_43` | proposal |  |  |  |  |  | 1K -0.2M · 5K -0.8M · 10K -1.2M |
+| 316 | `issue_20` | proposal |  |  |  |  |  | 1K -0.2M · 5K -1.0M · 10K -1.0M |
+| 320 | `issue_24` | proposal |  |  |  |  |  | 1K -0.2M · 5K -0.4M · 10K -0.4M |
+| 324 | `issue_22` | proposal |  |  |  |  |  | 1K -0.2M · 5K -1.2M · 10K -1.2M |
+| 325 | `issue_46` | proposal |  |  |  |  |  | 1K -0.2M · 5K -0.8M · 10K -1.0M |
+| 327 | `equal` | Pay every DRep that votes the same | -0.3M | -1.3M | -6.0M | -14.8M | -33.3M |  |
+| 353 | `top_haircut` | Pay the largest DReps at a quarter of the rate | -0.4M | -1.3M | -4.2M | -9.7M | -21.2M |  |
+| 364 | `issue_36` | proposal | -0.5M | -1.6M | -6.3M | -15.4M | -34.0M |  |
+| 390 | `issue_14` | proposal | -0.7M | -1.2M | -2.3M | -5.4M | -14.4M |  |
+| 393 | `small_drep_floor` | Pay only DReps with some following | -0.7M | -1.5M | -4.6M | -10.7M | -23.4M |  |
+| 401 | `sqrt` | Pay by the square root of voting power | -0.8M | -1.8M | -5.5M | -12.6M | -27.9M |  |
+| 449 | `threshold_k` | Equal pay for DReps holding 1%+ of voting power | -1.3M | -1.8M | -2.8M | -4.4M | -7.2M |  |
+| 454 | `delegator_count_sqrt` | Pay by the number of delegators | -1.3M | -2.6M | -7.5M | -16.0M | -34.4M |  |
+| 456 | `equal_plus_power` | Half equal pay, half proportional to voting power | -1.3M | -2.4M | -5.9M | -12.7M | -26.9M |  |
+| 463 | `delegators_first` | Most of the money to delegators, one yield for all | -1.6M | -2.8M | -5.8M | -10.6M | -20.1M |  |
+| 473 | `top_m_proportional` | Proportional to voting power, largest 100 | -1.7M | -2.6M | -5.0M | -9.5M | -19.0M |  |
+| 475 | `proportional` | Proportional to voting power (no vote minimum) | -1.8M | -2.5M | -4.9M | -9.4M | -18.8M |  |
+| 536 | `threshold_k_proportional` | Proportional to voting power, 1%+ threshold | -3.4M | -4.5M | -8.0M | -13.1M | -23.3M |  |
+| 750 | `pledge_hard_cap` | Cap voting power itself at 1000 times pledge (hard fork) | -21.5M | -22.6M | -25.5M | -30.4M | -40.2M |  |
 
 ## What the gains rest on
 
@@ -303,6 +311,9 @@ Net benefit of the 15 leading designs with only one reaction switched on at its 
 
 | design | `voting_only` | `yield_only` | `reinvest_only` | `pledge_only` | `central` |
 |---|---|---|---|---|---|
+| `issue_74_10m` | +1.7M | -0.5M | +0.1M | +0.1M | +5.8M |
+| `issue_74_20m` | +1.7M | -0.5M | +0.1M | +0.1M | +5.8M |
+| `issue_74_5m` | +1.7M | -0.5M | +0.1M | +0.1M | +5.8M |
 | `issue_73_10m` | +2.2M | -0.4M | +0.6M | +0.4M | +5.5M |
 | `issue_73_20m` | +2.2M | -0.4M | +0.6M | +0.4M | +5.5M |
 | `issue_73_5m` | +2.2M | -0.4M | +0.6M | +0.4M | +5.5M |
@@ -312,12 +323,9 @@ Net benefit of the 15 leading designs with only one reaction switched on at its 
 | `issue_72_5m` | +2.3M | -0.7M | +0.6M | +0.2M | +5.2M |
 | `issue_73_2m` | +2.2M | -0.4M | +0.6M | +0.4M | +5.7M |
 | `issue_60_2m` | +1.9M | -2.4M | -0.8M | -0.5M | +6.0M |
+| `issue_74_2m` | +1.7M | -0.5M | +0.1M | +0.1M | +5.9M |
 | `issue_72_2m` | +2.3M | -0.7M | +0.6M | +0.2M | +4.9M |
 | `issue_70_2m` | +2.8M | -2.5M | +0.2M | -0.9M | +6.1M |
-| `issue_71_2m` | +2.3M | -2.4M | -0.2M | -1.0M | +6.3M |
-| `issue_56_2m` | +1.5M | -2.5M | -0.0M | -0.9M | +5.0M |
-| `power_plus_pledge_2m` | +1.3M | -2.6M | -1.1M | -1.0M | +3.5M |
-| `issue_73_1m` | +2.3M | -0.4M | +0.6M | +0.5M | +4.7M |
 
 ## Stress tests
 
@@ -330,6 +338,9 @@ On 20 seeds:
 
 | design | `central` | `central_abstainers_stay` | `central_size_pull` |
 |---|---|---|---|
+| `issue_74_10m` | +5.2M | +5.2M | +5.0M |
+| `issue_74_20m` | +5.2M | +5.2M | +5.0M |
+| `issue_74_5m` | +5.2M | +5.2M | +5.0M |
 | `issue_73_10m` | +4.8M | +4.8M | +5.3M |
 | `issue_73_20m` | +4.8M | +4.8M | +5.3M |
 | `issue_73_5m` | +4.8M | +4.8M | +5.3M |
@@ -339,12 +350,9 @@ On 20 seeds:
 | `issue_72_5m` | +5.3M | +5.3M | +5.3M |
 | `issue_73_2m` | +4.8M | +4.8M | +5.4M |
 | `issue_60_2m` | +4.9M | +4.9M | +4.1M |
+| `issue_74_2m` | +5.4M | +5.4M | +4.9M |
 | `issue_72_2m` | +5.0M | +5.0M | +5.2M |
 | `issue_70_2m` | +5.5M | +5.5M | +4.9M |
-| `issue_71_2m` | +5.5M | +5.5M | +5.1M |
-| `issue_56_2m` | +4.7M | +4.7M | +4.8M |
-| `power_plus_pledge_2m` | +3.6M | +3.6M | +3.5M |
-| `issue_73_1m` | +4.2M | +4.2M | +4.7M |
 
 On 10 seeds:
 
@@ -357,6 +365,9 @@ On 10 seeds:
 
 | design | `central` | `central_no_retention` | `central_no_reach` | `central_whale` | `central_whale_split` | `central_poor` | `central_rich` |
 |---|---|---|---|---|---|---|---|
+| `issue_74_10m` | +5.8M | +5.2M | +2.9M | +5.9M (22%) | +4.9M (49%) | +4.9M | +9.3M |
+| `issue_74_20m` | +5.8M | +5.2M | +2.9M | +5.9M (22%) | -1.0M (49%) | +4.9M | +9.2M |
+| `issue_74_5m` | +5.8M | +5.2M | +2.9M | +6.4M (22%) | +6.8M (42%) | +4.9M | +9.3M |
 | `issue_73_10m` | +5.5M | +4.6M | +3.5M | +5.5M (25%) | +4.3M (51%) | +4.5M | +9.4M |
 | `issue_73_20m` | +5.5M | +4.6M | +3.5M | +5.5M (25%) | -0.9M (50%) | +4.5M | +9.4M |
 | `issue_73_5m` | +5.5M | +4.6M | +3.5M | +6.1M (24%) | +6.9M (44%) | +4.5M | +9.3M |
@@ -366,12 +377,9 @@ On 10 seeds:
 | `issue_72_5m` | +5.2M | +4.6M | +3.0M | +5.8M (20%) | +7.4M (40%) | +4.5M | +8.6M |
 | `issue_73_2m` | +5.7M | +4.6M | +3.7M | +5.6M (15%) | +6.3M (38%) | +4.5M | +6.7M |
 | `issue_60_2m` | +6.0M | +5.1M | +3.8M | +5.7M (4%) | +4.8M (33%) | +4.4M | +6.2M |
+| `issue_74_2m` | +5.9M | +5.5M | +3.0M | +5.4M (11%) | +6.6M (36%) | +4.9M | +7.1M |
 | `issue_72_2m` | +4.9M | +4.4M | +3.3M | +5.3M (6%) | +6.1M (30%) | +4.7M | +6.5M |
 | `issue_70_2m` | +6.1M | +4.5M | +3.1M | +6.1M (5%) | +6.6M (30%) | +5.2M | +6.6M |
-| `issue_71_2m` | +6.3M | +5.1M | +3.9M | +6.0M (10%) | +6.9M (38%) | +4.5M | +7.8M |
-| `issue_56_2m` | +5.0M | +4.7M | +2.8M | +5.3M (8%) | +6.3M (36%) | +4.3M | +6.2M |
-| `power_plus_pledge_2m` | +3.5M | +4.4M | +2.2M | +4.1M (11%) | +5.1M (37%) | +3.2M | +6.2M |
-| `issue_73_1m` | +4.7M | +4.5M | +3.8M | +5.4M (5%) | +6.1M (30%) | +4.3M | +5.8M |
 
 ### What changes when one effect is removed?
 
@@ -379,6 +387,9 @@ Score change in M ADA per year against the central case on the same seeds, with 
 
 | design | central_no_retention | central_no_reach |
 |---|---|---|
+| `issue_74_10m` | -0.60 ± 0.96 | -2.87 ± 1.05 |
+| `issue_74_20m` | -0.60 ± 0.96 | -2.87 ± 1.05 |
+| `issue_74_5m` | -0.60 ± 0.96 | -2.87 ± 1.05 |
 | `issue_73_10m` | -0.91 ± 0.68 | -2.03 ± 1.40 |
 | `issue_73_20m` | -0.91 ± 0.68 | -2.03 ± 1.40 |
 | `issue_73_5m` | -0.91 ± 0.68 | -2.03 ± 1.40 |
@@ -388,12 +399,9 @@ Score change in M ADA per year against the central case on the same seeds, with 
 | `issue_72_5m` | -0.64 ± 1.02 | -2.18 ± 0.96 |
 | `issue_73_2m` | -1.04 ± 0.66 | -1.93 ± 1.42 |
 | `issue_60_2m` | -0.88 ± 0.67 | -2.23 ± 1.57 |
+| `issue_74_2m` | -0.42 ± 0.98 | -2.92 ± 1.16 |
 | `issue_72_2m` | -0.53 ± 0.92 | -1.62 ± 0.84 |
 | `issue_70_2m` | -1.58 ± 0.93 | -3.01 ± 1.28 |
-| `issue_71_2m` | -1.25 ± 1.07 | -2.47 ± 1.73 |
-| `issue_56_2m` | -0.31 ± 0.99 | -2.18 ± 1.11 |
-| `power_plus_pledge_2m` | +0.89 ± 1.21 | -1.32 ± 1.13 |
-| `issue_73_1m` | -0.23 ± 0.82 | -0.99 ± 1.44 |
 
 ## What the leaders do to today's DReps
 
@@ -401,6 +409,9 @@ Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*
 
 | design | DReps paid | largest award / epoch | to 10 best paid | outsider's take | of which from splitting | insider group gain | operator gain | delegators paid |
 |---|---|---|---|---|---|---|---|---|
+| `issue_74_10m` | 102 | 432 | 40% | 55% | 4% | 23.8% | 23.8% |  |
+| `issue_74_20m` | 102 | 432 | 40% | 55% | 4% | 23.8% | 23.8% |  |
+| `issue_74_5m` | 102 | 432 | 40% | 55% | 3% | 23.8% | 23.8% |  |
 | `issue_73_10m` | 102 | 432 | 40% | 55% | 4% | 23.8% | 23.8% |  |
 | `issue_73_20m` | 102 | 432 | 40% | 55% | 4% | 23.8% | 23.8% |  |
 | `issue_73_5m` | 102 | 432 | 40% | 55% | 3% | 23.8% | 23.8% |  |
@@ -410,12 +421,9 @@ Exact arithmetic on the current snapshot, no behaviour change. *To 10 best paid*
 | `issue_72_5m` | 102 | 593 | 29% | 54% | 5% | 20.9% | 20.9% |  |
 | `issue_73_2m` | 102 | 432 | 40% | 53% | 3% | 23.8% | 23.8% |  |
 | `issue_60_2m` | 89 | 2,454 | 39% | 54% | 18% | 21.7% | 21.7% |  |
+| `issue_74_2m` | 102 | 432 | 40% | 53% | 3% | 23.8% | 23.8% |  |
 | `issue_72_2m` | 102 | 593 | 29% | 53% | 10% | 20.9% | 20.9% |  |
 | `issue_70_2m` | 102 | 2,799 | 44% | 53% | 10% | 23.5% | 23.5% |  |
-| `issue_71_2m` | 102 | 3,370 | 51% | 54% | 1% | 22.5% | 22.5% |  |
-| `issue_56_2m` | 90 | 3,434 | 53% | 54% | 1% | 24.4% | 24.4% |  |
-| `power_plus_pledge_2m` | 83 | 3,553 | 51% | 57% | 6% | 29.5% | 29.5% |  |
-| `issue_73_1m` | 102 | 432 | 40% | 51% | 3% | 23.8% | 23.8% |  |
 
 ## Proposer fees and missing actions
 

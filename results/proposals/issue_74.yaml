@@ -1,0 +1,70 @@
+- name: issue_74
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 25
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 0
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.0
+  power_share: 0.5
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 25
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.15
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 75000000.0
+  hypothesis: 'Can lowering the voting threshold from 80% to 70% bring more DReps
+    into paid work while preserving the net benefit of #73? This changes one condition,
+    so the cost and coverage of the change can be measured directly.
+
+
+    Count explicit votes on eligible actions in the last 12 epochs. Require at least
+    70%. Pay 50 ADA per vote-equivalent to the 25 qualifying DReps with the most power,
+    scaling payments down together if necessary. Every qualifying top-25 DRep therefore
+    earns a work payment. Vacancies pass to the next qualifiers.
+
+
+    Rank all DReps by power before applying the voting test. The remaining funds pay
+    a bonus outside the top 25, bringing qualifying leaders back in from the bottom
+    of that group if needed to reach 25 bonus recipients where possible. Cap the bonus
+    each epoch at 15% of the bonus group''s active pledge divided by 73. This limits
+    the whole pool and guarantees no individual yield. Split it equally between power
+    and own pledge capped at power. Weight both by the recent voting rate, including
+    when computing active pledge.
+
+
+    Carry any balance forward within the programme. For DReps with more than 75M ADA
+    of voting power, the entire award becomes locked pledge through programme end.
+    A pilot needs signed pledge declarations and verifiable locked outputs. Voting
+    power is unchanged.
+
+
+    The lower threshold tolerates more missed actions. A DRep may stop voting once
+    eligible, and a large new pledge can still enlarge and capture much of the bonus.
+    Measure those risks alongside the number of DReps receiving meaningful compensation.'
+  author: Cerkoryn
+  submitted: '2026-12-30T04:04:54Z'
+  source: 'issue #74'
