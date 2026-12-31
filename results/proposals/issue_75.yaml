@@ -1,0 +1,66 @@
+- name: issue_75
+  budget_ada: 0.0
+  fee_ada: 0.0
+  fee_tops_up: false
+  alpha: 1.0
+  cap_ada: null
+  k_exclude: 25
+  skip_share: 0.0
+  top_weight: 0.0
+  n_pay: 100
+  min_paid: 0
+  roll_down: false
+  min_power_ada: 0.0
+  min_share: 0.0
+  min_delegators: 0
+  min_pledge_ada: 0.0
+  activity_gate: 0.7
+  rationale_bonus: 0.0
+  basis: power
+  equal_share: 0.2
+  power_share: 0.3
+  per_vote_ada: 0.0
+  base_per_vote_ada: 50.0
+  base_n_pay: 25
+  base_max_share: 1.0
+  max_award_share: 0.0
+  redistribute_cap: false
+  delegator_share: 0.0
+  delegator_mode: passthrough
+  delegator_alpha: 1.0
+  delegator_k_exclude: 0
+  delegator_yield_cap: 0.0
+  pledge_leverage: 1.0
+  hard_cap: false
+  pledge_rate: 0.15
+  pledge_pot_rate: 0.0
+  pledge_hold_epochs: 0
+  lock_above_ada: 75000000.0
+  hypothesis: 'Can we give smaller active DReps a larger share of the bonus without
+    raising the annual spending limit? Starting from #74, move 20 percentage points
+    of the bonus from voting power to an equal amount per unit of voting activity.
+    Keep the pledge half intact. Limit bonus places to 100 to constrain the number
+    of paid identities.
+
+
+    Keep the 70% voting threshold over the last 12 epochs. The largest 25 qualifiers
+    earn 50 ADA per vote-equivalent first, subject to available funds. Rank all DReps
+    by voting power before applying the voting test for the bonus. Pay up to 100 qualifying
+    DReps outside the largest 25, using the usual minimum of 25 bonus recipients where
+    possible. The two groups can overlap.
+
+
+    Cap the bonus each epoch at 15% of active pledge behind eligible bonus votes divided
+    by 73, subject to the funds left. Split it 20% equally, 30% by voting power and
+    50% by own pledge capped at voting power. Weight all three components by voting
+    activity. Unspent funds carry forward within the programme. Above 75M ADA of voting
+    power, awards stay locked as self-pledge through programme end.
+
+
+    The expected gain depends on smaller representatives using rewards to keep voting
+    and attract delegation. The equal component could also make creating many identities
+    more lucrative. A pilot would need verifiable pledge declarations and locked outputs.
+    DReps could still spend other funds on outreach.'
+  author: ramosn
+  submitted: '2026-12-31T13:17:08Z'
+  source: 'issue #75'
